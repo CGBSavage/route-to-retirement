@@ -14,7 +14,7 @@
     --surface-2: #f7f8f9;
     --ink: #16202b;
     --ink-2: #4c5866;
-    --muted: #8a8f96;
+    --muted: #6b7079;   /* darkened for AA contrast on the light surface */
     --accent: #1f4e79;
     --accent-ink: #ffffff;
     --conv-bg: rgba(31,78,121,0.09);
@@ -26,6 +26,7 @@
     --series-3: #1baf7a;  /* other income */
     --series-4: #eda100;  /* savings withdrawals */
     --good: #0ca30c;
+    --good-text: #0a7f0a;   /* darker green for text on light surfaces (AA contrast) */
     --warning: #fab219;
     --serious: #ec835a;
     --critical: #d03b3b;
@@ -115,6 +116,7 @@
   }
   .viewbar button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   html.bigtext .wrap { zoom: 1.18; }
+  html.bigtext .infopop { font-size: 1.18em; }   /* the popover sits outside .wrap so phone widths aren't zoomed past the screen */
   section.about { border-left: 6px solid var(--accent); padding-bottom: 14px; }
   section.about p { margin: 8px 0; font-size: 16.5px; }
   .linkbtn { background: none; border: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
@@ -174,12 +176,12 @@
   .debthead { font-size: 13.5px; font-weight: 600; color: var(--ink-2); line-height: 1.25; }
   .debtlabel { font-weight: 600; font-size: 16px; }
   .debtgrid input { font-size: 17px; padding: 9px 8px; }
-  .debtgrid input.debtwhat { font-size: 15px; padding: 9px 6px; }
+  .debtgrid input.debtwhat { font-size: 16px; padding: 9px 6px; }
   .debtgrid .prefix { left: 8px; }
   .debtgrid .prefix + input { padding-left: 22px; }
   @media (max-width: 560px) {
     .debtgrid { grid-template-columns: 56px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap: 8px 6px; }
-    .debtgrid input { font-size: 15px; }
+    .debtgrid input { font-size: 16px; }
   }
   .purchgrid {
     display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,0.8fr) minmax(0,1.1fr);
@@ -256,7 +258,7 @@
   #sumChecks .checks ul { margin: 4px 0 0; padding-left: 20px; }
   #sumChecks .compare { margin: 12px 0 0; color: var(--ink-2); font-size: 15.5px; }
   .unitrow { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; }
-  .unitrow select { width: auto; font-size: 15px; padding: 10px 8px; }
+  .unitrow select { width: auto; font-size: 16px; padding: 10px 8px; }
   details.stub { border: 1px dashed var(--accent); border-radius: 10px; padding: 4px 14px 10px; margin: 0 0 16px; }
   details.stub summary { cursor: pointer; font-weight: 600; padding: 8px 0; color: var(--accent); }
   .anchor { background: var(--surface-2); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-size: 16px; margin: 0 0 16px; }
@@ -344,7 +346,7 @@
   table.years tr.milestone td { text-align: left; font-weight: 700; color: var(--accent); background: var(--surface-2); padding: 8px; border-top: 2px solid var(--accent); }
   table.years .muted { color: var(--muted); }
   table.years th small { font-weight: 400; color: var(--muted); }
-  table.years .saved { color: var(--good); font-weight: 600; white-space: nowrap; }
+  table.years .saved { color: var(--good-text, var(--good)); font-weight: 600; white-space: nowrap; }
   table.years span.short { color: var(--critical); font-weight: 600; white-space: nowrap; }
   table.years tr.conv td { background: var(--conv-bg); }
   table.years .convamt { color: var(--accent); }
@@ -431,12 +433,12 @@
   }
 </style>
 
+<div class="infopop" id="infoPop" hidden role="dialog" aria-label="Where to go for more information">
+  <div class="infopop-head"><b id="infoTitle"></b><button type="button" class="linkbtn" id="infoClose">Close</button></div>
+  <div id="infoBody"></div>
+  <p class="help" style="margin:8px 0 0">These links leave this site and open official pages in a new tab. Nothing you've typed here goes with you.</p>
+</div>
 <div class="wrap">
-  <div class="infopop" id="infoPop" hidden role="dialog" aria-label="Where to go for more information">
-    <div class="infopop-head"><b id="infoTitle"></b><button type="button" class="linkbtn" id="infoClose">Close</button></div>
-    <div id="infoBody"></div>
-    <p class="help" style="margin:8px 0 0">These links leave this site and open official pages in a new tab. Nothing you've typed here goes with you.</p>
-  </div>
   <header class="hero">
     <div class="brandline"><span class="stamp">For letter carriers &amp; USPS employees</span>
       <span class="viewbar">
@@ -448,7 +450,7 @@
     </div>
     <h1>Route2Retirement</h1>
     <p class="tagline">A retirement planner built for postal employees and their families. Enter your numbers once — pay, TSP, Roth, Social Security, spending, loans, a spouse if you have one — and it tries <b>every combination of retirement age and Social Security age</b>, your spouse's Social Security timing as well, and takes all of your tax-deferred savings and other savings into account: TSP, a spouse's 401k or IRA, Roth and traditional IRAs, and regular savings. It shows which plans your money can handle, and helps you see what a little more saving, a little less spending, a side income, or a well-timed Roth IRA rollover would change. Whether you're not career yet, working toward retirement, or already retired.</p>
-    <p class="privacy">🔒 Everything stays on your phone or computer. Nothing you type is sent anywhere. <a href="#privacy">How your entries are stored</a> · <a href="#privacy">Save / load a copy</a> <span id="saveStatusTop" class="help"></span></p>
+    <p class="privacy">🔒 Everything stays on your phone or computer. Nothing you type is sent anywhere. <a href="#privacy">How your entries are stored</a> · <a href="#backupBox">Save / load a copy</a> <span id="saveStatusTop" class="help"></span></p>
   </header>
 
   <section class="card about" id="fbCard" hidden>
@@ -475,7 +477,7 @@
     <p>When one retirement age runs out of money at one age and the one right beside it finishes with what seems to be a large amount of money to spare, please know that this is not a dramatic demarcation point. It is two plans within one year of each other and with realities that are closer to each other than they may seem (the <a href="#results">results</a> say so when it happens, and the grid shows both in yellow). Differences like this, projected 30 years or more into the future, may still be close calls. Please do not work an extra year or start Social Security a year later based on this without consulting financial advice from a professional. Use those close calls the other way around instead—try different small, steady changes in <a href="#step7">income</a>, <a href="#step4">spending</a> and <a href="#step2">saving</a> and you will see that those changes move the difference as much or more than working longer. Look for margin and direction, not the exact edge. And remember that all the assumptions here are deliberately conservative, so a close call is more likely to work out than not.</p>
     <h3 class="subhead">About extra income</h3>
     <p>I’ve included guidance on adding <a href="#step7">extra income</a> to retire a little earlier because we have side hustles and have often wondered what the dollar figure is that would truly affect retirement. Lots of people might be empowered to get that little side business in place if they can quantify how much they need to make. It can be a bit hopeless if you just vaguely know it would be good to make some extra money to save toward retirement. But seeing what the real result is if you can, for example, tuck away an extra $500 a month between now and when you are 72, might make you realize this is totally doable. I plan on adding some more features to this site using some real-life examples of what postal folks and their families set up for income streams, as we go.</p>
-    <p>One rule worth knowing up front, because it trips people up: before you reach 67, earned income over about $23,400 a year (the 2025 limit — it rises a little each year) reduces Social Security — and the FERS supplement — by $1 for every $2 over; from 67 on there is no limit at all. Many postal employees keep working past their Social Security age precisely so their health insurance keeps paying what Medicare doesn't, and at 67 and beyond you can draw the full check while you do. But you don't have to keep working to keep the insurance: postal retirees keep their PSHB plan for life, and USPS keeps paying its share of the premium (about 72%) — you pay your part out of the pension, plus Medicare Part B from 65 (many plans give some of that back). Like every other detail here, the tool can show you what taking your insurance into retirement looks like in dollars — turn it on in <a href="#advanced">Advanced settings</a> and it appears in every plan. Steps <a href="#step3">3</a> and <a href="#step7">7</a> explain the working-and-drawing rules in plain English.</p>
+    <p>One rule worth knowing up front, because it trips people up: before you reach 67, earned income over about <span data-yr="earnLimit">$25,560</span> a year (the <span data-yr="year">2027</span> limit — it rises a little each year) reduces Social Security — and the FERS supplement — by $1 for every $2 over; from 67 on there is no limit at all. Many postal employees keep working past their Social Security age precisely so their health insurance keeps paying what Medicare doesn't, and at 67 and beyond you can draw the full check while you do. But you don't have to keep working to keep the insurance: postal retirees keep their PSHB plan for life, and USPS keeps paying its share of the premium (about 72%) — you pay your part out of the pension, plus Medicare Part B from 65 (many plans give some of that back). Like every other detail here, the tool can show you what taking your insurance into retirement looks like in dollars — turn it on in <a href="#advanced">Advanced settings</a> and it appears in every plan. Steps <a href="#step3">3</a> and <a href="#step7">7</a> explain the working-and-drawing rules in plain English.</p>
     <h3 class="subhead">A note about me</h3>
     <p>I am not a financial planner. I’ve implemented the things I have learned into this tool and have built it with actual members of our local postal family in mind. Some of these people are, like us, in the last 5 years or so before retirement and wondering about things like when to roll over some TSP funds into <a href="#advanced">traditional IRAs or Roth IRAs</a>. Some are single, others are married with and without tax-deferred savings and retirement date/Social Security decisions of their own. <a href="#startHere">Some are already retired</a> but still need a clearer picture of how their finances might progress into the future. One or two are just starting their postal journey and are <a href="#startHere">not yet career USPS employees</a>—one in the beginning of his working life in his 20s, and another starting with USPS as a change of career later in life.</p>
     <p>If none of these fit your situation and you’d like to see more functionality, please let me know through the <a href="#" id="aboutFbLink">feedback button</a>. I started out wanting to make this simple, and I think that ship has sailed as I’ve added more and more, but still, the goal is to make it as straightforward as possible. I wanted a tool that would not simply look at a few possible scenarios one at a time, but would instead look at every possible scenario depending on a myriad of choices made each step of the way.</p>
@@ -532,7 +534,7 @@
         <div class="field"><label for="psbHealth">Health benefits (your contribution, for the year)</label><div class="inputrow"><span class="prefix">$</span><input id="psbHealth" type="text" inputmode="decimal" placeholder="5,486"></div></div>
         <div class="field"><label for="psbTsp">TSP contribution (% of basic pay)</label><div class="inputrow"><input id="psbTsp" type="text" inputmode="decimal" placeholder="10" class="has-suffix"><span class="suffix">%</span></div></div>
         <div class="field"><label for="psbSick">Accumulated sick leave (hours)</label><div class="inputrow"><input id="psbSick" type="text" inputmode="numeric" placeholder="1,200"><span class="suffix">hrs</span></div><div class="help">Adds to your service for the pension: 2,087 hours = one year. That's why "bank your sick leave."</div></div>
-        <div class="field"><label for="psbAL">Accumulated annual leave — current value</label><div class="inputrow"><span class="prefix">$</span><input id="psbAL" type="text" inputmode="decimal" placeholder="14,000"></div><div class="help">Paid to you as a lump sum when you retire (taxable). Max carryover 640 hours.</div></div>
+        <div class="field"><label for="psbAL">Accumulated annual leave — current value</label><div class="inputrow"><span class="prefix">$</span><input id="psbAL" type="text" inputmode="decimal" placeholder="14,000"></div><div class="help">Paid to you as a lump sum when you retire (taxable). Carryover caps: 440 hours for craft employees (520 under recent union agreements), 560 for EAS.</div></div>
         <div class="field"><label for="psbEligDate">Retirement eligibility — date shown (year)</label><div class="inputrow"><input id="psbEligDate" type="text" inputmode="numeric" placeholder="2028"></div><div class="help">Last page. We'll compare it with what this tool computes.</div></div>
         <div class="field"><label for="psbService">Total creditable service shown (years)</label><div class="inputrow"><input id="psbService" type="text" inputmode="decimal" placeholder="21.5"><span class="suffix">yrs</span></div><div class="help">Years/months as printed (excluding sick leave); e.g. 21 yrs 6 mos = 21.5.</div></div>
       </div>
@@ -623,7 +625,7 @@
       <div class="field">
         <label for="rothIRA">Roth IRA — how much you add each year</label>
         <div class="inputrow"><span class="prefix">$</span><input id="rothIRA" type="text" inputmode="numeric" value="0"></div>
-        <div class="help" id="rothHelp">The 2026 IRS limit is $7,500 a year ($8,600 at 50+). Our recommendation: set it up as an automatic monthly transfer and forget it — it builds the way TSP does, without thinking about it. Not in TSP yet? Start here. Nearing retirement? Still worth it: you've already paid tax on what you put in, and everything it earns comes out tax-free later.</div>
+        <div class="help" id="rothHelp">The <span data-yr="year">2027</span> IRS limit is <span data-yr="rothMax">$7,500</span> a year (<span data-yr="rothMax50">$8,600</span> at 50+). A common approach: set it up as an automatic monthly transfer and forget it — it builds the way TSP does, without thinking about it. Not in TSP yet? Start here. Nearing retirement? Still worth it: you've already paid tax on what you put in, and everything it earns comes out tax-free later.</div>
       </div>
       <div class="field">
         <label for="rothStart">Year you first put money in a Roth IRA</label>
@@ -658,16 +660,16 @@
       <summary>Thinking about drawing Social Security while you're still working at USPS?</summary>
       <p class="help" style="margin:6px 0 4px">Lots of postal employees do this — often to keep working (and keep FEHB/PSHB) while a check starts coming in. The rules, plainly:</p>
       <ul class="help" style="margin:0 0 6px;padding-left:20px">
-        <li><b>Before 67 (full retirement age):</b> the <b>earnings test</b> applies. Earned income over about $23,400 a year (the 2025 limit — it rises each year) cuts your check by $1 for every $2 over. On a full postal salary that usually wipes the check out — which is why this plan doesn't offer "claim before 67 while still working" (those grid boxes show "—"). The money isn't lost forever; SSA recalculates your benefit upward at 67 for months withheld, but it's a poor trade for most.</li>
+        <li><b>Before 67 (full retirement age):</b> the <b>earnings test</b> applies. Earned income over about <span data-yr="earnLimit">$25,560</span> a year (the <span data-yr="year">2027</span> limit — it rises each year) cuts your check by $1 for every $2 over. On a full postal salary that usually wipes the check out — which is why this plan doesn't offer "claim before 67 while still working" (those grid boxes show "—"). The money isn't lost forever; SSA recalculates your benefit upward at 67 for months withheld, but it's a poor trade for most.</li>
         <li><b>At 67 and after:</b> the earnings test disappears. You can work full time <i>and</i> draw your full Social Security, no reduction — and each extra year of postal pay can still raise the benefit a little. Health insurance continues as an active employee (Medicare Part B isn't required while you're working with employer coverage; enroll within 8 months of retiring).</li>
         <li><b>The FERS supplement</b> (paid to some retirees until 62) has the same earnings test — a retirement side income over the limit trims it first.</li>
       </ul>
-      <p class="help" style="margin:0">So a common, sound pattern is: keep working to 67 for the paycheck and the insurance, start Social Security at 67 (or wait to 70 for the larger check), and retire when the numbers say so. Try "retire at 68, Social Security at 67" in the grid to see it. Extra income you enter in step 7 counts as earned income for these rules, and the plan applies them automatically.</p>
+      <p class="help" style="margin:0">So a common pattern is: keep working to 67 for the paycheck and the insurance, start Social Security at 67 (or wait to 70 for the larger check), and retire when the numbers say so. Try "retire at 68, Social Security at 67" in the grid to see it. Extra income you enter in step 7 counts as earned income for these rules, and the plan applies them automatically.</p>
     </details>
     <div class="anchor" id="ssYoungNote">
       <b>Early in your career?</b> Your Statement only shows retirement estimates once you have about 10 years of work (40 credits). Until then, use SSA's official <a href="https://www.ssa.gov/OACT/quickcalc/" target="_blank" rel="noopener noreferrer">Quick Calculator ↗</a> (birth date + current pay), or let us make a rough estimate from your pay:
       <button type="button" class="ghostbtn" id="estSS" style="margin-top:8px">Estimate my Social Security from my pay</button>
-      <span class="help" id="estSSNote" style="display:block;margin-top:6px"></span>
+      <span class="help" id="estSSNote" style="display:block;margin-top:6px" aria-live="polite"></span>
     </div>
     <div class="fields">
       <div class="field">
@@ -742,19 +744,19 @@
       <span class="debthead">Paid off in (year)</span>
 
       <span class="debtlabel">Home</span>
-      <div class="inputrow"><span class="prefix">$</span><input id="debtHomeBal" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><span class="prefix">$</span><input id="debtHomeMo" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><input id="debtHomeYear" type="text" inputmode="numeric" placeholder="auto"></div>
+      <div class="inputrow"><span class="prefix">$</span><input id="debtHomeBal" type="text" inputmode="numeric" placeholder="0" aria-label="Home — amount still owed"></div>
+      <div class="inputrow"><span class="prefix">$</span><input id="debtHomeMo" type="text" inputmode="numeric" placeholder="0" aria-label="Home — monthly payment"></div>
+      <div class="inputrow"><input id="debtHomeYear" type="text" inputmode="numeric" placeholder="auto" aria-label="Home — paid off in (year)"></div>
 
       <span class="debtlabel">Cars</span>
-      <div class="inputrow"><span class="prefix">$</span><input id="debtCarBal" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><span class="prefix">$</span><input id="debtCarMo" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><input id="debtCarYear" type="text" inputmode="numeric" placeholder="auto"></div>
+      <div class="inputrow"><span class="prefix">$</span><input id="debtCarBal" type="text" inputmode="numeric" placeholder="0" aria-label="Cars — amount still owed"></div>
+      <div class="inputrow"><span class="prefix">$</span><input id="debtCarMo" type="text" inputmode="numeric" placeholder="0" aria-label="Cars — monthly payment"></div>
+      <div class="inputrow"><input id="debtCarYear" type="text" inputmode="numeric" placeholder="auto" aria-label="Cars — paid off in (year)"></div>
 
       <span class="debtlabel">Other debt</span>
-      <div class="inputrow"><span class="prefix">$</span><input id="debtOtherBal" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><span class="prefix">$</span><input id="debtOtherMo" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><input id="debtOtherYear" type="text" inputmode="numeric" placeholder="auto"></div>
+      <div class="inputrow"><span class="prefix">$</span><input id="debtOtherBal" type="text" inputmode="numeric" placeholder="0" aria-label="Other debt — amount still owed"></div>
+      <div class="inputrow"><span class="prefix">$</span><input id="debtOtherMo" type="text" inputmode="numeric" placeholder="0" aria-label="Other debt — monthly payment"></div>
+      <div class="inputrow"><input id="debtOtherYear" type="text" inputmode="numeric" placeholder="auto" aria-label="Other debt — paid off in (year)"></div>
     </div>
     <div style="padding:10px 0 4px"><button type="button" id="addDebtRow" class="ghostbtn">＋ Add another loan</button></div>
     <p class="help" style="font-size:14.5px;color:var(--muted);margin:6px 0 4px">Credit cards, personal loans, family loans, a second car — anything with a monthly payment. Leave the year blank and we'll estimate it from the balance and payment.</p>
@@ -797,22 +799,22 @@
       <span class="debthead">About how much (today)</span>
       <span class="debthead">In year</span>
       <span class="debthead">How you'd pay</span>
-      <input id="p1What" type="text" placeholder="Car">
-      <div class="inputrow"><span class="prefix">$</span><input id="p1Amt" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><input id="p1Year" type="text" inputmode="numeric" placeholder="2031"></div>
-      <select id="p1How"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>
-      <input id="p2What" type="text" placeholder="Travel">
-      <div class="inputrow"><span class="prefix">$</span><input id="p2Amt" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><input id="p2Year" type="text" inputmode="numeric" placeholder="2029"></div>
-      <select id="p2How"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>
-      <input id="p3What" type="text" placeholder="Home purchase or renovation">
-      <div class="inputrow"><span class="prefix">$</span><input id="p3Amt" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><input id="p3Year" type="text" inputmode="numeric" placeholder="2033"></div>
-      <select id="p3How"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>
-      <input id="p4What" type="text" placeholder="Gift to the kids">
-      <div class="inputrow"><span class="prefix">$</span><input id="p4Amt" type="text" inputmode="numeric" placeholder="0"></div>
-      <div class="inputrow"><input id="p4Year" type="text" inputmode="numeric" placeholder="2035"></div>
-      <select id="p4How"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>
+      <input id="p1What" type="text" placeholder="Car" aria-label="Purchase 1 — what">
+      <div class="inputrow"><span class="prefix">$</span><input id="p1Amt" type="text" inputmode="numeric" placeholder="0" aria-label="Purchase 1 — about how much, in today's dollars"></div>
+      <div class="inputrow"><input id="p1Year" type="text" inputmode="numeric" placeholder="2031" aria-label="Purchase 1 — in year"></div>
+      <select id="p1How" aria-label="Purchase 1 — how you'd pay"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>
+      <input id="p2What" type="text" placeholder="Travel" aria-label="Purchase 2 — what">
+      <div class="inputrow"><span class="prefix">$</span><input id="p2Amt" type="text" inputmode="numeric" placeholder="0" aria-label="Purchase 2 — about how much, in today's dollars"></div>
+      <div class="inputrow"><input id="p2Year" type="text" inputmode="numeric" placeholder="2029" aria-label="Purchase 2 — in year"></div>
+      <select id="p2How" aria-label="Purchase 2 — how you'd pay"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>
+      <input id="p3What" type="text" placeholder="Home purchase or renovation" aria-label="Purchase 3 — what">
+      <div class="inputrow"><span class="prefix">$</span><input id="p3Amt" type="text" inputmode="numeric" placeholder="0" aria-label="Purchase 3 — about how much, in today's dollars"></div>
+      <div class="inputrow"><input id="p3Year" type="text" inputmode="numeric" placeholder="2033" aria-label="Purchase 3 — in year"></div>
+      <select id="p3How" aria-label="Purchase 3 — how you'd pay"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>
+      <input id="p4What" type="text" placeholder="Gift to the kids" aria-label="Purchase 4 — what">
+      <div class="inputrow"><span class="prefix">$</span><input id="p4Amt" type="text" inputmode="numeric" placeholder="0" aria-label="Purchase 4 — about how much, in today's dollars"></div>
+      <div class="inputrow"><input id="p4Year" type="text" inputmode="numeric" placeholder="2035" aria-label="Purchase 4 — in year"></div>
+      <select id="p4How" aria-label="Purchase 4 — how you'd pay"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>
     </div>
     <div style="padding:10px 0 4px"><button type="button" id="addPurchRow" class="ghostbtn">＋ Add another row</button></div>
     <p class="help" style="font-size:14.5px;color:var(--muted);margin:6px 0 16px">Leave rows blank if they don't apply. Borrowing uses the interest rate in the advanced settings (7% unless you change it). Try a purchase in different years or cash vs. borrowing and watch how the plan reacts — that's what this section is for.</p>
@@ -824,7 +826,7 @@
     <details class="stub" style="margin-bottom:12px">
       <summary>How much would a side hustle really need to earn? (and the one rule to know)</summary>
       <p class="help" style="margin:6px 0 4px">You don't have to guess. Run the plan: when a combination falls short, the results box shows the <b>exact extra income per month</b> that would make it work — and when the numbers already work, it shows what it would take to get out a year sooner. Then come back here and enter that figure to see the whole picture change. Even a few hundred dollars a month, kept up for some years, moves retirement dates.</p>
-      <p class="help" style="margin:0 0 4px"><b>The one rule:</b> before 67, earned income over about $23,400 a year (the 2025 limit, rising yearly — we use it as a conservative floor) trims Social Security — and the FERS supplement — by $1 for every $2 over. From 67 on there's no limit. The plan applies this automatically, so what you see is already net of it. Rental income and investment income don't count as "earned" for this rule; work and self-employment do (this tool treats everything entered here as earned, which is the conservative reading).</p>
+      <p class="help" style="margin:0 0 4px"><b>The one rule:</b> before 67, earned income over about <span data-yr="earnLimit">$25,560</span> a year (the <span data-yr="year">2027</span> limit, rising yearly) trims Social Security — and the FERS supplement — by $1 for every $2 over. From 67 on there's no limit. The plan applies this automatically, so what you see is already net of it. Rental income and investment income don't count as "earned" for this rule; work and self-employment do (this tool treats everything entered here as earned, which is the conservative reading).</p>
       <p class="help" style="margin:0">Enter it before taxes. If it's a business, remember self-employment tax comes out of it too — the tax estimate here counts it as ordinary income.</p>
     </details>
     <div class="fields">
@@ -898,8 +900,8 @@
       <div class="field">
         <label for="spNow">Are they getting Social Security now?</label>
         <select id="spNow">
-          <option value="yes" selected>Yes — already drawing</option>
-          <option value="no">Not yet</option>
+          <option value="yes">Yes — already drawing</option>
+          <option value="no" selected>Not yet</option>
         </select>
       </div>
       <div class="field">
@@ -928,7 +930,7 @@
       <div class="field">
         <label for="sp401k">Their 401(k), 403(b), or traditional IRA balance</label>
         <div class="inputrow"><span class="prefix">$</span><input id="sp401k" type="text" inputmode="numeric" value="0"></div>
-        <div class="help">Pre-tax retirement money — taxed when withdrawn, with required withdrawals from their age 73, like your TSP.</div>
+        <div class="help">Pre-tax retirement money — taxed when withdrawn, with required withdrawals from their age 73 (75 if they were born in 1960 or later), like your TSP.</div>
       </div>
       <div class="field sp-work" style="display:none">
         <label for="sp401kContrib">Added to it per year while they work (theirs + employer)</label>
@@ -942,7 +944,7 @@
       <div class="field">
         <label for="spRothContrib">Their Roth IRA — how much they add each year</label>
         <div class="inputrow"><span class="prefix">$</span><input id="spRothContrib" type="text" inputmode="numeric" value="0"></div>
-        <div class="help">Same limits and same advice as yours: automatic and forgotten is best, and it's worth doing even close to retirement. They don't need their own paycheck — a "spousal IRA" can be funded on your earnings while you work.</div>
+        <div class="help">Same limits as yours; automatic and forgotten works well for most people, and it's worth doing even close to retirement. They don't need their own paycheck — a "spousal IRA" can be funded on your earnings while you work.</div>
       </div>
       <div class="field">
         <label for="spRothStart">Year they first put money in a Roth IRA</label>
@@ -996,7 +998,7 @@
           <option value="tsp" selected>TSP first, then other savings (Roth last)</option>
           <option value="other">Other savings first (Roth last), then TSP</option>
         </select>
-        <div class="help">Required TSP withdrawals from age 73 happen either way. The plan below tells you how the other order would have turned out.</div>
+        <div class="help">Required TSP withdrawals from age 73 (75 if you were born in 1960 or later) happen either way. The plan below tells you how the other order would have turned out.</div>
       </div>
       <div class="field">
         <label for="inflation">Inflation (spending grows this fast)</label>
@@ -1034,7 +1036,7 @@
       </div>
       <div class="field" style="grid-column:1 / -1">
         <label class="spouse-toggle" style="padding:0 0 6px"><input type="checkbox" id="fehbOn"><span>Keep your health insurance into retirement — model the premiums separately</span></label>
-        <div class="help"><b>This is the health plan you pick at open season</b> (Blue Cross, GEHA, MHBP, and so on). The program those plans sit in is called <b>PSHB</b> — it was FEHB until Jan 1, 2025, when postal employees and retirees moved to the postal-only PSHB section of the same program; your card just shows the carrier's name. You keep that same plan when you retire (and can still switch plans at any open season), FEHB years count toward the 5-year rule, and there is nothing new to sign up for at retirement except Medicare Part B at 65. Postal retirees can keep their plan for life if they retire on an immediate pension after 5 straight years enrolled — and <b>USPS keeps paying its share</b>: annuitants get the same formula as employees (the Postal Service pays about 72% of the program-wide average premium, up to 75% of your plan). What you pay is <b>deducted from your FERS pension</b> each month, after tax. Your share in retirement can run a little above your paycheck deduction (some union contracts give active craft employees a slightly larger USPS share), so the number to use is the <b>annuitant rate for your plan on OPM's PSHB premiums page</b> — the paycheck deduction is a fine starting point. At 65, most postal retirees must also enroll in <b>Medicare Part B</b> to keep PSHB — about $203/mo per person in 2026 (people who were 64+ on Jan 1, 2025, or already retired then, are exempt). <b>Many PSHB plans give back part of the Part B premium</b> — a yearly credit — and/or charge Medicare enrollees a lower plan premium; check your plan brochure and enter the credit below. Two things people get wrong: (1) skipping Part B is penalty-free only while you're covered by a plan from <i>current</i> employment — yours or a spouse's; <b>retiree FEHB/PSHB doesn't count</b>, so waiting means a permanent 10%-per-year surcharge. <b>If you're still working at 65, enroll in Part B when you retire</b> — you have 8 months from your last day, penalty-free (this plan adds it at retirement in that case); and (2) if you're in the required group and don't enroll, you can <b>lose PSHB itself</b>, drug coverage first. <b>A spouse covered under your plan follows the same rules</b> — Part B at their 65 (we add it then), unless they're covered by their <i>own</i> job's plan while still working, in which case they enroll within 8 months of leaving that job. If you turn this on, <b>leave health insurance out of your monthly spending</b> so it isn't counted twice. Which plan covers a particular medication is a plan-brochure question — check before you retire.</div>
+        <div class="help"><b>This is the health plan you pick at open season</b> (Blue Cross, GEHA, MHBP, and so on). The program those plans sit in is called <b>PSHB</b> — it was FEHB until Jan 1, 2025, when postal employees and retirees moved to the postal-only PSHB section of the same program; your card just shows the carrier's name. You keep that same plan when you retire (and can still switch plans at any open season), FEHB years count toward the 5-year rule, and there is nothing new to sign up for at retirement except Medicare Part B at 65. Postal retirees can keep their plan for life if they retire on an immediate pension after 5 straight years enrolled — and <b>USPS keeps paying its share</b>: annuitants get the same formula as employees (the Postal Service pays about 72% of the program-wide average premium, up to 75% of your plan). What you pay is <b>deducted from your FERS pension</b> each month, after tax. Your share in retirement can run a little above your paycheck deduction (some union contracts give active craft employees a slightly larger USPS share), so the number to use is the <b>annuitant rate for your plan on OPM's PSHB premiums page</b> — the paycheck deduction is a fine starting point. At 65, most postal retirees must also enroll in <b>Medicare Part B</b> to keep PSHB — about <span data-yr="partB">$209.40</span>/mo per person in <span data-yr="year">2027</span> (people who were 64+ on Jan 1, 2025, or already retired then, are exempt). <b>Many PSHB plans give back part of the Part B premium</b> — a yearly credit — and/or charge Medicare enrollees a lower plan premium; check your plan brochure and enter the credit below. Two things people get wrong: (1) skipping Part B is penalty-free only while you're covered by a plan from <i>current</i> employment — yours or a spouse's; <b>retiree FEHB/PSHB doesn't count</b>, so waiting means a permanent 10%-per-year surcharge. <b>If you're still working at 65, enroll in Part B when you retire</b> — you have 8 months from your last day, penalty-free (this plan adds it at retirement in that case); and (2) if you're in the required group and don't enroll, you can <b>lose PSHB itself</b>, drug coverage first. <b>A spouse covered under your plan follows the same rules</b> — Part B at their 65 (we add it then), unless they're covered by their <i>own</i> job's plan while still working, in which case they enroll within 8 months of leaving that job. If you turn this on, <b>leave health insurance out of your monthly spending</b> so it isn't counted twice. Which plan covers a particular medication is a plan-brochure question — check before you retire.</div>
       </div>
       <div class="field fehb-dep" style="display:none">
         <label for="fehbMo">Your share of the health premium now</label>
@@ -1052,11 +1054,11 @@
       <div class="field fehb-dep" style="display:none">
         <label for="partB">Add Medicare Part B at 65?</label>
         <select id="partB">
-          <option value="yes" selected>Yes — at 65, or at retirement if later (about $203/mo each, rising)</option>
+          <option value="yes" selected>Yes — at 65, or at retirement if later (about <span data-yr="partB">$209.40</span>/mo each, rising)</option>
           <option value="no">No — I'm exempt (64+ on Jan 1, 2025 / retired by then), or still working at 65</option>
         </select>
       </div>
-      <div class="field fehb-dep">
+      <div class="field fehb-dep" style="display:none">
         <label for="ownInsMo">If you leave USPS before pension age: your own insurance, per month</label>
         <div class="inputrow"><span class="prefix">$</span><input id="ownInsMo" type="text" inputmode="numeric" value="700"></div>
         <div class="help">Only used in "stop working early" plans (striped boxes in the grid). Leaving before an immediate pension means FEHB/PSHB can't continue into retirement, so from then until Medicare at 65 the plan charges this instead (today's dollars, rising with medical inflation). $700/mo is a rough single-person marketplace figure — put in a real quote if you have one.</div>
@@ -1093,7 +1095,7 @@
           <option value="gap" selected>The gap years — after retiring, before Social Security starts (automatic for each plan)</option>
           <option value="years">A specific range of years</option>
         </select>
-        <div class="help">Conversions stop at 73 either way (required withdrawals come first from then on). Only retirement years are used — while working, your salary already fills the brackets.</div>
+        <div class="help">Conversions stop when required withdrawals begin — 73, or 75 if you were born in 1960 or later (those come first from then on). Only retirement years are used — while working, your salary already fills the brackets.</div>
       </div>
       <div class="field conv-dep conv-years" style="display:none">
         <label for="convFrom">From year</label>
@@ -1109,7 +1111,7 @@
       <div class="field" style="grid-column:1 / -1">
         <label for="qcdYr">Giving to church or charity straight from your TSP/IRA each year, from age 70½</label>
         <div class="inputrow"><span class="prefix">$</span><input id="qcdYr" type="text" inputmode="numeric" value="0"></div>
-        <div class="help">A "qualified charitable distribution": from 70½ you can send up to $111,000 a year (2026) directly to a charity from a retirement account — it counts toward your required withdrawal and is <b>never taxed</b>. <b>Catch: TSP itself doesn't offer this</b> — you'd roll some TSP into a traditional IRA first (a routine, tax-free move). Enter today's dollars; we inflate it. Only matters when the tax estimate is on.</div>
+        <div class="help">A "qualified charitable distribution": from 70½ you can send up to <span data-yr="qcdMax">$114,000</span> a year (<span data-yr="year">2027</span>) directly to a charity from a retirement account — it counts toward your required withdrawal and is <b>never taxed</b>. <b>Catch: TSP itself doesn't offer this</b> — you'd roll some TSP into a traditional IRA first (a routine, tax-free move). Enter today's dollars; we inflate it. Only matters when the tax estimate is on.</div>
         <label class="spouse-toggle" style="padding:8px 0 0"><input type="checkbox" id="qcdInSpend" checked><span>This giving is already part of my monthly spending (so it just becomes tax-free, not extra)</span></label>
       </div>
       <div class="field">
@@ -1139,7 +1141,7 @@
 
   <div class="gobar">
     <button id="goBtn">Show me my plan</button>
-    <div class="goerr" id="goErr"></div>
+    <div class="goerr" id="goErr" aria-live="polite"></div>
   </div>
 
   <div id="results">
@@ -1203,6 +1205,7 @@
       <button id="printBtn" class="ghostbtn" style="font-size:17px;padding:12px 22px">🖨️ Print a report to take to a financial planner</button>
       <div class="goerr" id="printNote" style="color:var(--ink-2);font-weight:400"></div>
     </div>
+  </div><!-- /results — Privacy & terms and the footer below stay visible before a plan is run -->
 
   
   <section class="card" id="privacy">
@@ -1217,7 +1220,7 @@
         <button type="button" class="ghostbtn" id="pasteTextBtn">Paste text</button>
         <input type="file" id="loadFileInput" accept=".json,.txt,application/json,text/plain" hidden>
       </div>
-      <div id="pasteArea" hidden style="margin-top:8px"><textarea id="pasteBox" rows="4" style="width:100%;font-size:14px;padding:8px;border-radius:8px;border:1.5px solid var(--hairline);background:var(--surface-2);color:var(--ink)" placeholder="Paste the saved text here"></textarea><button type="button" class="ghostbtn" id="pasteApply" style="margin-top:6px">Load it</button></div>
+      <div id="pasteArea" hidden style="margin-top:8px"><textarea id="pasteBox" rows="4" style="width:100%;font-size:16px;padding:8px;border-radius:8px;border:1.5px solid var(--hairline);background:var(--surface-2);color:var(--ink)" placeholder="Paste the saved text here"></textarea><button type="button" class="ghostbtn" id="pasteApply" style="margin-top:6px">Load it</button></div>
       <span class="help" id="backupMsg" style="display:block;margin-top:8px">You can also drag a saved file anywhere onto this page.</span>
     </div>
     <div class="anchor" id="keepToolBox" hidden>
@@ -1225,7 +1228,7 @@
       <div style="margin-top:10px"><button type="button" class="ghostbtn" id="downloadAppBtn">⬇️ Save this whole tool as a file</button></div>
       <span class="help" style="display:block;margin-top:8px"><b>One thing to know:</b> a saved copy never updates itself. Tax brackets, Social Security figures, and Medicare premiums here are refreshed every year — so when you sit down to work on your plan, it's worth downloading a fresh copy from route2retirement.com first and using that one.</span>
     </div>
-    <p class="help" id="saveStatus" style="margin:0 0 6px"></p>
+    <p class="help" id="saveStatus" style="margin:0 0 6px" aria-live="polite"></p>
     <div class="anchor" id="restoreOffer" hidden>A fuller set of entries from <b id="restoreWhen"></b> is still on this device. <button type="button" class="ghostbtn" id="restoreBtn">Restore those entries</button></div>
     <label class="spouse-toggle"><input type="checkbox" id="rememberOn" checked><span>Remember my entries on this device</span></label>
     <div style="padding:0 0 12px"><button type="button" id="clearBtn" class="ghostbtn">Clear my saved entries now</button> <span id="clearMsg" class="help" style="margin-left:8px"></span></div>
@@ -1236,7 +1239,6 @@
       <p><b>Please read:</b> This is an educational estimate, not financial, tax, or investment advice, and it can't see your whole picture (health insurance, taxes, FEHB, Medicare, sick-leave credit, market swings). Before you file anything, confirm your pension numbers with an official annuity estimate from HR/OPM, your Social Security numbers at ssa.gov, and talk it over with a fee-only financial planner if you can.</p>
       <p>Not affiliated with, or endorsed by, the U.S. Postal Service, OPM, or the Social Security Administration. Your entries are saved only in this browser so they're here when you come back.</p>
     </footer>
-  </div>
 </div>
 
 <div class="viztip" id="viztip"></div>
@@ -1268,7 +1270,7 @@ const numOr = (id, d) => { const v = num(id); return isNaN(v) ? d : v; };
 
 // IRS Uniform Lifetime Table (SECURE 2.0), ages 73–100; clamp beyond.
 const RMD = {73:26.5,74:25.5,75:24.6,76:23.7,77:22.9,78:22.0,79:21.1,80:20.2,81:19.4,82:18.5,83:17.7,84:16.8,85:16.0,86:15.2,87:14.4,88:13.7,89:12.9,90:12.2,91:11.5,92:10.8,93:10.1,94:9.5,95:8.9,96:8.4,97:7.8,98:7.3,99:6.8,100:6.4};
-const rmdDiv = age => age < 73 ? Infinity : (RMD[Math.min(age,100)]);
+const rmdDiv = (age, startAge) => age < (startAge || 73) ? Infinity : (RMD[Math.max(73, Math.min(age, 100))]);
 
 // USPS/FERS agency TSP contribution: 1% automatic + 100% match on first 3% + 50% on next 2%.
 const agencyPct = emp => 0.01 + Math.min(emp, 0.03) + 0.5 * Math.max(0, Math.min(emp, 0.05) - 0.03);
@@ -1276,14 +1278,40 @@ const agencyPct = emp => 0.01 + Math.min(emp, 0.03) + 0.5 * Math.max(0, Math.min
 const CUR_YEAR = new Date().getFullYear();
 const FRA = 67;
 
-/* Rough federal tax tables (2026-era; thresholds and deduction are inflated
-   forward each projection year). SS provisional-income thresholds are NOT
-   indexed — that matches the actual law. */
+/* ===== YEARLY FIGURES — refresh every January (see CLAUDE.md "Yearly refresh") =====
+   Every year-specific number lives here or in FED just below. Help text in the HTML
+   carries <span data-yr="…"> placeholders that fillYearly() fills from this object. */
+const YR = {
+  year: 2027,
+  rothMax: 7500, rothCatch: 1100,            // IRA limit / 50+ catch-up (IRS Notice 2026-66)
+  qcdMax: 114000,                             // qualified charitable distribution cap (IRS Notice 2026-66)
+  ssWageBase: 192300,                         // Social Security taxable maximum (SSA 2027 COLA fact sheet)
+  ssBend1: 1340, ssBend2: 8077,               // PIA bend points for workers turning 62 in 2027
+  earnLimit: 25560,                           // earnings-test limit, under FRA all year (SSA)
+  partB: 209.40                               // standard Medicare Part B premium (CMS, Nov 2026)
+};
+function fillYearly() {
+  const money = v => '$' + v.toLocaleString('en-US');
+  const vals = { year: String(YR.year), prevYear: String(YR.year - 1), rothMax: money(YR.rothMax), rothMax50: money(YR.rothMax + YR.rothCatch),
+                 qcdMax: money(YR.qcdMax), earnLimit: money(YR.earnLimit), wageBase: money(YR.ssWageBase), partB: '$' + YR.partB.toFixed(2).replace(/\.00$/, '') };
+  document.querySelectorAll('[data-yr]').forEach(el => { const v = vals[el.dataset.yr]; if (v !== undefined) el.textContent = v; });
+}
+// Required-minimum-distribution age (SECURE 2.0): 73 for those born 1951–1959, 75 for 1960 and later.
+// Birth year is approximated from the age entered.
+const rmdAgeFor = age => (CUR_YEAR - age) >= 1960 ? 75 : 73;
+// FERS minimum retirement age by birth year: 56 (≤1964), 56 + 2 months per year 1965–1969, 57 (1970+).
+const mraFor = age => { const by = CUR_YEAR - age; return by <= 1964 ? 56 : by >= 1970 ? 57 : 56 + (by - 1964) / 6; };
+const mraLabel = mra => { const y = Math.floor(mra + 1e-9), m = Math.round((mra - y) * 12); return m ? y + ' and ' + m + ' months' : String(y); };
+const rothRuleText = start => { const y = (start > 0 ? start : CUR_YEAR) + 5; return y <= CUR_YEAR ? 'already past its 5-year rule' : 'not touched before ' + y + ' (5-year rule)'; };
+
+/* Rough federal tax tables (tax year YR.year — Rev. Proc. 2026-35; thresholds and
+   deduction are inflated forward each projection year). SS provisional-income
+   thresholds are NOT indexed — that matches the actual law. */
 const FED = {
-  single: { ded: 16100, extra: 2050, t1: 25000, t2: 34000,
-    brackets: [[12400,.10],[50400,.12],[105700,.22],[201775,.24],[256225,.32],[640600,.35],[Infinity,.37]] },
-  mfj: { ded: 32200, extra: 1650, t1: 32000, t2: 44000,
-    brackets: [[24800,.10],[100800,.12],[211400,.22],[403550,.24],[512450,.32],[768700,.35],[Infinity,.37]] }
+  single: { ded: 16600, extra: 2100, t1: 25000, t2: 34000,
+    brackets: [[12800,.10],[52025,.12],[109125,.22],[208325,.24],[264550,.32],[661375,.35],[Infinity,.37]] },
+  mfj: { ded: 33200, extra: 1700, t1: 32000, t2: 44000,
+    brackets: [[25600,.10],[104050,.12],[218250,.22],[416650,.24],[529100,.32],[793650,.35],[Infinity,.37]] }
 };
 // Same as estimateTax but returns the pieces (used to explain a sample year in the assumptions).
 function taxDetail(inp, t, ordIncome, ssTotal) {
@@ -1334,10 +1362,10 @@ function addDebtRow() {
   if (debtRows >= DEBT_MAX) return 0;
   const n = ++debtRows;
   document.querySelector('.debtgrid').insertAdjacentHTML('beforeend',
-    '<input id="d' + n + 'What" type="text" placeholder="Loan ' + n + '" class="debtwhat">' +
-    '<div class="inputrow"><span class="prefix">$</span><input id="d' + n + 'Bal" type="text" inputmode="numeric" placeholder="0"></div>' +
-    '<div class="inputrow"><span class="prefix">$</span><input id="d' + n + 'Mo" type="text" inputmode="numeric" placeholder="0"></div>' +
-    '<div class="inputrow"><input id="d' + n + 'Year" type="text" inputmode="numeric" placeholder="auto"></div>');
+    '<input id="d' + n + 'What" type="text" placeholder="Loan ' + n + '" class="debtwhat" aria-label="Loan ' + n + ' — what it is">' +
+    '<div class="inputrow"><span class="prefix">$</span><input id="d' + n + 'Bal" type="text" inputmode="numeric" placeholder="0" aria-label="Loan ' + n + ' — amount still owed"></div>' +
+    '<div class="inputrow"><span class="prefix">$</span><input id="d' + n + 'Mo" type="text" inputmode="numeric" placeholder="0" aria-label="Loan ' + n + ' — monthly payment"></div>' +
+    '<div class="inputrow"><input id="d' + n + 'Year" type="text" inputmode="numeric" placeholder="auto" aria-label="Loan ' + n + ' — paid off in (year)"></div>');
   ['Bal', 'Mo'].forEach(sfx => $('d' + n + sfx).addEventListener('blur', e => fmtField(e.target)));
   ['What', 'Bal', 'Mo', 'Year'].forEach(sfx => $('d' + n + sfx).addEventListener('input', () => { syncPayoffOptions(); if (typeof syncSpendAnchor === 'function') syncSpendAnchor(); }));
   if (debtRows >= DEBT_MAX) $('addDebtRow').style.display = 'none';
@@ -1358,7 +1386,7 @@ function syncPayoffOptions() {
   for (let n = 1; n <= debtRows; n++) labels.push(cleanLabel($('d' + n + 'What').value, 'Loan ' + n));
   const nice = l => l === 'Home' ? 'the home loan' : l === 'Cars' ? 'the car loan(s)' : l === 'Other debt' ? 'the other debt' : '"' + l + '"';
   sel.innerHTML = '<option value="">No</option>' + labels.map(l => '<option value="' + l + '">Yes — ' + nice(l) + '</option>').join('');
-  if (labels.includes(cur)) sel.value = cur; else sel.value = '';
+  if (labels.includes(esc(cur))) sel.value = cur; else sel.value = '';
 }
 function readDebts() {
   const rows = debtRowDefs();
@@ -1419,10 +1447,10 @@ function addPurchaseRow() {
   if (purchRows >= PURCH_MAX) return 0;
   const n = ++purchRows;
   document.querySelector('.purchgrid').insertAdjacentHTML('beforeend',
-    '<input id="p' + n + 'What" type="text" placeholder="Another big cost">' +
-    '<div class="inputrow"><span class="prefix">$</span><input id="p' + n + 'Amt" type="text" inputmode="numeric" placeholder="0"></div>' +
-    '<div class="inputrow"><input id="p' + n + 'Year" type="text" inputmode="numeric" placeholder="20—"></div>' +
-    '<select id="p' + n + 'How"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>');
+    '<input id="p' + n + 'What" type="text" placeholder="Another big cost" aria-label="Purchase ' + n + ' — what">' +
+    '<div class="inputrow"><span class="prefix">$</span><input id="p' + n + 'Amt" type="text" inputmode="numeric" placeholder="0" aria-label="Purchase ' + n + ' — about how much, in today\'s dollars"></div>' +
+    '<div class="inputrow"><input id="p' + n + 'Year" type="text" inputmode="numeric" placeholder="20—" aria-label="Purchase ' + n + ' — in year"></div>' +
+    '<select id="p' + n + 'How" aria-label="Purchase ' + n + ' — how you\'d pay"><option value="cash" selected>Cash</option><option value="3">Borrow — 3 yrs</option><option value="5">Borrow — 5 yrs</option><option value="10">Borrow — 10 yrs</option></select>');
   $('p' + n + 'Amt').addEventListener('blur', e => fmtField(e.target));
   if (purchRows >= PURCH_MAX) $('addPurchRow').style.display = 'none';
   return n;
@@ -1456,7 +1484,7 @@ function readInputs() {
     retired,
     retYear: numOr('retYear', CUR_YEAR), penNow: numOr('penNow', 0), suppNow: numOr('suppNow', 0), ssNow: num('ssNow'),
     curAge: num('curAge'),
-    yos: retired ? Math.max(0, numOr('retYear', CUR_YEAR) - numOr('poStart', numOr('retYear', CUR_YEAR) - 20)) + (CUR_YEAR - numOr('retYear', CUR_YEAR)) : CUR_YEAR - num('poStart'),
+    yos: retired ? Math.max(0, numOr('retYear', CUR_YEAR) - numOr('poStart', numOr('retYear', CUR_YEAR) - 20)) : CUR_YEAR - num('poStart'),
     boughtYrs: retired ? 0 : numOr('boughtYrs', 0),
     salary: retired ? 0 : num('salary'),
     takeHome: $('takeHomeUnit').value === 'pp' ? num('takeHome') * 26 / 12 : num('takeHome'),   // NaN when blank; per-paycheck → monthly
@@ -1480,7 +1508,7 @@ function readInputs() {
     borrowRate: numOr('borrowRate', 7) / 100,
     sideInc: numOr('sideInc', 0), sideUntil: numOr('sideUntil', 0),
     wfAmt: numOr('wfAmt', 0), wfYear: numOr('wfYear', 0),
-    poLoan: $('poLoan').value, poAmt: numOr('poAmt', 0), poYear: numOr('poYear', 0),
+    poLoan: esc($('poLoan').value), poAmt: numOr('poAmt', 0), poYear: numOr('poYear', 0),
     poSource: $('poSource').value,
     // your second pension (military, a prior job)
     pen2Mo: numOr('pen2Mo', 0),
@@ -1590,19 +1618,24 @@ function pensionInfo(inp, retireAge) {
   const mult = (retireAge >= 62 && yosR >= 20) ? 0.011 : 0.01;
   const yosCalc = yosR + (inp.sickHrs || 0) / 2087;          // sick leave counts for the computation, not eligibility
   const gross = mult * high3R * yosCalc;
-  const eligible = (retireAge >= 62 && yosR >= 5) || (retireAge >= 60 && yosR >= 20) || (retireAge >= 57 && yosR >= 30);
-  const suppEligible = retireAge < 62 && ((retireAge >= 57 && yosR >= 30) || (retireAge >= 60 && yosR >= 20));
+  const mra = mraFor(inp.curAge), mraYr = Math.ceil(mra - 1e-9);   // annual model: the first whole age at or past the MRA
+  const eligible = (retireAge >= 62 && yosR >= 5) || (retireAge >= 60 && yosR >= 20) || (retireAge >= mraYr && yosR >= 30);
+  const suppEligible = retireAge < 62 && ((retireAge >= mraYr && yosR >= 30) || (retireAge >= 60 && yosR >= 20));
   const suppMo = isNaN(inp.suppOverride) ? inp.ss62 * Math.min(suppYrs, 40) / 40 : inp.suppOverride;
   // Leaving USPS before an immediate pension (from 55, with 5+ years): the pension is DEFERRED —
   // frozen at separation (no sick-leave credit), starts at 62 (1.1% applies there with 20+ yrs),
   // no FERS supplement, and FEHB/PSHB does not continue into retirement. Savings bridge the gap.
   if (!eligible && retireAge >= 55 && yosR >= 5) {
-    const multD = yosR >= 20 ? 0.011 : 0.01;
+    // A deferred annuity can begin at 60 with 20+ years, otherwise at 62. The 1.1% rate needs 62+ at
+    // commencement with 20+ years, so the 20+ group is modeled at 1.0% from 60 (two extra years of
+    // checks beats the 10% bump for nearly everyone; the assumptions text says so).
+    const startAge = yosR >= 20 ? 60 : 62;
+    const multD = (startAge >= 62 && yosR >= 20) ? 0.011 : 0.01;
     const grossD = multD * high3R * yosR;
     return { yosR, yosCalc: yosR, high3R, mult: multD, gross: grossD, net: grossD * (1 - inp.survivor),
-             eligible: false, deferred: true, suppEligible: false, suppMo: 0 };
+             eligible: false, deferred: true, startAge, mraPlus10: retireAge >= mraYr && yosR >= 10, mra, mraYr, suppEligible: false, suppMo: 0 };
   }
-  return { yosR, yosCalc, high3R, mult, gross, net: gross * (1 - inp.survivor), eligible, suppEligible, suppMo };
+  return { yosR, yosCalc, high3R, mult, gross, net: gross * (1 - inp.survivor), eligible, suppEligible, suppMo, mra, mraYr };
 }
 
 // "Other savings" is tracked as two buckets: taxable (bank, brokerage — its yearly growth is
@@ -1613,6 +1646,7 @@ function pensionInfo(inp, retireAge) {
 function simulate(inp, retireAge, claimAge, order) {
   order = order || inp.drawOrder || 'tsp';
   const pen = pensionInfo(inp, retireAge);
+  const rmdMe = rmdAgeFor(inp.curAge), rmdSp = rmdAgeFor(inp.spAge);   // required withdrawals begin at 73 or 75 by birth year
   const ssAnnualAtClaim = ssMonthlyAt(inp, claimAge) * 12;
   let tsp = inp.tspBal;
   let rothMine = inp.rothBal, rothSp = inp.hasSpouse ? inp.spRoth : 0;
@@ -1656,19 +1690,22 @@ function simulate(inp, retireAge, claimAge, order) {
     // guaranteed income (retirement years)
     const spInc = (inp.sideInc > 0 && year <= inp.sideUntil) ? inp.sideInc : 0;
     // Social Security earnings test: before full retirement age (67), earned income over the
-    // yearly limit (~$23,400, rising with inflation) cuts the FERS supplement and any Social
+    // yearly limit (YR.earnLimit, rising with inflation) cuts the FERS supplement and any Social
     // Security check by $1 for every $2 over. Extra income counts as earned income here.
-    const earnLimit = 23400 * Math.pow(1 + inp.inflation, t);
+    const earnLimit = YR.earnLimit * Math.pow(1 + inp.inflation, t);
     let earnCut = (!working && age < FRA && spInc > earnLimit) ? (spInc - earnLimit) / 2 : 0;
     let supp = (!working && pen.suppEligible && age < 62) ? pen.suppMo * 12 : 0;
     // (already retired: pension already reflects past COLAs, so raises count only from now, and only from 62)
-    const pension = (!working && (!pen.deferred || age >= 62)) ? pen.net * Math.pow(1 + inp.fersCola, Math.max(0, age - Math.max(62, inp.retired ? inp.curAge : 0))) : 0;
+    const pension = (!working && (!pen.deferred || age >= pen.startAge)) ? pen.net * Math.pow(1 + inp.fersCola, Math.max(0, age - Math.max(62, inp.retired ? inp.curAge : 0))) : 0;
     let mySS = (inp.retired && inp.ssNow > 0) ? inp.ssNow * 12 * Math.pow(1 + inp.ssCola, t)
              : age >= claimAge ? ssAnnualAtClaim * Math.pow(1 + inp.ssCola, age - claimAge) : 0;
     if (earnCut > 0) { const c1 = Math.min(supp, earnCut); supp -= c1; earnCut -= c1; const c2 = Math.min(mySS, earnCut); mySS -= c2; earnCut -= c2; }
     const spDrawing = inp.hasSpouse && spouseAge >= inp.spSSStart;
     const spColaYears = Math.max(0, t - Math.max(0, inp.spSSStart - inp.spAge));
-    const spSS = spDrawing ? spSSAtClaim * Math.pow(1 + inp.ssCola, spColaYears) : 0;
+    let spSS = spDrawing ? spSSAtClaim * Math.pow(1 + inp.ssCola, spColaYears) : 0;
+    // The earnings test applies to a spouse too: still working (take-home entered, before their stop age) and
+    // under FRA, $1 of every $2 of pay over the limit is withheld. Gross pay isn't entered, so take-home × 1.3 stands in.
+    if (spSS > 0 && inp.spTakeHome > 0 && spouseAge < inp.spRetireAge && spouseAge < FRA) spSS = Math.max(0, spSS - Math.max(0, inp.spTakeHome * 12 * 1.3 - earnLimit) / 2);
     // a second pension of your own (military, a prior job): starts at pen2Age (or already coming in)
     const pen2On = inp.pen2Mo > 0 && age >= inp.pen2Age;
     const pen2 = pen2On ? inp.pen2Mo * 12 * (inp.pen2Cola ? Math.pow(1 + inp.fersCola, Math.max(0, t - Math.max(0, inp.pen2Age - inp.curAge))) : 1) : 0;
@@ -1680,7 +1717,7 @@ function simulate(inp, retireAge, claimAge, order) {
     // spouse pre-tax account: contributions while they work; required minimum distributions from their age 73
     const spContrib = spWorking ? inp.sp401kContrib : 0;
     const spGrow = sp401k * (spWorking ? inp.preRet : inp.postRet);
-    const spRmd = (inp.hasSpouse && spouseAge >= 73) ? sp401k / rmdDiv(spouseAge) : 0;
+    const spRmd = (inp.hasSpouse && spouseAge >= rmdSp) ? sp401k / rmdDiv(spouseAge, rmdSp) : 0;
 
     // Early payoff planned for this year? It only counts if the money is really there
     // (checked against the account after this year's growth), else the loan just continues.
@@ -1705,7 +1742,7 @@ function simulate(inp, retireAge, claimAge, order) {
       // then Part B plus a supplement costed like the entered premium share
       health = (pen.deferred && age < 65 ? inp.ownInsMo : inp.fehbMo) * 12 * med;
       if (inp.partB) {
-        const partBNet = Math.max(0, 203 * 12 - inp.partBCredit) * med;   // Part B less any plan credit, per person
+        const partBNet = Math.max(0, YR.partB * 12 - inp.partBCredit) * med;   // Part B less any plan credit, per person
         if (age >= 65) health += partBNet;
         if (inp.hasSpouse && spouseAge >= 65) health += partBNet;
       }
@@ -1769,7 +1806,7 @@ function simulate(inp, retireAge, claimAge, order) {
       rothSp = rothSp * (1 + inp.otherRet) + spRothNow;
       roth = rothMine + rothSp;
       const guaranteed = supp + pension + pen2 + spPen + mySS + spSS + spInc + spWork - spRothNow;
-      const rmd = age >= 73 ? tsp / rmdDiv(age) : 0;
+      const rmd = age >= rmdMe ? tsp / rmdDiv(age, rmdMe) : 0;
       sp401k = sp401k + spGrow + spContrib;
       const spAvail = Math.max(0, sp401k);
       // the payoff lump comes out of its account first; it counts toward the RMD
@@ -1826,10 +1863,10 @@ function simulate(inp, retireAge, claimAge, order) {
       if (alLump > 0) putTaxb(alLump);
       let ordBase = supp + pension + (inp.pen2Tax ? pen2 : 0) + spPen + spInc + payoffTsp + taxInterest + alLump;
       // ---- Roth conversion (TSP → Roth IRA) this year? Only in retirement, only in the chosen window,
-      // never after required withdrawals begin at 73. The converted amount is ordinary income this year;
+      // never after required withdrawals begin (73 or 75 by birth year). The converted amount is ordinary income this year;
       // the tax on it is paid through the normal withdrawal order like any other bill.
       conv = 0;
-      const convWin = inp.convMode !== 'none' && age < 73 &&
+      const convWin = inp.convMode !== 'none' && age < rmdMe &&
         (inp.convWhen === 'gap' ? age < claimAge : (year >= inp.convFrom && year <= inp.convTo));
       if (convWin && tspAvail > 0) {
         if (inp.convMode === 'amount') conv = Math.min(inp.convAmt * Math.pow(1 + inp.inflation, t), tspAvail);
@@ -1904,7 +1941,7 @@ function buildGrid(inp) {
   for (let r = retStart; r <= retEnd; r++) {
     const pen = pensionInfo(inp, r);
     const cols = claimAges.map(c => {
-      if (!pen.eligible && !pen.deferred) return { na: 'At ' + r + ' you would not yet qualify for an immediate unreduced FERS pension (needs 62 with 5 yrs, 60 with 20 yrs, or 57 with 30 yrs)' + (r < 55 ? ', and this tool models leaving USPS on savings only from 55 (that is when TSP can be tapped penalty-free after separating). Ask HR about MRA+10 options.' : '. Ask HR about MRA+10 options.') };
+      if (!pen.eligible && !pen.deferred) return { na: 'At ' + r + ' you would not yet qualify for an immediate unreduced FERS pension (needs 62 with 5 yrs, 60 with 20 yrs, or your minimum retirement age — ' + mraLabel(pen.mra) + ' for your birth year — with 30 yrs)' + (r < 55 ? ', and this tool models leaving USPS on savings only from 55 (that is when TSP can be tapped penalty-free after separating). Ask HR about MRA+10 options.' : '. Ask HR about MRA+10 options.') };
       if (c < r && c < FRA) return { na: 'Claiming at ' + c + ' while still working usually backfires — the Social Security earnings test withholds most of the benefit until age 67.' };
       return simulate(inp, r, c);
     });
@@ -1969,7 +2006,7 @@ function renderGrid(grid) {
         b.classList.add(tier);
         if (cell.deferred) b.classList.add('defer');
         b.textContent = cell.ok ? (tier === 'ok' ? '✓ ' + INP.horizon + '+' : '✓ close') : String(cell.lastsTo);
-        b.title = (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge + ' (savings carry you; FERS pension starts at 62), claim at ' : 'Retire at ' + cell.retireAge + ', claim at ') + cell.claimAge +
+        b.title = (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge + ' (savings carry you; FERS pension starts at ' + cell.pen.startAge + (cell.pen.mraPlus10 ? '; you may also qualify for an MRA+10 retirement with health insurance continuing — not modeled here, ask HR' : '') + '), claim at ' : 'Retire at ' + cell.retireAge + ', claim at ') + cell.claimAge +
                   (cell.ok ? (tier === 'ok' ? ' — lasts past ' + INP.horizon + ' with a cushion' : ' — lasts past ' + INP.horizon + ', but with only a thin cushion (' + fmt$(todayDollars(cell.endBal)) + ' in today\'s dollars): a close call')
                            : (tier === 'warn' ? ' — runs out at ' + cell.lastsTo + ', within a few years of ' + INP.horizon + ': a close call' : ' — money runs out at ' + cell.lastsTo));
         b.addEventListener('click', () => selectScenario(cell));
@@ -1983,8 +2020,6 @@ function renderGrid(grid) {
   const dl = $('defLegend'); if (dl) dl.hidden = !anyDef;
 }
 
-// Rough monthly take-home from the pay figures: gross − employee TSP − FICA − federal/state
-// income tax (this year's brackets, standard deduction) − a typical FEHB share (~$250/mo).
 // Rough monthly take-home from the pay figures: gross − employee TSP − FICA − federal (+state) income tax
 // − health premium (the one entered in advanced settings, else ~$300/mo) − ~$110/mo for the usual other
 // payroll deductions (FEGLI life insurance, union dues, dental/vision). Paychecks reflect *withholding*,
@@ -2148,10 +2183,10 @@ function rothImpactHtml(best) {
     : yrsLeft <= 10 ? 'Close to retirement? A Roth IRA is still worth starting. '
     : 'Starting early? ';
   return '<p class="hustle">🌱 ' + lead + 'Money you put in has already been taxed, so everything it earns comes out tax-free later — and it\'s never subject to required withdrawals. Set up an automatic monthly transfer and it builds the way TSP does, without thinking about it. ' +
-    'The 2026 IRS limit is $7,500 a year ($8,600 at 50+)' + (yrsLeft > 0 ? ' — over your ' + yrsLeft + ' working year' + (yrsLeft === 1 ? '' : 's') + ' left that adds up.' : '.') +
+    'The ' + YR.year + ' IRS limit is ' + fmt$(YR.rothMax) + ' a year (' + fmt$(YR.rothMax + YR.rothCatch) + ' at 50+)' + (yrsLeft > 0 ? ' — over your ' + yrsLeft + ' working year' + (yrsLeft === 1 ? '' : 's') + ' left that adds up.' : '.') +
     ' <button type="button" class="linkbtn" id="tryRothMax">Try the max (' + fmt$(maxMe) + '/yr' + (maxSp ? ' for you, ' + fmt$(maxSp) + ' for your spouse' : '') + ') and re-run</button></p>';
 }
-function rothMax(age) { return age >= 50 ? 8600 : 7500; }   // 2026 IRS limits — update yearly
+function rothMax(age) { return YR.rothMax + (age >= 50 ? YR.rothCatch : 0); }   // IRS limits live in YR
 
 // A future-dollar amount at the plan horizon, expressed in today's dollars (so "$300k at 101" isn't misread).
 function todayDollars(amt) { const yrs = INP.horizon - INP.curAge; return amt / Math.pow(1 + INP.inflation, yrs); }
@@ -2189,7 +2224,7 @@ function renderVerdict(best) {
     v.innerHTML = '<h2>Good news — the numbers can work. ✓</h2>' +
       (INP.retired
         ? '<p class="big">With your pension as it is' + (INP.ssNow > 0 ? ' and Social Security already started' : ', <b>starting Social Security at ' + best.claimAge + '</b> works best') + '. Your money lasts past age '
-        : '<p class="big">The earliest plan that holds up: <b>' + (best.deferred ? 'stop working at USPS at ' + best.retireAge + '</b> (savings carry you; the FERS pension starts at 62)' : 'retire at ' + best.retireAge + '</b>') +
+        : '<p class="big">The earliest plan that holds up: <b>' + (best.deferred ? 'stop working at USPS at ' + best.retireAge + '</b> (savings carry you; the FERS pension starts at ' + best.pen.startAge + ')' : 'retire at ' + best.retireAge + '</b>') +
       ' and <b>start Social Security at ' + best.claimAge + '</b>. Your money lasts past age ') +
       INP.horizon + ' with about <b>' + fmt$(best.endBal) + '</b> still in savings (about ' + fmt$(todayDollars(best.endBal)) + ' in today\'s dollars).</p>' + knifeEdgeHtml(best) + distanceNote(best) +
       '<p>That\'s not the only combination that works — green boxes below all pass. Tap around and see what feels right.</p>' +
@@ -2217,7 +2252,7 @@ function selectScenario(cell) {
     ? 'Already retired' + (INP.ssNow > 0 ? ' · Social Security started' : ' · Social Security at ' + cell.claimAge)
     : (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge : 'Retire at ' + cell.retireAge) + ' · Social Security at ' + cell.claimAge;
   const pen = cell.pen;
-  const bits = [(pen.deferred ? 'Deferred FERS pension ' + fmt$(pen.net) + '/yr starting at 62 (frozen at separation)' : 'Pension ' + fmt$(pen.net) + '/yr' + (pen.mult === 0.011 ? ' (1.1% bonus rate ✓)' : '')),
+  const bits = [(pen.deferred ? 'Deferred FERS pension ' + fmt$(pen.net) + '/yr starting at ' + pen.startAge + ' (frozen at separation)' : 'Pension ' + fmt$(pen.net) + '/yr' + (pen.mult === 0.011 ? ' (1.1% bonus rate ✓)' : '')),
                 'Social Security ' + fmt$(ssMonthlyAt(INP, cell.claimAge)) + '/mo at ' + cell.claimAge];
   if (pen.suppEligible) bits.push('FERS supplement ' + fmt$(pen.suppMo) + '/mo until 62');
   $('scnSub').textContent = cell.ok
@@ -2232,6 +2267,9 @@ function selectScenario(cell) {
 // OPM's Federal Ballpark Estimator: what to compare, and why the "will it last" answers legitimately differ.
 function renderFBE(cell) {
   const i = INP, p = cell.pen;
+  // the Ballpark comparison is for people still working; the retired path has no yosCalc and no TSP-at-retirement
+  if (i.retired) { $('fbeBox').hidden = true; return; }
+  $('fbeBox').hidden = false;
   const retYr = CUR_YEAR + (cell.retireAge - i.curAge);
   // balance you retire with = end of the last working year (the first retired row is already after that year's withdrawals)
   const lastWork = [...cell.rows].reverse().find(r => r.working);
@@ -2256,7 +2294,7 @@ function rolloverNotes(cell) {
   if (i.convMode !== 'none') {
     const convYrs = cell.rows.filter(r => r.conv > 1);
     if (!convYrs.length) {
-      out.push('<b>Roth conversions:</b> none happen in this plan' + (i.convWhen === 'gap' ? ' — there\'s no gap between retiring and Social Security starting here (or required withdrawals have already begun). Pick a plan with Social Security starting later, or choose specific years.' : ' in the years you chose (they must be retirement years before 73).'));
+      out.push('<b>Roth conversions:</b> none happen in this plan' + (i.convWhen === 'gap' ? ' — there\'s no gap between retiring and Social Security starting here (or required withdrawals have already begun). Pick a plan with Social Security starting later, or choose specific years.' : ' in the years you chose (they must be retirement years before required withdrawals begin).'));
     } else {
       const base = simulate(Object.assign({}, i, { convMode: 'none' }), cell.retireAge, cell.claimAge, cell.order);
       const total = convYrs.reduce((a, r) => a + r.conv, 0);
@@ -2579,7 +2617,7 @@ function renderTable(cell) {
     if (spRetYear !== null && !spMarked && r.year >= spRetYear) { spMarked = true; html += milestone('▶ Your ' + spName + ' stops working (' + spRetYear + ', their age ' + INP.spRetireAge + ')'); }
     if (!r.working && !retMarked) { retMarked = true; html += milestone(INP.retired
       ? '▶ Already retired — the plan starts ' + r.year + ', age ' + r.age + (INP.ssNow > 0 ? ' · Social Security already started' : cell.claimAge > r.age ? ' · Social Security starts ' + (r.year + cell.claimAge - r.age) : ' · Social Security starts now')
-      : '▶ ' + (cell.deferred ? 'You stop working at USPS' : 'You retire') + ' — ' + r.year + ', age ' + r.age + (cell.deferred ? ' · FERS pension starts at 62 (' + (r.year + 62 - r.age) + ')' : '') + (cell.claimAge > r.age ? ' · Social Security starts ' + (r.year + cell.claimAge - r.age) : ' · Social Security starts now') +
+      : '▶ ' + (cell.deferred ? 'You stop working at USPS' : 'You retire') + ' — ' + r.year + ', age ' + r.age + (cell.deferred ? ' · FERS pension starts at ' + cell.pen.startAge + ' (' + (r.year + cell.pen.startAge - r.age) + ')' : '') + (cell.claimAge > r.age ? ' · Social Security starts ' + (r.year + cell.claimAge - r.age) : ' · Social Security starts now') +
         (lastWorkRow ? ' · going in with TSP ' + fmt$(lastWorkRow.ownTsp) + (lastWorkRow.other > 0 ? ' and other savings ' + fmt$(lastWorkRow.other) : '') + ' (before this year\'s withdrawals)' : '')); }
     const spAgeTxt = hasSp ? ' <small>(' + (INP.spAge + r.age - INP.curAge) + ')</small>' : '';
     const isConv = showConv && r.conv > 1;
@@ -2606,7 +2644,7 @@ function renderAssumptions(cell) {
     (i.boughtYrs > 0 && !p.retired) ? 'Bought-back service (' + i.boughtYrs + ' years, deposit paid) is added to your career years for eligibility and the pension formula, but not for the FERS supplement (civilian FERS years only).' : null,
     (i.sickHrs > 0 && !p.retired) ? 'Unused sick leave (' + Math.round(i.sickHrs).toLocaleString() + ' hours ≈ ' + (i.sickHrs / 2087).toFixed(2) + ' years) is added to your service for the pension computation (not for eligibility).' : null,
     (i.alPayout > 0 && !p.retired) ? 'Your unused annual leave (' + fmt$(i.alPayout) + ' today) is paid out as a taxable lump sum in the year you retire and lands in other savings.' : null,
-    p.deferred ? 'You leave USPS at ' + cell.retireAge + ', before immediate-pension age, so the FERS pension is deferred: frozen at separation at ' + (p.mult*100).toFixed(1) + '% × ' + fmt$(p.high3R) + ' (High-3 at separation) × ' + p.yosR.toFixed(1) + ' years = ' + fmt$(p.gross) + '/yr gross (' + fmt$(p.net) + '/yr after the survivor choice), starting at age 62 with COLAs only from then. No FERS supplement, and unused sick leave doesn\'t count on a deferred pension. Savings carry you until 62.' :
+    p.deferred ? 'You leave USPS at ' + cell.retireAge + ', before immediate-pension age, so the FERS pension is deferred: frozen at separation at ' + (p.mult*100).toFixed(1) + '% × ' + fmt$(p.high3R) + ' (High-3 at separation) × ' + p.yosR.toFixed(1) + ' years = ' + fmt$(p.gross) + '/yr gross (' + fmt$(p.net) + '/yr after the survivor choice), starting at age ' + p.startAge + ' with COLAs only from 62. No FERS supplement, and unused sick leave doesn\'t count on a deferred pension. Savings carry you until ' + p.startAge + '.' + (p.startAge === 60 ? ' (With 20+ years you could instead wait until 62 for the 1.1% rate — about 10% more, for two fewer years of checks.)' : '') + (p.mraPlus10 ? ' You\'re past your minimum retirement age (' + mraLabel(p.mra) + ') with 10+ years, so an MRA+10 retirement — a reduced pension right away or a postponed one, with health insurance continuing — may be the better route; it isn\'t modeled here, so ask HR.' : '') :
     p.retired ? 'FERS pension as entered: ' + fmt$(p.net) + '/yr' + (p.suppEligible ? ' plus the supplement of ' + fmt$(p.suppMo) + '/mo until 62' : '') + '. COLA ' + (i.fersCola*100).toFixed(1) + '%/yr from here on (from 62 if you\'re younger).' :
     'FERS pension: ' + (p.mult*100).toFixed(1) + '% × ' + fmt$(p.high3R) + ' (High-3 at retirement) × ' + p.yosCalc.toFixed(1) +
       ' years = ' + fmt$(p.gross) + '/yr gross; ' + fmt$(p.net) + '/yr after the survivor benefit you chose. COLA ' + (i.fersCola*100).toFixed(1) + '%/yr starting at 62.',
@@ -2615,7 +2653,7 @@ function renderAssumptions(cell) {
       : 'No FERS supplement in this plan (it only applies when retiring before 62 with an immediate pension).',
     'Social Security at ' + cell.claimAge + ': ' + fmt$(ssMonthlyAt(i, cell.claimAge)) + '/mo from your SSA estimates, then ' + (i.ssCola*100).toFixed(1) + '%/yr COLA after claiming.',
     'TSP: grows ' + (i.preRet*100).toFixed(1) + '%/yr while working (you ' + (i.empPct*100).toFixed(0) + '% + USPS ' + (agencyPct(i.empPct)*100).toFixed(1) + '%), ' +
-      (i.postRet*100).toFixed(1) + '%/yr in retirement. Withdrawals only cover what pension, Social Security, and other income don\'t. Required minimum distributions start at 73.',
+      (i.postRet*100).toFixed(1) + '%/yr in retirement. Withdrawals only cover what pension, Social Security, and other income don\'t. Required minimum distributions start at ' + rmdAgeFor(i.curAge) + '.',
     (paycheckLeft(i) !== null
       ? 'While working: take-home ' + fmt$(i.takeHomeYr / 12) + '/mo' + (i.takeHome > 0 ? '' : ' (our estimate)') + ((i.hasSpouse && i.spSS > 0) || i.sideInc > 0 ? ' plus household income already coming in (spouse Social Security, extra income)' : '') + ' minus ' + fmt$(i.spendNow) + '/mo spending' +
         (i.debts.length ? ' and loan payments' : '') + ' leaves ' + fmt$(Math.max(0, paycheckLeft(i)) / 12) + '/mo — savings added each year is the smaller of that and the ' + fmt$(i.saveYr) + ' you entered' + (i.rothIRA > 0 ? ' (Roth IRA first)' : '') +
@@ -2623,9 +2661,9 @@ function renderAssumptions(cell) {
       : 'While working, ' + fmt$(i.saveYr) + '/yr goes into savings' + (i.rothIRA > 0 ? ' (' + fmt$(i.rothIRA) + ' of it Roth IRA)' : '') + ' as entered, capped at what take-home leaves after loan payments (fill in spending now in step 4 and we\'ll check it against your spending too).'),
     'Other savings grow ' + (i.otherRet*100).toFixed(1) + '%/yr' +
       (i.invest.length ? '; ' + i.invest.map(a => '"' + a.what + '" (' + fmt$(a.bal) + (a.add ? ', +' + fmt$(a.add) + '/yr while working' : '') + ') grows ' + (a.ret*100).toFixed(1) + '%/yr').join('; ') + ' — when money is needed, the slowest-growing account is spent first, and any surplus is saved back into plain other savings' : '') +
-      (i.rothBal > 0 || i.rothIRA > 0 ? '. Your Roth IRA (' + fmt$(i.rothBal) + (i.rothIRA > 0 ? ', +' + fmt$(i.rothIRA) + '/yr while working' : '') + ') grows the same, is tax-free, drawn last, and not touched before ' + (Math.max(i.rothStart, CUR_YEAR) + 5) + ' (5-year rule)' : '') +
+      (i.rothBal > 0 || i.rothIRA > 0 ? '. Your Roth IRA (' + fmt$(i.rothBal) + (i.rothIRA > 0 ? ', +' + fmt$(i.rothIRA) + '/yr while working' : '') + ') grows the same, is tax-free, drawn last, and ' + rothRuleText(i.rothStart) : '') +
       '. Withdrawal order: ' + (cell.order === 'other' ? 'other savings first, then TSP' : 'TSP first, then other savings') +
-      ' (required TSP withdrawals from 73 always happen). Any yearly surplus gets saved back into other savings.',
+      ' (required TSP withdrawals from ' + rmdAgeFor(i.curAge) + ' always happen). Any yearly surplus gets saved back into other savings.',
     'Spending by stage of life, in today\'s dollars: ' + fmt$(i.spendMo) + '/mo until 70' +
       (i.spend70s !== i.spendMo || i.spend80s !== i.spend70s || i.spend90s !== i.spend80s
         ? ', ' + fmt$(i.spend70s) + '/mo in your 70s, ' + fmt$(i.spend80s) + '/mo in your 80s, ' + fmt$(i.spend90s) + '/mo from 90'
@@ -2669,9 +2707,9 @@ function renderAssumptions(cell) {
       ? 'Spouse: ' +
         (i.spTakeHome > 0 ? 'take-home ' + fmt$(i.spTakeHome) + '/mo counts as household income until they stop working at ' + i.spRetireAge + ' (after-tax money, not taxed again here). ' : '') +
         (i.spDrawingNow && i.spSS > 0 ? 'Social Security ' + fmt$(i.spSS) + '/mo now, rising with the same COLA. '
-          : i.spSSFRA > 0 ? 'Social Security ' + fmt$(spSSMonthlyAt(i, i.spSSStart)) + '/mo starting at their age ' + i.spSSStart + ' (from their 62/67/70 estimates), same COLA afterward. ' : 'No Social Security entered. ') +
+          : i.spSSFRA > 0 ? 'Social Security ' + fmt$(spSSMonthlyAt(i, i.spSSStart)) + '/mo starting at their age ' + i.spSSStart + ' (from their 62/67/70 estimates), same COLA afterward. ' + (i.spTakeHome > 0 && i.spSSStart < i.spRetireAge && i.spSSStart < FRA ? 'Since they\'d still be working then, the earnings test trims that check ($1 per $2 of pay over the yearly limit, pay estimated from their take-home) until they stop working or turn 67. ' : '') : 'No Social Security entered. ') +
         (i.spPenMo > 0 ? 'Pension ' + fmt$(i.spPenMo) + '/mo ' + (i.spPenAge <= i.spAge ? 'now' : 'from age ' + i.spPenAge) + (i.spPenCola ? ' with raises' : ', fixed') + ', taxable. ' : '') +
-        (i.sp401k > 0 || i.sp401kContrib > 0 ? 'Their 401(k)/IRA (' + fmt$(i.sp401k) + (i.sp401kContrib > 0 && i.spTakeHome > 0 ? ', +' + fmt$(i.sp401kContrib) + '/yr while they work' : '') + ') grows like TSP, is taxed when withdrawn, required withdrawals from their age 73, and is tapped after your TSP. ' : '') +
+        (i.sp401k > 0 || i.sp401kContrib > 0 ? 'Their 401(k)/IRA (' + fmt$(i.sp401k) + (i.sp401kContrib > 0 && i.spTakeHome > 0 ? ', +' + fmt$(i.sp401kContrib) + '/yr while they work' : '') + ') grows like TSP, is taxed when withdrawn, required withdrawals from their age ' + rmdAgeFor(i.spAge) + ', and is tapped after your TSP. ' : '') +
         (i.spRoth > 0 || i.spRothContrib > 0 ? 'Their Roth (' + fmt$(i.spRoth) + (i.spRothContrib > 0 ? ', +' + fmt$(i.spRothContrib) + '/yr while either of you works' : '') + ') is tax-free, drawn last, not touched before ' + (Math.max(i.spRothStart, CUR_YEAR) + 5) + '. ' : '') +
         'Survivor and spousal Social Security rules are not modeled.'
       : null,
@@ -2689,12 +2727,12 @@ function renderAssumptions(cell) {
         ' − standard deduction ' + fmt$(d.ded) + (i.hasSpouse ? ' (joint' : ' (single') + (i.curAge + r.t >= 65 ? ', 65+ extra' : '') + ') = ' + fmt$(d.taxable) +
         '; federal tax ≈ ' + fmt$(d.fed) + (i.stateRate > 0 ? ' + state ' + fmt$(d.state) : '') + '. Retirees are usually surprised how low this is next to what was withheld from a paycheck — a pension plus Social Security is lightly taxed. (The temporary $6,000 senior deduction for 2025–2028 isn\'t included, so if anything this runs a little high.)';
     })() : null,
-    (i.sideInc > 0 ? 'Extra income counts as earned income for the Social Security earnings test: before 67, anything over about ' + fmt$(23400) + '/yr (rising with inflation) trims the FERS supplement and any Social Security check by $1 for every $2 over.' : null),
+    (i.sideInc > 0 ? 'Extra income counts as earned income for the Social Security earnings test: before 67, anything over about ' + fmt$(YR.earnLimit) + '/yr (rising with inflation) trims the FERS supplement and any Social Security check by $1 for every $2 over.' : null),
     'Nothing comes out of TSP before you retire. Anything that has to be paid from savings while working — a cash purchase, an early payoff, or overspending — comes from other savings only; if other savings can\'t cover it, the model doesn\'t invent the money (that gap isn\'t shown).',
     (i.fehbOn && p.deferred)
       ? 'Health insurance: leaving before an immediate pension means FEHB/PSHB does NOT continue into retirement. Until 65 the plan charges your own insurance at ' + fmt$(i.ownInsMo) + '/mo (today\'s dollars, rising 5%/yr); from 65, Medicare Part B plus a supplement costed like your premium share.' :
     i.fehbOn
-      ? 'Health insurance kept into retirement: your ' + fmt$(i.fehbMo) + '/mo premium share continues (deducted from the pension, rising 5%/yr)' + (i.partB ? ', plus Medicare Part B from 65 — or from retirement if you retire later than 65 (about $203/mo per person in 2026, rising' + (i.partBCredit > 0 ? ', less the ' + fmt$(i.partBCredit) + '/yr per person your plan gives back' : '') + ')' + (i.hasSpouse ? ' for each of you' : '') : ', no Part B') + '. Keep it out of your monthly spending number.'
+      ? 'Health insurance kept into retirement: your ' + fmt$(i.fehbMo) + '/mo premium share continues (deducted from the pension, rising 5%/yr)' + (i.partB ? ', plus Medicare Part B from 65 — or from retirement if you retire later than 65 (about $' + YR.partB.toFixed(2) + '/mo per person in ' + YR.year + ', rising' + (i.partBCredit > 0 ? ', less the ' + fmt$(i.partBCredit) + '/yr per person your plan gives back' : '') + ')' + (i.hasSpouse ? ' for each of you' : '') : ', no Part B') + '. Keep it out of your monthly spending number.'
       : 'Health insurance (FEHB/PSHB) and Medicare premiums should be inside your spending number (or turn on the health-insurance option in advanced settings).',
     i.convMode !== 'none' ? 'Roth conversions: ' + (i.convMode === 'bracket' ? 'each year, convert enough TSP to Roth to fill the ' + Math.round(i.convBracket * 100) + '% bracket' : 'convert ' + fmt$(i.convAmt) + '/yr (today\'s dollars) from TSP to Roth') + (i.convWhen === 'gap' ? ' in the years after retiring and before Social Security starts' : ' in ' + i.convFrom + '–' + i.convTo) + ', never after 72. Converted amounts are taxed as income that year (tax paid through the normal withdrawal order) and then grow tax-free in your Roth with no required withdrawals. Not modeled: the Medicare IRMAA surcharge a large conversion can trigger, and per-conversion 5-year clocks.' : null,
     i.qcdYr > 0 ? 'From age 70½, ' + fmt$(i.qcdYr) + '/yr (today\'s dollars) goes straight from your TSP/IRA to charity — never taxed, counts toward the required withdrawal' + (i.qcdInSpend ? ', and comes out of the giving already in your spending' : ', on top of your spending') + '. TSP itself doesn\'t do this — roll that money into a traditional IRA first.' : null,
@@ -3042,7 +3080,7 @@ const INFO = {
     ['OPM — creditable service (what counts toward FERS)', 'https://www.opm.gov/retirement-center/fers-information/creditable-service/', 'Career service counts; most non-career postal time doesn\'t. Also military buyback.'],
     ['OPM — how the FERS annuity is computed (High-3)', 'https://www.opm.gov/retirement-center/fers-information/computation/', 'High-3 = basic pay over your highest 36 consecutive months — not overtime, not your biggest W-2 years.'],
     ['OPM — Federal Ballpark Estimator', 'https://www.opm.gov/retirement-center/calculators/federal-ball-park-estimator/', 'OPM\'s quick calculator, linked on your benefits statement — a good cross-check for the pension and TSP figures (see the comparison under your plan).'],
-    ['LiteBlue — sick leave (banking it counts toward your pension)', 'https://liteblue.usps.gov/humanresources/benefits/salary_leave/benefits_leavesummary_sickleave.shtml', 'Unused sick leave adds to service for the annuity computation.'] ] },
+    ['OPM — sick leave (banking it counts toward your pension)', 'https://www.opm.gov/policy-data-oversight/pay-leave/leave-administration/fact-sheets/sick-leave-general-information/', 'Unused sick leave adds to service for the annuity computation.'] ] },
   savings: { t: 'Your savings — where to look', items: [
     ['tsp.gov (log in)', 'https://www.tsp.gov', 'Your TSP balance, contribution %, and withdrawal options.'],
     ['TSP — contribution limits and matching', 'https://www.tsp.gov/making-contributions/', 'What USPS adds and this year\'s IRS limits.'],
@@ -3072,36 +3110,36 @@ const INFO = {
     ['IRS — self-employment basics', 'https://www.irs.gov/businesses/small-businesses-self-employed', 'If the side hustle is real, taxes are too.'] ] },
   spouse: { t: 'Spouse or partner — where to look', items: [
     ['my Social Security (for them)', 'https://www.ssa.gov/myaccount/', 'Their own Statement with 62 / 67 / 70 estimates.'],
-    ['SSA — spousal and survivor benefits', 'https://www.ssa.gov/benefits/retirement/planner/applying7.html', 'Rules this tool doesn\'t model — worth reading together.'],
+    ['SSA — spousal and survivor benefits', 'https://www.ssa.gov/family', 'Rules this tool doesn\'t model — worth reading together.'],
     ['IRS — spousal IRA', 'https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-ira-contribution-limits', 'A non-working spouse can still fund a Roth IRA on household earnings.'] ] },
   rollover: { t: 'Roth conversions & IRA rollovers — where to look', items: [
     ['IRS — Roth IRAs: conversions (Publication 590-A)', 'https://www.irs.gov/publications/p590a', 'The official rules: what a conversion is, how it\'s taxed, the 5-year rules.'],
     ['IRS — Rollovers of retirement plan and IRA distributions', 'https://www.irs.gov/retirement-plans/plan-participant-employee/rollovers-of-retirement-plan-and-ira-distributions', 'Direct vs. 60-day rollovers; why "direct" is the safe way to move TSP money.'],
     ['TSP — Moving money out of the TSP', 'https://www.tsp.gov/withdrawals-in-retirement/', 'How to do a partial rollover to an IRA (you can do this more than once, and keep the rest in TSP).'],
-    ['TSP — Roth conversion inside the TSP', 'https://www.tsp.gov/tsp-basics/roth-and-traditional/', 'TSP now allows in-plan traditional→Roth conversions too — same tax result; compare with an outside Roth IRA.'],
+    ['TSP — Roth conversion inside the TSP', 'https://www.tsp.gov/roth-in-plan-conversions/', 'TSP now allows in-plan traditional→Roth conversions too — same tax result; compare with an outside Roth IRA.'],
     ['Medicare — IRMAA (higher Part B premiums for higher income)', 'https://www.medicare.gov/basics/costs/medicare-costs', 'A big conversion raises "income" that year; two years later Part B can cost more. Plan the size with this in mind.'],
-    ['IRS — Qualified charitable distributions', 'https://www.irs.gov/newsroom/qualified-charitable-distributions-allow-eligible-ira-owners-up-to-100000-in-tax-free-gifts-to-charity', 'Giving straight from an IRA after 70½ — the reason to roll some TSP into an IRA before then.'],
-    ['IRS — Required minimum distributions', 'https://www.irs.gov/retirement-plans/retirement-plan-and-ira-required-minimum-distributions-faqs', 'Why shrinking the pre-tax pile before 73 matters: RMDs are taxable and can push you into a higher bracket.'] ] },
+    ['IRS — Qualified charitable distributions', 'https://www.irs.gov/publications/p590b', 'Giving straight from an IRA after 70½ — the reason to roll some TSP into an IRA before then.'],
+    ['IRS — Required minimum distributions', 'https://www.irs.gov/retirement-plans/retirement-plan-and-ira-required-minimum-distributions-faqs', 'Why shrinking the pre-tax pile before required withdrawals begin (73, or 75 for those born 1960 or later) matters: RMDs are taxable and can push you into a higher bracket.'] ] },
   decisions: { t: 'Decision points — where to look', items: [
     ['OPM — FERS eligibility, MRA, and types of retirement', 'https://www.opm.gov/retirement-center/fers-information/eligibility/', 'MRA by birth year; immediate, MRA+10, postponed, and deferred retirement.'],
     ['OPM — creditable service, deposits, and military buyback', 'https://www.opm.gov/retirement-center/fers-information/creditable-service/', 'What counts, what needs a deposit, and why waiting costs interest.'],
     ['OPM — sick leave credit and computation', 'https://www.opm.gov/retirement-center/fers-information/computation/', 'How unused sick leave adds to service, and the 1.0% vs 1.1% formula at 62 with 20 years.'],
-    ['OPM — survivor benefits', 'https://www.opm.gov/retirement-center/fers-information/survivors/', 'The survivor election, its cost, spouse consent, and its link to keeping health insurance.'],
+    ['OPM — survivor benefits', 'https://www.opm.gov/retirement-center/survivor-benefits/', 'The survivor election, its cost, spouse consent, and its link to keeping health insurance.'],
     ['OPM — health insurance into retirement (5-year rule)', 'https://www.opm.gov/healthcare-insurance/pshb/', 'PSHB for postal retirees; the five-year enrollment requirement.'],
     ['OPM — FEGLI life insurance in retirement', 'https://www.opm.gov/healthcare-insurance/life-insurance/', 'Continuing coverage, the reduction choices, and the 5-year rule.'],
     ['OPM — FEDVIP dental and vision', 'https://www.opm.gov/healthcare-insurance/dental-vision/', 'Continues into retirement (no 5-year rule).'],
-    ['TSP — loans (what happens at separation)', 'https://www.tsp.gov/loan-basics/', 'An unpaid loan at separation is a taxable distribution.'],
-    ['TSP — beneficiaries (TSP-3)', 'https://www.tsp.gov/beneficiary-participants/', 'Naming and updating beneficiaries.'],
-    ['OPM — applying for retirement (SF-3107)', 'https://www.opm.gov/retirement-center/fers-information/apply/', 'When and how to file; what HR does.'],
-    ['SSA — retirement planner (start-age rules)', 'https://www.ssa.gov/benefits/retirement/planner/', 'Start ages, the earnings test, and spousal/survivor basics.'] ] },
+    ['TSP — loans (what happens at separation)', 'https://www.tsp.gov/tsp-loans/', 'An unpaid loan at separation is a taxable distribution.'],
+    ['TSP — beneficiaries (My Account)', 'https://www.tsp.gov/death-beneficiary-support/', 'Naming and updating beneficiaries — done online in My Account.'],
+    ['OPM — applying for retirement (SF-3107)', 'https://www.opm.gov/retirement-center/retirement-faqs/', 'When and how to file; what HR does.'],
+    ['SSA — retirement planner (start-age rules)', 'https://www.ssa.gov/retirement', 'Start ages, the earnings test, and spousal/survivor basics.'] ] },
   advanced: { t: 'Advanced settings — where to look', items: [
     ['OPM — PSHB (Postal Service Health Benefits)', 'https://www.opm.gov/healthcare-insurance/pshb/', 'Keeping health insurance into retirement; the 5-year rule.'],
     ['OPM — PSHB and Medicare for retirees', 'https://www.opm.gov/healthcare-insurance/medicare/pshb-annuitant/', 'Who must enroll in Part B, and the exemptions.'],
     ['OPM — PSHB premiums (annuitant rates by plan)', 'https://www.opm.gov/healthcare-insurance/pshb/premiums/', 'What retirees actually pay per plan after USPS\'s share — the number to enter here.'],
     ['Medicare.gov — sign up for Part B', 'https://www.medicare.gov/basics/get-started-with-medicare/sign-up', 'When and how to enroll (and the 8-month window after leaving a job).'],
-    ['IRS — qualified charitable distributions', 'https://www.irs.gov/newsroom/qualified-charitable-distributions-allow-eligible-ira-owners-up-to-100000-in-tax-free-gifts-to-charity', 'Giving straight from an IRA after 70½.'],
+    ['IRS — qualified charitable distributions', 'https://www.irs.gov/publications/p590b', 'Giving straight from an IRA after 70½.'],
     ['TSP — withdrawals and rollovers', 'https://www.tsp.gov/withdrawals-in-retirement/', 'Including moving money to an IRA (needed for charitable distributions).'],
-    ['OPM — survivor benefit election', 'https://www.opm.gov/retirement-center/fers-information/survivors/', 'What the survivor choice in these settings means for your spouse.'] ] }
+    ['OPM — survivor benefit election', 'https://www.opm.gov/retirement-center/survivor-benefits/', 'What the survivor choice in these settings means for your spouse.'] ] }
 };
 function showInfo(key, anchor) {
   const d = INFO[key]; if (!d) return;
@@ -3124,13 +3162,13 @@ const DP = {
     intro: 'You\'re not career yet, so most of the postal machinery (FERS, TSP, health-insurance-into-retirement) hasn\'t started for you. That is exactly why the moves you can make <i>now</i> matter so much — they compound the longest.',
     sections: [
       ['Now', [
-        '<b>Open a Roth IRA and make it automatic.</b> Any bank or brokerage; set a monthly transfer you won\'t notice, and forget it. It\'s the one thing you can do before you\'re career that builds like TSP. Enter the yearly amount in <a href="#step2">step 2</a> and press the button — the results show what the habit is worth. The 2026 limit is $7,500 (see the ⓘ on step 2).',
+        '<b>Open a Roth IRA and make it automatic.</b> Any bank or brokerage; set a monthly transfer you won\'t notice, and forget it. It\'s the one thing you can do before you\'re career that builds like TSP. Enter the yearly amount in <a href="#step2">step 2</a> and press the button — the results show what the habit is worth. The ' + YR.year + ' limit is ' + fmt$(YR.rothMax) + ' (see the ⓘ on step 2).',
         '<b>Enter the year you expect to become career</b> in <a href="#step1">step 1</a> — the plan starts your FERS years and TSP then, and you can see how retirement looks from here.',
         '<b>Get your Social Security record started</b>: create your ssa.gov account (estimates appear once you have about 10 years of work); until then use the "estimate from my pay" button in <a href="#step3">step 3</a>.',
         '<b>Keep a small cash cushion</b> in plain savings (<a href="#step2">step 2</a>, "other savings") so a car repair doesn\'t become a credit-card balance.',
         '<b>Keep every SF-50 and earnings statement.</b> Non-career time usually doesn\'t count toward FERS, but the paperwork settles arguments later — and if any of it turns out creditable, a small deposit can buy it back.' ]],
       ['The day you convert to career', [
-        '<b>TSP:</b> you\'ll be auto-enrolled at 5% — <b>leave it at least 5%</b> (USPS adds up to 5% more; below 5% you\'re handing raises back). Set the percentage in <a href="#step2">step 2</a>. Pick your funds (the L fund for your retirement decade is a sensible default) and <b>name beneficiaries</b> (form TSP-3).',
+        '<b>TSP:</b> you\'ll be auto-enrolled at 5% — <b>leave it at least 5%</b> (USPS adds up to 5% more; below 5% you\'re handing raises back). Set the percentage in <a href="#step2">step 2</a>. Pick your funds (the L fund for your retirement decade is a common default) and <b>name beneficiaries</b> (online, in your tsp.gov My Account).',
         '<b>Enroll in health insurance (PSHB) at conversion.</b> The clock for keeping it into retirement is <b>5 continuous years enrolled before you retire</b> — the earlier it starts, the earlier that door is open (Advanced settings, health insurance ⓘ).',
         '<b>Life insurance (FEGLI):</b> Basic is automatic and cheap when you\'re young; decide the optional parts deliberately, and name a beneficiary (SF-2823). Same 5-year rule applies to carrying it into retirement.',
         '<b>Keep the Roth IRA going</b> alongside TSP — one is pre-tax, one is tax-free later; having both gives you choices at retirement.' ]],
@@ -3148,7 +3186,7 @@ const DP = {
         '<b>Start (or top up) a Roth IRA</b> — <a href="#step2">step 2</a>. Money in has already been taxed; everything it earns comes out tax-free; no required withdrawals. Worth it even a few years from retirement, and it\'s the destination for Roth conversions later.',
         '<b>Quantify the side-income idea instead of wondering about it.</b> Run the plan; the results box tells you the exact extra dollars per month that would move your retirement year. Then decide whether the baking business, the rental, the weekend work is worth scaling to that number — enter it in <a href="#step7">step 7</a> and see the whole picture change.',
         '<b>Loans:</b> list them in <a href="#step5">step 5</a> and try an early payoff — sometimes it\'s the single biggest lever.',
-        '<b>Beneficiaries:</b> check them on TSP (TSP-3), FEGLI (SF-2823), and FERS (SF-3102) — especially after a marriage, divorce, or death. Forms beat wills for these accounts.' ]],
+        '<b>Beneficiaries:</b> check them on TSP (online in My Account), FEGLI (SF-2823), and FERS (SF-3102) — especially after a marriage, divorce, or death. Forms beat wills for these accounts.' ]],
       ['About 5 years before you plan to retire', [
         '<b>The health-insurance clock:</b> you must be enrolled in FEHB/PSHB for the <b>5 continuous years immediately before retiring</b> to keep it for life. If you\'re not enrolled, or you\'re on a spouse\'s plan, enroll now — this is the deadline people miss. Turn on "keep health insurance into retirement" in <a href="#advanced">Advanced</a> to see the premium in the plan. (Dental/vision — FEDVIP — has no 5-year rule; life insurance — FEGLI — does.)',
         '<b>Buy back any creditable time now:</b> military service (a deposit, plus interest that grows every year you wait) and, for some, temporary/non-deduction federal time. Ask HR for the deposit amount; finish paying well before you file (<a href="#step1">step 1</a> ⓘ).',
@@ -3165,7 +3203,7 @@ const DP = {
         '<b>Social Security timing</b> is its own decision — the grid shows every start age against every retirement age; yellow means close call either way. If you keep working past your SS age, the earnings test disappears at 67 (<a href="#step3">step 3</a>). If you retire before 62 with the supplement, side income above the limit trims it.',
         '<b>Not staying to full eligibility?</b> MRA+10 gives a reduced pension (5% per year under 62); a <i>postponed</i> retirement can avoid the reduction and restore health insurance later — ask HR which applies before you leave.' ]],
       ['After retiring', [
-        '<b>Gap-year Roth conversions</b> while income is low (before Social Security and before 73); <b>Part B at 65</b>; <b>giving from an IRA from 70½</b> (roll some TSP to an IRA first); <b>required withdrawals at 73</b>. All in <a href="#advanced">Advanced</a>, each with a with/without comparison.',
+        '<b>Gap-year Roth conversions</b> while income is low (before Social Security and before required withdrawals begin at 73–75); <b>Part B at 65</b>; <b>giving from an IRA from 70½</b> (roll some TSP to an IRA first); <b>required withdrawals at 73</b>. All in <a href="#advanced">Advanced</a>, each with a with/without comparison.',
         '<b>Withdrawal order:</b> the results compare TSP-first vs. other-savings-first for your plan — read the note and switch it if the other way wins.',
         '<b>Once a year:</b> put in the new pension, Social Security, and balances and re-run. Re-check beneficiaries.' ]] ] },
   retired: {
@@ -3178,11 +3216,11 @@ const DP = {
         '<b>Beneficiaries and the survivor election:</b> confirm TSP/FEGLI/FERS beneficiaries are current; know that the survivor benefit you elected is also what lets a spouse keep the health insurance.' ]],
       ['Next', [
         '<b>If Social Security hasn\'t started:</b> the grid compares every start age from now to 70. Yellow = close call. If you retired before 62 with the FERS supplement, remember it stops at 62 and side income above the limit trims it.',
-        '<b>Before Social Security and before 73 — the gap years:</b> your taxable income is at its lowest. That\'s the window for Roth conversions: try "fill the 12% bracket" in <a href="#advanced">Advanced</a> and look at lifetime taxes and required withdrawals with vs. without.',
+        '<b>Before Social Security and before required withdrawals (73, or 75 if you were born in 1960 or later) — the gap years:</b> your taxable income is at its lowest. That\'s the window for Roth conversions: try "fill the 12% bracket" in <a href="#advanced">Advanced</a> and look at lifetime taxes and required withdrawals with vs. without.',
         '<b>Spouse timing:</b> if your spouse hasn\'t started their Social Security, the results show how each start age turns out (<a href="#step8">step 8</a>).' ]],
       ['Later', [
         '<b>At 70½:</b> giving to church or charity straight from an IRA is tax-free and counts toward required withdrawals — TSP can\'t do it, so roll some TSP into a traditional IRA before then. The comparison in <a href="#advanced">Advanced</a> shows the yearly saving.',
-        '<b>At 73:</b> required minimum withdrawals from TSP/IRAs begin (first one may be delayed to April 1 of the next year — but then two land in one year); the plan takes them automatically; anything you converted to Roth earlier is exempt.',
+        '<b>At 73 (75 if you were born in 1960 or later):</b> required minimum withdrawals from TSP/IRAs begin (first one may be delayed to April 1 of the next year — but then two land in one year); the plan takes them automatically; anything you converted to Roth earlier is exempt.',
         '<b>Once a year:</b> put in the new pension and Social Security amounts and re-run.' ]] ] }
 };
 function renderDP() {
@@ -3242,7 +3280,6 @@ function setPath(which) {
   const rs = document.querySelector('label[for="rothStart"]'); if (rs) rs.closest('.field').style.display = '';
   const sn = $('spendNow'); if (sn) sn.closest('.fields').style.display = retired ? 'none' : '';
   const sa = $('spendAnchor'); if (sa) sa.style.display = retired ? 'none' : '';
-  if (retired) { $('spouseFields'); }
   try { renderSummary(); } catch (e) {}
 }
 // step 3 collapses for retirees who already draw Social Security
@@ -3351,13 +3388,13 @@ function syncSpendAnchor() {
  'debtHomeBal', 'debtHomeMo', 'debtHomeYear', 'debtCarBal', 'debtCarMo', 'debtCarYear', 'debtOtherBal', 'debtOtherMo', 'debtOtherYear'].forEach(id => $(id).addEventListener('input', syncSpendAnchor));
 ['hasSpouse', 'taxOn'].forEach(id => $(id).addEventListener('change', syncSpendAnchor));
 
-// Rough Social Security estimate from pay, using SSA's benefit formula (2026 bend points) and assuming a
+// Rough Social Security estimate from pay, using SSA's benefit formula (this year's bend points, from YR) and assuming a
 // steady career at that pay for 35 years (today's dollars — SSA indexes wages, so this is a fair proxy).
 // It's a ballpark for people without a Statement estimate; the SSA Quick Calculator is the official version.
 function estimateSSFromPay(salary) {
-  const wageBase = 184500;                                  // 2026 taxable maximum
+  const wageBase = YR.ssWageBase;                           // taxable maximum (YR)
   const aime = Math.min(salary, wageBase) / 12;
-  const b1 = 1286, b2 = 7749;                               // 2026 bend points
+  const b1 = YR.ssBend1, b2 = YR.ssBend2;                   // PIA bend points (YR)
   const pia = 0.9 * Math.min(aime, b1) + 0.32 * Math.max(0, Math.min(aime, b2) - b1) + 0.15 * Math.max(0, aime - b2);
   const r10 = v => Math.round(v / 10) * 10;
   return { fra: r10(pia), at62: r10(pia * 0.70), at70: r10(pia * 1.24) };
@@ -3545,16 +3582,16 @@ function buildPrintReport() {
   grid += '</table><p style="font-size:10.5px;color:#444">✓ = lasts past ' + i.horizon + ' with a cushion · ✓~ = lasts, but thin (close call) · number = age money runs out (within a few years of ' + i.horizon + ' is also a close call) · — = not eligible or not advised · boxed = the plan shown below' + (GRID.rows.some(r => r.cols.some(c => c.deferred)) ? ' · * = leave USPS early: savings carry you, pension deferred to 62, FEHB/PSHB does not continue' : '') + '</p>';
 
   const last = cell.rows[cell.rows.length - 1];
-  const planTag = (i.retired ? 'already retired' : (cell.deferred ? 'leaving USPS at ' + cell.retireAge + ' (pension from 62)' : 'retiring at ' + cell.retireAge)) + (i.retired && i.ssNow > 0 ? ', Social Security already started' : ', drawing Social Security at ' + cell.claimAge);
+  const planTag = (i.retired ? 'already retired' : (cell.deferred ? 'leaving USPS at ' + cell.retireAge + ' (pension from ' + cell.pen.startAge + ')' : 'retiring at ' + cell.retireAge)) + (i.retired && i.ssNow > 0 ? ', Social Security already started' : ', drawing Social Security at ' + cell.claimAge);
   $('printReport').innerHTML =
     '<h1>Route2Retirement — Planning Snapshot</h1>' +
     '<p class="pr-sub">Prepared ' + today + ' · self-reported figures · all amounts are future (nominal) dollars unless noted</p>' +
     '<h2>How this plan plays out</h2>' +
-    '<p><b>' + (i.retired ? 'Already retired (' + i.retYear + ')' + (i.ssNow > 0 ? ' · Social Security started' : ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') : (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge + ' (' + retYear + '; FERS pension deferred to 62)' : 'Retire at ' + cell.retireAge + ' (' + retYear + ')') + ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') + '.</b> ' +
+    '<p><b>' + (i.retired ? 'Already retired (' + i.retYear + ')' + (i.ssNow > 0 ? ' · Social Security started' : ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') : (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge + ' (' + retYear + '; FERS pension deferred to ' + cell.pen.startAge + ')' : 'Retire at ' + cell.retireAge + ' (' + retYear + ')') + ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') + '.</b> ' +
     (cell.ok ? 'Projected to last past age ' + i.horizon + ' with about ' + endBalText(cell.endBal) + ' remaining' +
        (last.netWorth !== last.total ? ' (net worth ' + fmt$(last.netWorth) + ')' : '') + '.'
              : 'Projected to run short around age ' + cell.lastsTo + '.') + '</p>' +
-    (p.retired ? '<p>FERS pension as entered: ' + fmt$(p.net) + '/yr' + (p.suppEligible ? '; supplement ' + fmt$(p.suppMo) + '/mo until 62' : '') + '.</p>' : '<p>FERS pension: ' + (p.mult*100).toFixed(1) + '% × ' + fmt$(p.high3R) + ' × ' + p.yosR.toFixed(1) + ' yrs = ' + fmt$(p.gross) + '/yr gross, ' + fmt$(p.net) + '/yr after survivor election. ' +
+    (p.retired ? '<p>FERS pension as entered: ' + fmt$(p.net) + '/yr' + (p.suppEligible ? '; supplement ' + fmt$(p.suppMo) + '/mo until 62' : '') + '.</p>' : '<p>FERS pension: ' + (p.mult*100).toFixed(1) + '% × ' + fmt$(p.high3R) + ' × ' + p.yosCalc.toFixed(1) + ' yrs = ' + fmt$(p.gross) + '/yr gross, ' + fmt$(p.net) + '/yr after survivor election. ' +
     (p.suppEligible ? 'FERS supplement ≈ ' + fmt$(p.suppMo) + '/mo until 62. ' : '') +
     (i.retired && i.ssNow > 0 ? 'Social Security ' + fmt$(i.ssNow) + '/mo, already started.</p>' : 'Social Security at ' + cell.claimAge + ' ≈ ' + fmt$(ssMonthlyAt(i, cell.claimAge)) + '/mo.</p>')) +
     '<p>' + esc($('orderNote').textContent) + '</p>' +
@@ -3594,7 +3631,7 @@ function reportDocHTML(bodyHtml) {
 // Just the year-by-year table(s) for the selected plan — same headings as the full report.
 function tableOnlyHTML(cell) {
   const i = INP;
-  const planTag = (i.retired ? 'already retired' : (cell.deferred ? 'leaving USPS at ' + cell.retireAge + ' (pension from 62)' : 'retiring at ' + cell.retireAge)) + (i.retired && i.ssNow > 0 ? ', Social Security already started' : ', drawing Social Security at ' + cell.claimAge);
+  const planTag = (i.retired ? 'already retired' : (cell.deferred ? 'leaving USPS at ' + cell.retireAge + ' (pension from ' + cell.pen.startAge + ')' : 'retiring at ' + cell.retireAge)) + (i.retired && i.ssNow > 0 ? ', Social Security already started' : ', drawing Social Security at ' + cell.claimAge);
   const today = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   return '<h1>Route2Retirement — Year-by-year projection</h1>' +
     '<p class="pr-sub">Prepared ' + today + ' · ' + planTag + ' · self-reported figures · future (nominal) dollars unless noted</p>' +
@@ -3654,7 +3691,7 @@ const DEMOS = {
   casey: {
     path: 'notcareer', taxOn: true, fehbOn: true,
     fields: { curAge: '26', poStart: String(CUR_YEAR + 4), tspStart: String(CUR_YEAR + 4), salary: '45,000', tspPct: '10',
-              rothBal: '0', rothIRA: '7,500', rothStart: String(CUR_YEAR), otherBal: '2,000', otherContrib: '500',
+              rothBal: '0', rothIRA: YR.rothMax.toLocaleString('en-US'), rothStart: String(CUR_YEAR), otherBal: '2,000', otherContrib: '500',
               spendMo: '3,000',
               otherRet: '7', salGrowth: '4', fehbMo: '180',
               convMode: 'bracket', convBracket: '0.12', convWhen: 'gap' },
@@ -3697,6 +3734,7 @@ $('demoCarrier').addEventListener('click', () => demoLoad('pat'));
 // the banner stays only while demo data is what's loaded
 $('goBtn').addEventListener('click', () => { $('demoBanner').hidden = !DEMO_KIND; });
 
+fillYearly();
 loadForm();
 syncGrowthNote();
 syncTakeHomeHint();
