@@ -631,14 +631,14 @@
         <div class="help" id="tspPctHelp">USPS adds up to 5% more on top when you put in at least 5%. On your earnings statement the TSP line shows the percentage you chose (e.g. "TSP 10" = 10% of basic pay).</div>
       </div>
       <div class="field tsp-dollars">
-        <label for="tspMineYr">What you put into TSP last year (optional)</label>
-        <div class="inputrow"><span class="prefix">$</span><input id="tspMineYr" type="text" inputmode="numeric" placeholder="from your TSP statement"></div>
-        <div class="help">Your yearly TSP statement shows it (tsp.gov → My Account → Statements), or add up the TSP lines on your pay stubs. <b>Filled in, this replaces the percentage above</b> — more exact, because TSP takes its percentage of basic pay only, not overtime. The plan assumes you keep doing the same thing until you retire: the same contribution, rising with pay raises. Change it here if you change your TSP election.</div>
+        <label for="tspMineYr">What you put into TSP in one full year — <span id="tspLastYr">2026</span>, say (optional)</label>
+        <div class="inputrow"><span class="prefix">$</span><input id="tspMineYr" type="text" inputmode="numeric" placeholder="your contributions for the year"></div>
+        <div class="help"><b>Which year:</b> the most recent full calendar year, January through December. Any 12 months in a row works if that's easier. <b>Where to get it:</b> log in at tsp.gov, go to My Account → Statements, and open the yearly statement — it shows your own contributions for the year on one line and what USPS added on separate lines (agency automatic 1% and matching). Four quarterly statements or 26 pay stubs add up to the same thing. <b>Filled in, this replaces the percentage above</b> — more exact, because TSP takes its percentage of basic pay only, not overtime. The plan assumes you keep doing the same thing until you retire: the same contribution, rising with pay raises. Change it here if you change your TSP election.</div>
       </div>
       <div class="field tsp-dollars">
-        <label for="tspUspsYr">What USPS added to your TSP last year (optional)</label>
+        <label for="tspUspsYr">What USPS added to your TSP in that same year (optional)</label>
         <div class="inputrow"><span class="prefix">$</span><input id="tspUspsYr" type="text" inputmode="numeric" placeholder="automatic 1% + match"></div>
-        <div class="help">Also on the statement, as agency automatic and matching contributions. Leave blank and we use the usual USPS formula on what you entered above.</div>
+        <div class="help">From the same yearly statement: the agency automatic (1%) and agency matching lines added together. Leave blank and we use the usual USPS formula on what you entered above.</div>
       </div>
       <div class="field">
         <label for="tspStart">Not in TSP yet? Year you expect to start</label>
@@ -3818,6 +3818,7 @@ $('demoCarrier').addEventListener('click', () => demoLoad('pat'));
 $('goBtn').addEventListener('click', () => { $('demoBanner').hidden = !DEMO_KIND; });
 
 fillYearly();
+$('tspLastYr').textContent = CUR_YEAR - 1;   // "one full year — 2026, say"
 loadForm();
 syncBasis();
 syncGrowthNote();
