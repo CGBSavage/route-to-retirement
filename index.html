@@ -259,6 +259,10 @@
   #sumChecks .compare { margin: 12px 0 0; color: var(--ink-2); font-size: 15.5px; }
   .unitrow { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; }
   .unitrow select { width: auto; font-size: 16px; padding: 10px 8px; }
+  .basisrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .basisrow select { width: auto; font-size: 17px; padding: 10px 10px; }
+  .basisrow .basis-when { display: flex; gap: 8px; align-items: center; }
+  .basisrow .basis-when[hidden] { display: none; }
   details.stub { border: 1px dashed var(--accent); border-radius: 10px; padding: 4px 14px 10px; margin: 0 0 16px; }
   details.stub summary { cursor: pointer; font-weight: 600; padding: 8px 0; color: var(--accent); }
   .anchor { background: var(--surface-2); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-size: 16px; margin: 0 0 16px; }
@@ -502,6 +506,20 @@
       <button type="button" class="ghostbtn" id="demoNotCareer">🧪 Example: PSE clerk, 4 years from career</button>
       <button type="button" class="ghostbtn" id="demoCarrier" style="margin-left:8px">🧪 Example: letter carrier, 25 years in</button>
     </div>
+    <div class="field" id="basisField" style="margin:18px 0 0">
+      <label for="basisKind">The numbers I'm about to enter are…</label>
+      <div class="basisrow">
+        <select id="basisKind">
+          <option value="now" selected>my actual numbers today</option>
+          <option value="expected">what I expect them to be as of…</option>
+        </select>
+        <div class="basis-when" id="basisWhen" hidden>
+          <select id="basisMonth" aria-label="Expected month"></select>
+          <select id="basisYear" aria-label="Expected year"></select>
+        </div>
+      </div>
+      <div class="help">Planning ahead — a raise, a loan paid off, money moving to CDs next month? Pick "what I expect" and the date. Every result, printout, and saved file will then say so, so a forecast is never mistaken for the real thing later.</div>
+    </div>
   </section>
 
   <section class="card" id="step1">
@@ -611,6 +629,16 @@
         <label for="tspPct" id="tspPctLabel">How much of your pay goes into TSP</label>
         <div class="inputrow"><input id="tspPct" type="text" inputmode="decimal" value="5" class="has-suffix"><span class="suffix">%</span></div>
         <div class="help" id="tspPctHelp">USPS adds up to 5% more on top when you put in at least 5%. On your earnings statement the TSP line shows the percentage you chose (e.g. "TSP 10" = 10% of basic pay).</div>
+      </div>
+      <div class="field tsp-dollars">
+        <label for="tspMineYr">What you put into TSP last year (optional)</label>
+        <div class="inputrow"><span class="prefix">$</span><input id="tspMineYr" type="text" inputmode="numeric" placeholder="from your TSP statement"></div>
+        <div class="help">Your yearly TSP statement shows it (tsp.gov → My Account → Statements), or add up the TSP lines on your pay stubs. <b>Filled in, this replaces the percentage above</b> — more exact, because TSP takes its percentage of basic pay only, not overtime. The plan assumes you keep doing the same thing until you retire: the same contribution, rising with pay raises. Change it here if you change your TSP election.</div>
+      </div>
+      <div class="field tsp-dollars">
+        <label for="tspUspsYr">What USPS added to your TSP last year (optional)</label>
+        <div class="inputrow"><span class="prefix">$</span><input id="tspUspsYr" type="text" inputmode="numeric" placeholder="automatic 1% + match"></div>
+        <div class="help">Also on the statement, as agency automatic and matching contributions. Leave blank and we use the usual USPS formula on what you entered above.</div>
       </div>
       <div class="field">
         <label for="tspStart">Not in TSP yet? Year you expect to start</label>
@@ -983,6 +1011,7 @@
       <div class="field">
         <label for="preRet">TSP yearly growth while working</label>
         <div class="inputrow"><input id="preRet" type="text" inputmode="decimal" value="7" class="has-suffix"><span class="suffix">% / yr</span></div>
+        <div class="help">This number stands in for your fund mix — the G Fund earns far less than the stock funds (C, S, I), and the L Funds sit in between. If you move money between funds, this is the number to change. Last year's return on your TSP statement is a reality check, not a forecast; the default is a long-run assumption.</div>
       </div>
       <div class="field">
         <label for="postRet">TSP yearly growth once retired</label>
@@ -1146,6 +1175,7 @@
 
   <div id="results">
     <div class="anchor" id="demoBanner" hidden></div>
+    <p class="anchor" id="basisNote"></p>
     <div class="verdict" id="verdict"></div>
 
     <section class="card">
@@ -1274,6 +1304,12 @@ const rmdDiv = (age, startAge) => age < (startAge || 73) ? Infinity : (RMD[Math.
 
 // USPS/FERS agency TSP contribution: 1% automatic + 100% match on first 3% + 50% on next 2%.
 const agencyPct = emp => 0.01 + Math.min(emp, 0.03) + 0.5 * Math.max(0, Math.min(emp, 0.05) - 0.03);
+// Yearly TSP money going in today: the dollar boxes from the TSP statement when filled in, else percentage × pay.
+const tspMineNow = inp => inp.tspDollars ? inp.tspMineYr : inp.salary * Math.min(inp.empPct, 1);
+const tspUspsNow = inp => inp.tspDollars ? inp.tspUspsYr : inp.salary * agencyPct(inp.empPct);
+const tspContribLabel = inp => inp.tspDollars
+  ? 'you ' + fmt$(inp.tspMineYr) + '/yr + USPS ' + fmt$(inp.tspUspsYr) + '/yr from your TSP statement, rising with pay raises'
+  : 'you ' + (inp.empPct*100).toFixed(0) + '% + USPS ' + (agencyPct(inp.empPct)*100).toFixed(1) + '%';
 
 const CUR_YEAR = new Date().getFullYear();
 const FRA = 67;
@@ -1490,6 +1526,7 @@ function readInputs() {
     takeHome: $('takeHomeUnit').value === 'pp' ? num('takeHome') * 26 / 12 : num('takeHome'),   // NaN when blank; per-paycheck → monthly
     high3: retired ? 0 : numOr('high3', num('salary')),
     tspBal: numOr('tspBal', 0), empPct: numOr('tspPct', 5) / 100,
+    tspDollars: !retired && !isNaN(num('tspMineYr')), tspMineYr: numOr('tspMineYr', 0), tspUspsYr: numOr('tspUspsYr', 0),   // statement dollars, optional
     tspStart: numOr('tspStart', num('poStart') > CUR_YEAR ? num('poStart') : 0),   // year TSP contributions begin (blank = already, or career start if that's in the future)
     otherBal: numOr('otherBal', 0), otherContrib: numOr('saveMo', 0) * 12, saveEntered: !isNaN(num('saveMo')), invest: readInvest(),   // savings box is monthly; yearly inside
     rothBal: numOr('rothBal', 0), rothIRA: numOr('rothIRA', 0),   // Roth IRA balance + yearly addition while working
@@ -1762,7 +1799,9 @@ function simulate(inp, retireAge, claimAge, order) {
     let tspIn = 0, tspGrow, tspWd = 0, spWd = 0, otherWd = 0, otherIn = 0, shortfall = 0, tax = 0, contribUsed = 0, drawdownUsed = 0, spRothSaved = 0, taxOrdBase = 0, conv = 0, alLump = 0;
     if (working) {
       const sal = inp.salary * Math.pow(1 + inp.salGrowth, t);
-      tspIn = (inp.tspStart > 0 && year < inp.tspStart) ? 0 : sal * (Math.min(inp.empPct, 1) + agencyPct(inp.empPct));
+      tspIn = (inp.tspStart > 0 && year < inp.tspStart) ? 0
+            : inp.tspDollars ? (inp.tspMineYr + inp.tspUspsYr) * Math.pow(1 + inp.salGrowth, t)   // statement dollars, rising with pay
+            : sal * (Math.min(inp.empPct, 1) + agencyPct(inp.empPct));
       tspGrow = tsp * inp.preRet;
       tsp = tsp + tspIn + tspGrow;
       // How much can really go into savings this year: what they said, capped by what the
@@ -2034,7 +2073,7 @@ function renderGrid(grid) {
 // withholding is figured at single-filer rates (about what a married W-4 with a working spouse withholds),
 // health premium as entered (else $400/mo), $200/mo other deductions, then a 10% haircut for the rest.
 function ballparkTakeHome(inp) {
-  const tspEmp = inp.salary * Math.min(inp.empPct, 1);
+  const tspEmp = inp.tspDollars ? inp.tspMineYr : inp.salary * Math.min(inp.empPct, 1);
   const fica = inp.salary * 0.0765;
   const withheld = estimateTax(Object.assign({}, inp, { hasSpouse: false }), 0, inp.salary - tspEmp, 0);
   const health = (inp.fehbMo > 0 ? inp.fehbMo : 400) * 12;
@@ -2115,7 +2154,7 @@ function sanityChecks(inp) {
     const outgo = (inp.spendNow > 0 ? inp.spendNow : 0) + saveMo + debtMo;
     if (inp.spendNow > 0 && bp > 0 && outgo > bp * 1.15)
       notes.push('Spending ' + fmt$(inp.spendNow) + '/mo' + (debtMo ? ' plus ' + fmt$(debtMo) + '/mo in loans' : '') + (saveMo ? ' plus ' + fmt$(saveMo) + '/mo into savings' : '') + ' adds up to ' + fmt$(outgo) + '/mo, but ' + fmt$(inp.salary) + ' a year usually takes home only about ' + fmt$(bp) + '/mo.' + planNote(inp) + ' Double-check those numbers, or enter your real take-home in step 1.');
-    else if (inp.saveYr + inp.salary * Math.min(inp.empPct, 1) > inp.salary * 0.4)
+    else if (inp.saveYr + tspMineNow(inp) > inp.salary * 0.4)
       notes.push('TSP plus other savings add up to more than 40% of your pay — double-check the savings-each-month number in step 2. (Enter your monthly take-home in step 1 and we can check this more closely.)');
   }
   return notes;
@@ -2285,7 +2324,7 @@ function renderFBE(cell) {
   $('fbeBody').innerHTML =
     '<p>The <a href="https://www.opm.gov/retirement-center/calculators/federal-ball-park-estimator/" target="_blank" rel="noopener noreferrer">Federal Ballpark Estimator ↗</a> (linked on your benefits statement) is OPM\'s own quick calculator. It\'s a fair cross-check for the two things it computes carefully — <b>your FERS annuity</b> and <b>your TSP balance at retirement</b>. If you enter the same age, salary, High-3, service and TSP figures there, those two should land close to ours:</p>' +
     '<ul><li>This plan\'s FERS pension if you retire at ' + cell.retireAge + ' (' + retYr + '): <b>' + fmt$(p.gross) + '/yr</b> before the survivor reduction' + (i.survivor > 0 ? ' (' + fmt$(p.net) + '/yr after)' : '') + ' — that\'s ' + (p.mult*100).toFixed(1) + '% × High-3 ' + fmt$(p.high3R) + ' × ' + p.yosCalc.toFixed(1) + ' years' + (p.deferred ? ' (deferred — starts at 62)' : (i.sickHrs > 0 ? ' (incl. sick leave)' : '')) + '. In today\'s dollars: about <b>' + fmt$(today(p.gross)) + '/yr</b>.</li>' +
-    (i.retired ? '' : '<li>TSP at retirement in this plan: <b>' + fmt$(tspAtRet) + '</b> (about ' + fmt$(today(tspAtRet)) + ' in today\'s dollars), assuming ' + (i.preRet*100).toFixed(1) + '%/yr growth and your ' + (i.empPct*100).toFixed(0) + '% + USPS match until then. The Ballpark asks for a rate of return — use ' + (i.preRet*100).toFixed(1) + '% (or its default) and expect the numbers to differ by that choice.</li>') +
+    (i.retired ? '' : '<li>TSP at retirement in this plan: <b>' + fmt$(tspAtRet) + '</b> (about ' + fmt$(today(tspAtRet)) + ' in today\'s dollars), assuming ' + (i.preRet*100).toFixed(1) + '%/yr growth and ' + (i.tspDollars ? fmt$(i.tspMineYr + i.tspUspsYr) + '/yr going in (you + USPS, rising with pay)' : 'your ' + (i.empPct*100).toFixed(0) + '% + USPS match') + ' until then. The Ballpark asks for a rate of return — use ' + (i.preRet*100).toFixed(1) + '% (or its default) and expect the numbers to differ by that choice.</li>') +
     '</ul>' +
     '<p><b>Where the answers will differ, and why ours is stricter:</b> the Ballpark asks what percentage of pre-retirement income you want to replace and tells you the savings gap to reach it. This plan works from your actual spending instead, year by year, and also counts things the Ballpark doesn\'t: ' +
     'income taxes on withdrawals and Social Security; a spouse\'s income, savings and Social Security timing; health-insurance premiums and Part B; loans and big purchases; the Social Security earnings test; the FERS supplement window; Roth IRAs, conversions and charitable giving from an IRA; required minimum distributions; and it tries every retirement age against every Social Security age rather than one scenario. It also plans for money to last to ' + i.horizon + ' with deliberately conservative growth (' + (i.postRet*100).toFixed(1) + '%/yr in retirement). ' +
@@ -2658,7 +2697,7 @@ function renderAssumptions(cell) {
       ? 'FERS supplement: ' + fmt$(p.suppMo) + '/mo from retirement until 62 (estimated as your age-62 SS × years of service ÷ 40; no COLA).'
       : 'No FERS supplement in this plan (it only applies when retiring before 62 with an immediate pension).',
     'Social Security at ' + cell.claimAge + ': ' + fmt$(ssMonthlyAt(i, cell.claimAge)) + '/mo from your SSA estimates, then ' + (i.ssCola*100).toFixed(1) + '%/yr COLA after claiming.',
-    'TSP: grows ' + (i.preRet*100).toFixed(1) + '%/yr while working (you ' + (i.empPct*100).toFixed(0) + '% + USPS ' + (agencyPct(i.empPct)*100).toFixed(1) + '%), ' +
+    'TSP: grows ' + (i.preRet*100).toFixed(1) + '%/yr while working (' + tspContribLabel(i) + '), ' +
       (i.postRet*100).toFixed(1) + '%/yr in retirement. Withdrawals only cover what pension, Social Security, and other income don\'t. Required minimum distributions start at ' + rmdAgeFor(i.curAge) + '.',
     (paycheckLeft(i) !== null
       ? 'While working: take-home ' + fmt$(i.takeHomeYr / 12) + '/mo' + (i.takeHome > 0 ? '' : ' (our estimate)') + ((i.hasSpouse && i.spSS > 0) || i.sideInc > 0 ? ' plus household income already coming in (spouse Social Security, extra income)' : '') + ' minus ' + fmt$(i.spendNow) + '/mo spending' +
@@ -2753,12 +2792,12 @@ function fmtField(input) {
   if (v !== '' && !isNaN(parseFloat(v)) && Math.abs(parseFloat(v)) >= 1000)
     input.value = parseFloat(v).toLocaleString('en-US');
 }
-const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ssNow','stubGross','stubNet','stubHealth','stubTspAmt','rothIRA','rothBal','spRothContrib','fehbMo','ownInsMo','qcdYr','pen2Mo','spTakeHome','spSS62','spSS70','sp401k','sp401kContrib','spRoth','spPenMo','tspBal','otherBal','saveMo','ssFRA','ss62','ss70','spendMo','spend70s','spend80s','spend90s','spSS','sideInc','suppOverride',
+const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ssNow','stubGross','stubNet','stubHealth','stubTspAmt','tspMineYr','tspUspsYr','rothIRA','rothBal','spRothContrib','fehbMo','ownInsMo','qcdYr','pen2Mo','spTakeHome','spSS62','spSS70','sp401k','sp401kContrib','spRoth','spPenMo','tspBal','otherBal','saveMo','ssFRA','ss62','ss70','spendMo','spend70s','spend80s','spend90s','spSS','sideInc','suppOverride',
                    'p1Amt','p2Amt','p3Amt','p4Amt',
                    'debtHomeBal','debtHomeMo','debtCarBal','debtCarMo','debtOtherBal','debtOtherMo','wfAmt','poAmt'];
 MONEY_IDS.forEach(id => $(id).addEventListener('blur', e => fmtField(e.target)));
 
-const SAVE_IDS = ['curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
+const SAVE_IDS = ['basisKind','basisMonth','basisYear','curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspMineYr','tspUspsYr','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
                   'spend70s','spend80s','spend90s',
                   'debtHomeBal','debtHomeMo','debtHomeYear','debtCarBal','debtCarMo','debtCarYear','debtOtherBal','debtOtherMo','debtOtherYear',
                   'p1What','p1Amt','p1Year','p1How','p2What','p2Amt','p2Year','p2How',
@@ -2887,6 +2926,38 @@ function livingComparison(inp) {
     ? '<b>less than you spend today</b>. That\'s a cautious target if you really expect to cut back (no commute, for one). If you plan to live much the same way, use today\'s number instead — a plan that only works on less than you spend now isn\'t much of a plan.'
     : '<b>about the same as today</b> — a solid, realistic starting point.') + '</p>';
 }
+/* ---- "actual now" vs "expected as of <month year>" — a label that follows the numbers everywhere ---- */
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function basisInfo() {
+  const kind = $('basisKind').value === 'expected' ? 'expected' : 'now';
+  const m = parseInt($('basisMonth').value, 10), y = parseInt($('basisYear').value, 10);
+  const when = (m >= 1 && m <= 12 && y > 1900) ? MONTH_NAMES[m - 1] + ' ' + y : 'a future date';
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  return kind === 'expected'
+    ? { kind, when, short: 'expected numbers as of ' + when, line: 'Based on the numbers you expect as of ' + when + ' — a forecast, not today\'s actual figures.', slug: 'expected-' + y + '-' + String(m).padStart(2, '0') }
+    : { kind, when: '', short: 'actual numbers', line: 'Based on your actual numbers as of ' + today + '.', slug: 'actual' };
+}
+function basisDefaultDate() {   // next month
+  const d = new Date(); let m = d.getMonth() + 2, y = d.getFullYear(); if (m > 12) { m = 1; y++; }
+  $('basisMonth').value = String(m); $('basisYear').value = String(y);
+}
+function initBasis() {
+  const d = new Date();
+  $('basisMonth').innerHTML = MONTH_NAMES.map((n, i) => '<option value="' + (i + 1) + '">' + n + '</option>').join('');
+  let yrs = ''; for (let k = d.getFullYear(); k <= d.getFullYear() + 5; k++) yrs += '<option value="' + k + '">' + k + '</option>';
+  $('basisYear').innerHTML = yrs;
+  basisDefaultDate();
+}
+function syncBasis() {
+  // A cleared or demo-loaded form blanks these selects; put them back to sensible values rather than show empty boxes.
+  if (!$('basisKind').value) $('basisKind').value = 'now';
+  if (!$('basisMonth').value || !$('basisYear').value) basisDefaultDate();
+  $('basisWhen').hidden = $('basisKind').value !== 'expected';
+  const b = basisInfo(); const n = $('basisNote'); if (n) { n.textContent = b.line; n.style.fontWeight = b.kind === 'expected' ? '600' : ''; }
+}
+$('basisKind').addEventListener('change', syncBasis);
+['basisMonth', 'basisYear'].forEach(id => $(id).addEventListener('change', syncBasis));
+
 function renderSummary() {
   let inp;
   try { inp = readInputs(); } catch (e) { return; }
@@ -2894,6 +2965,8 @@ function renderSummary() {
   const row = (label, val, missing) => rows.push('<div' + (missing ? ' class="missing"' : '') + '><span>' + label + '</span><b>' + val + '</b></div>');
   const need = '(needed)';
   const ok = v => typeof v === 'number' && !isNaN(v) && v > 0;
+  const basis = basisInfo();
+  if (basis.kind === 'expected') row('These numbers', basis.short);
   row('Age today', ok(inp.curAge) ? inp.curAge : need, !ok(inp.curAge));
   if (inp.retired) {
     row('Retired in', ok(inp.retYear) ? inp.retYear : need, !ok(inp.retYear));
@@ -2907,7 +2980,7 @@ function renderSummary() {
     row('Current pay', ok(inp.salary) ? fmt$(inp.salary) + '/yr' + (inp.takeHome > 0 ? ' · take-home ' + fmt$(inp.takeHome) + '/mo' : '') : need, !ok(inp.salary));
     row('High-3 salary', ok(inp.high3) ? fmt$(inp.high3) : need, !ok(inp.high3));
   }
-  row('TSP', fmt$(inp.tspBal) + (inp.retired ? '' : ' · ' + (inp.empPct*100).toFixed(0) + '% of pay + ' + (agencyPct(inp.empPct)*100).toFixed(1) + '% USPS'));
+  row('TSP', fmt$(inp.tspBal) + (inp.retired ? '' : ' · ' + (inp.tspDollars ? fmt$(inp.tspMineYr) + '/yr you + ' + fmt$(inp.tspUspsYr) + ' USPS' : (inp.empPct*100).toFixed(0) + '% of pay + ' + (agencyPct(inp.empPct)*100).toFixed(1) + '% USPS')));
   const left = paycheckLeft(inp);
   const eff = left === null ? inp.saveYr : Math.min(inp.saveYr, left);
   if (inp.tspStart > CUR_YEAR) row('TSP starts', inp.tspStart + ' (not contributing yet)');
@@ -2983,7 +3056,7 @@ function applyForm(o) {    // mirror of loadForm, from an object
   if (o.qcdInSpend !== undefined) $('qcdInSpend').checked = !!o.qcdInSpend;
   setPath(o.path || 'working');
   DEMO_KIND = o.demo || null;
-  syncSpouseSS(); syncPayoff(); syncGrowthNote(); syncTakeHomeHint(); syncSpendAnchor(); syncConv(); renderSummary();
+  syncSpouseSS(); syncPayoff(); syncGrowthNote(); syncTakeHomeHint(); syncSpendAnchor(); syncConv(); syncBasis(); renderSummary();
   try { saveForm(); } catch (e) {}
 }
 // "Keep the whole tool" download: only offered on the real website (the artifact sandbox blocks
@@ -3005,7 +3078,7 @@ function applyForm(o) {    // mirror of loadForm, from an object
 function backupMsg(t) { $('backupMsg').textContent = t; setTimeout(() => { $('backupMsg').textContent = 'You can also drag a saved file anywhere onto this page.'; }, 6000); }
 $('saveFileBtn').addEventListener('click', () => {
   const text = JSON.stringify(collectForm(), null, 1);
-  const name = 'route2retirement-entries-' + new Date().toISOString().slice(0, 10) + '.json';
+  const name = 'route2retirement-entries-' + basisInfo().slug + '-' + new Date().toISOString().slice(0, 10) + '.json';
   try {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -3268,6 +3341,7 @@ function setPath(which) {
     ? 'Start at 5% from day one: USPS adds up to 5% more on top when you put in at least 5% — that\'s free money you\'d otherwise leave behind. Until then, the Roth IRA below is your savings engine.'
     : 'USPS adds up to 5% more on top when you put in at least 5%. On your earnings statement the TSP line shows the percentage you chose (e.g. "TSP 10" = 10% of basic pay).';
   const ts = document.querySelector('label[for="tspStart"]'); if (ts) ts.closest('.field').style.display = (retired || notCareer) ? 'none' : '';
+  document.querySelectorAll('.tsp-dollars').forEach(d => d.style.display = (retired || notCareer) ? 'none' : '');
   $('otherContribLabel').textContent = notCareer ? 'Besides the Roth IRA above, about how much goes into savings each month?' : 'Besides TSP and Roth IRA, about how much goes into savings each month?';
   $('retiredFields').hidden = !retired;
   document.querySelectorAll('.work-only').forEach(d => d.style.display = retired ? 'none' : '');
@@ -3343,7 +3417,7 @@ function syncTakeHomeHint() {
   const base = 'What actually lands in your bank account after taxes, TSP, health insurance, and the rest. We only use it to double-check that your other numbers hang together.';
   if (!(sal > 0)) { $('takeHome').placeholder = '3,800'; $('takeHomeHelp').textContent = base; return; }
   const feh = numOr('fehbMo', 0) * ($('fehbUnit').value === 'pp' ? 26 / 12 : 1);
-  const bp = ballparkTakeHome({ salary: sal, empPct: numOr('tspPct', 5) / 100, hasSpouse: $('hasSpouse').checked,
+  const bp = ballparkTakeHome({ salary: sal, empPct: numOr('tspPct', 5) / 100, tspDollars: !isNaN(num('tspMineYr')), tspMineYr: numOr('tspMineYr', 0), hasSpouse: $('hasSpouse').checked,
     curAge: numOr('curAge', 55), spAge: numOr('spAge', 0), inflation: 0, stateRate: numOr('stateRate', 0) / 100, fehbMo: feh });
   const pp = $('takeHomeUnit').value === 'pp';
   const r = Math.max(0, Math.round((pp ? bp * 12 / 26 : bp) / 50) * 50);
@@ -3365,7 +3439,7 @@ function liveOnNow() {
   const th = num('takeHome') * ($('takeHomeUnit').value === 'pp' ? 26 / 12 : 1);
   const useBp = !(th > 0);
   const takeHome = useBp
-    ? ballparkTakeHome({ salary: sal, empPct: numOr('tspPct', 5) / 100, hasSpouse: $('hasSpouse').checked,
+    ? ballparkTakeHome({ salary: sal, empPct: numOr('tspPct', 5) / 100, tspDollars: !isNaN(num('tspMineYr')), tspMineYr: numOr('tspMineYr', 0), hasSpouse: $('hasSpouse').checked,
         curAge: numOr('curAge', 55), spAge: numOr('spAge', 0), inflation: 0, stateRate: numOr('stateRate', 0) / 100, fehbMo: numOr('fehbMo', 0) * ($('fehbUnit').value === 'pp' ? 26 / 12 : 1) })
     : th;
   const saveMo = (numOr('saveMo', 0) * 12 + numOr('rothIRA', 0) + ($('hasSpouse').checked ? numOr('spRothContrib', 0) : 0) + readInvest().reduce((a, x) => a + x.add, 0)) / 12;
@@ -3390,7 +3464,7 @@ function syncSpendAnchor() {
     ' Use it as your starting point for retirement — then think about what changes: no commute, more free time.' +
     (debtMo === 0 ? ' If part of it is loan payments, leave those out here — they go in step 5.' : '');
 }
-['salary', 'takeHome', 'spendNow', 'tspPct', 'curAge', 'saveMo', 'rothIRA', 'spRothContrib', 'stateRate', 'fehbMo',
+['salary', 'takeHome', 'spendNow', 'tspPct', 'tspMineYr', 'curAge', 'saveMo', 'rothIRA', 'spRothContrib', 'stateRate', 'fehbMo',
  'debtHomeBal', 'debtHomeMo', 'debtHomeYear', 'debtCarBal', 'debtCarMo', 'debtCarYear', 'debtOtherBal', 'debtOtherMo', 'debtOtherYear'].forEach(id => $(id).addEventListener('input', syncSpendAnchor));
 ['hasSpouse', 'taxOn'].forEach(id => $(id).addEventListener('change', syncSpendAnchor));
 
@@ -3522,6 +3596,7 @@ $('goBtn').addEventListener('click', () => {
   renderGrid(GRID);
   const best = bestCombo(GRID);
   renderVerdict(best);
+  syncBasis();
   $('results').style.display = 'block';
   if (best) selectScenario(best);
   $('verdict').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3547,7 +3622,7 @@ function buildPrintReport() {
   if (i.spendNow > 0) add('Spending now (while working)', fmt$(i.spendNow) + '/mo');
   add('High-3 average salary', fmt$(i.high3));
   add('TSP balance', fmt$(i.tspBal));
-  add('TSP contribution', (i.empPct*100).toFixed(0) + '% + ' + (agencyPct(i.empPct)*100).toFixed(1) + '% USPS');
+  add('TSP contribution', i.tspDollars ? fmt$(i.tspMineYr) + '/yr you + ' + fmt$(i.tspUspsYr) + '/yr USPS (from your TSP statement, rising with pay)' : (i.empPct*100).toFixed(0) + '% + ' + (agencyPct(i.empPct)*100).toFixed(1) + '% USPS');
   if (i.tspStart > CUR_YEAR) add('TSP contributions start', i.tspStart);
   if (i.rothBal > 0 || i.rothIRA > 0) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr while working)' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
   add('Other savings', fmt$(i.otherBal) + (i.otherContrib ? ' (+' + fmt$(i.otherContrib) + '/yr while working' + (i.saveDerived ? ', what take-home leaves after spending and loans' : '') + ')' : ''));
@@ -3591,7 +3666,8 @@ function buildPrintReport() {
   const planTag = (i.retired ? 'already retired' : (cell.deferred ? 'leaving USPS at ' + cell.retireAge + ' (pension from ' + cell.pen.startAge + ')' : 'retiring at ' + cell.retireAge)) + (i.retired && i.ssNow > 0 ? ', Social Security already started' : ', drawing Social Security at ' + cell.claimAge);
   $('printReport').innerHTML =
     '<h1>Route2Retirement — Planning Snapshot</h1>' +
-    '<p class="pr-sub">Prepared ' + today + ' · self-reported figures · all amounts are future (nominal) dollars unless noted</p>' +
+    '<p class="pr-sub">Prepared ' + today + ' · ' + basisInfo().short + ' · self-reported figures · all amounts are future (nominal) dollars unless noted</p>' +
+    (basisInfo().kind === 'expected' ? '<p class="pr-sub"><b>' + basisInfo().line + '</b></p>' : '') +
     '<h2>How this plan plays out</h2>' +
     '<p><b>' + (i.retired ? 'Already retired (' + i.retYear + ')' + (i.ssNow > 0 ? ' · Social Security started' : ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') : (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge + ' (' + retYear + '; FERS pension deferred to ' + cell.pen.startAge + ')' : 'Retire at ' + cell.retireAge + ' (' + retYear + ')') + ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') + '.</b> ' +
     (cell.ok ? 'Projected to last past age ' + i.horizon + ' with about ' + endBalText(cell.endBal) + ' remaining' +
@@ -3640,18 +3716,18 @@ function tableOnlyHTML(cell) {
   const planTag = (i.retired ? 'already retired' : (cell.deferred ? 'leaving USPS at ' + cell.retireAge + ' (pension from ' + cell.pen.startAge + ')' : 'retiring at ' + cell.retireAge)) + (i.retired && i.ssNow > 0 ? ', Social Security already started' : ', drawing Social Security at ' + cell.claimAge);
   const today = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   return '<h1>Route2Retirement — Year-by-year projection</h1>' +
-    '<p class="pr-sub">Prepared ' + today + ' · ' + planTag + ' · self-reported figures · future (nominal) dollars unless noted</p>' +
+    '<p class="pr-sub">Prepared ' + today + ' · ' + planTag + ' · ' + basisInfo().short + ' · self-reported figures · future (nominal) dollars unless noted</p>' +
     '<h2>Year-by-year projection — ' + planTag + '</h2>' + $('yearTable').outerHTML.replace(/ id="yearTable"/, '') +
     ($('qcdTable') ? '<h2>Year by year: giving from the IRA vs. from checking</h2>' + $('qcdTable').outerHTML.replace(/ id="qcdTable"/, '') : '') +
     '<p class="pr-fine">Educational estimate produced with self-reported data — not financial, tax, or investment advice, and not affiliated with USPS, OPM, or SSA. See the full report for the assumptions behind these numbers.</p>';
 }
 
-$('printTableBtn').addEventListener('click', () => { if (SEL) printHtml(tableOnlyHTML(SEL), 'route-to-retirement-year-by-year.html', $('printTableNote')); });
+$('printTableBtn').addEventListener('click', () => { if (SEL) printHtml(tableOnlyHTML(SEL), 'route-to-retirement-year-by-year-' + basisInfo().slug + '.html', $('printTableNote')); });
 
 $('printBtn').addEventListener('click', async () => {
   if (!SEL) return;
   buildPrintReport();
-  printHtml($('printReport').innerHTML, 'route-to-retirement-report.html', $('printNote'));
+  printHtml($('printReport').innerHTML, 'route-to-retirement-report-' + basisInfo().slug + '.html', $('printNote'));
 });
 
 // Print fallback chain: new tab → downloads capability → window.print (top-level) → on-screen report view.
@@ -3692,6 +3768,7 @@ let DEMO_KIND = null;
 // Snapshot of the untouched form, taken before saved entries load — a demo starts from this
 // so every field (selects included) is back at its default first.
 const FORM_DEFAULTS = {};
+initBasis();   // fill the month/year selects first so their defaults are the recorded defaults
 SAVE_IDS.forEach(id => { const el = $(id); FORM_DEFAULTS[id] = el ? el.value : ''; });
 const DEMOS = {
   casey: {
@@ -3742,6 +3819,7 @@ $('goBtn').addEventListener('click', () => { $('demoBanner').hidden = !DEMO_KIND
 
 fillYearly();
 loadForm();
+syncBasis();
 syncGrowthNote();
 syncTakeHomeHint();
 syncSpendAnchor();
