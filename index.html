@@ -631,19 +631,19 @@
         <div class="help" id="tspPctHelp">USPS adds up to 5% more on top when you put in at least 5%. On your earnings statement the TSP line shows the percentage you chose (e.g. "TSP 10" = 10% of basic pay).</div>
       </div>
       <div class="field tsp-dollars">
-        <label for="tspMineYr" id="tspMineLabel">Your traditional TSP contributions in one full year — <span id="tspLastYr">2026</span>, say (optional)</label>
+        <label for="tspMineYr" id="tspMineLabel">Your traditional TSP contributions this year so far, or over the last 12 months (optional)</label>
         <div class="inputrow"><span class="prefix">$</span><input id="tspMineYr" type="text" inputmode="numeric" placeholder="your contributions for the year"></div>
-        <div class="help"><span id="tspMineLead"><b>Which year:</b> the most recent full calendar year, January through December. Any 12 months in a row works if that's easier. <b>Where to get it:</b> log in at tsp.gov, go to My Account → Statements, and open the yearly statement — it shows your own contributions for the year on one line and what USPS added on two more (agency automatic 1% and agency matching) — those go in the next two boxes. Four quarterly statements or 26 pay stubs add up to the same thing.</span> (Roth TSP contributions, if you make any, go in here too — the plan keeps all of TSP in one pot.) <b>Filled in, this replaces the percentage above</b> — more exact, because TSP takes its percentage of basic pay only, not overtime. The plan assumes you keep doing the same thing until you retire: the same contribution, rising with pay raises. Change it here if you change your TSP election.</div>
+        <div class="help"><span id="tspMineLead"><b>Where to get it:</b> log in at tsp.gov — My Account shows your contributions <b>year to date</b>, split into your own, agency automatic (1%), and agency matching; the next two boxes take the USPS lines. <b>Which period:</b> late in the year, year to date is nearly a full year and is fine. Early in the year it's only a few paychecks, so use the last 12 months instead — last year's yearly statement (under Statements) or 26 pay stubs added up.</span> (Roth TSP contributions, if you make any, go in here too — the plan keeps all of TSP in one pot.) <b>Filled in, this replaces the percentage above</b> — more exact, because TSP takes its percentage of basic pay only, not overtime. The plan assumes you keep doing the same thing until you retire: the same contribution, rising with pay raises. Change it here if you change your TSP election.</div>
       </div>
       <div class="field tsp-dollars">
-        <label for="tspAutoYr" id="tspAutoLabel">USPS agency automatic 1%, that same year (optional)</label>
+        <label for="tspAutoYr" id="tspAutoLabel">USPS agency automatic 1%, same period (optional)</label>
         <div class="inputrow"><span class="prefix">$</span><input id="tspAutoYr" type="text" inputmode="numeric" placeholder="agency automatic line"></div>
-        <div class="help" id="tspAutoHelp">The "agency automatic (1%)" line on the same statement. USPS puts this in whether or not you contribute.</div>
+        <div class="help" id="tspAutoHelp">The "agency automatic (1%)" figure for the same period. USPS puts this in whether or not you contribute.</div>
       </div>
       <div class="field tsp-dollars">
-        <label for="tspMatchYr" id="tspMatchLabel">USPS matching, that same year (optional)</label>
+        <label for="tspMatchYr" id="tspMatchLabel">USPS matching, same period (optional)</label>
         <div class="inputrow"><span class="prefix">$</span><input id="tspMatchYr" type="text" inputmode="numeric" placeholder="agency matching line"></div>
-        <div class="help" id="tspMatchHelp">The "agency matching" line. Leave both USPS boxes blank and we use the usual USPS formula on your contributions above.</div>
+        <div class="help" id="tspMatchHelp">The "agency matching" figure for the same period. Leave both USPS boxes blank and we use the usual USPS formula on your contributions above.</div>
       </div>
       <div class="field tsp-dollars">
         <label for="tspRetPct">Your TSP rate of return (optional)</label>
@@ -2980,19 +2980,19 @@ function syncBasis() {
   const b = basisInfo(); const n = $('basisNote'); if (n) { n.textContent = b.line; n.style.fontWeight = b.kind === 'expected' ? '600' : ''; }
   // The TSP dollar boxes ask for history under "actual" and for the plan under "expected" — the labels say which.
   const T = TSP_BOX_TEXT[b.kind === 'expected' ? 'expected' : 'now'];
-  $('tspMineLabel').innerHTML = T.mineLabel.replace('{when}', b.when).replace('{lastYr}', CUR_YEAR - 1);
+  $('tspMineLabel').innerHTML = T.mineLabel.replace('{when}', b.when);
   $('tspMineLead').innerHTML = T.mineLead.replace('{when}', b.when);
   $('tspAutoLabel').textContent = T.autoLabel; $('tspAutoHelp').textContent = T.autoHelp;
   $('tspMatchLabel').textContent = T.matchLabel; $('tspMatchHelp').textContent = T.matchHelp;
 }
 const TSP_BOX_TEXT = {
   now: {
-    mineLabel: 'Your traditional TSP contributions in one full year — <span id="tspLastYr">{lastYr}</span>, say (optional)',
-    mineLead: '<b>Which year:</b> the most recent full calendar year, January through December. Any 12 months in a row works if that\'s easier. <b>Where to get it:</b> log in at tsp.gov, go to My Account → Statements, and open the yearly statement — it shows your own contributions for the year on one line and what USPS added on two more (agency automatic 1% and agency matching) — those go in the next two boxes. Four quarterly statements or 26 pay stubs add up to the same thing.',
-    autoLabel: 'USPS agency automatic 1%, that same year (optional)',
-    autoHelp: 'The "agency automatic (1%)" line on the same statement. USPS puts this in whether or not you contribute.',
-    matchLabel: 'USPS matching, that same year (optional)',
-    matchHelp: 'The "agency matching" line. Leave both USPS boxes blank and we use the usual USPS formula on your contributions above.'
+    mineLabel: 'Your traditional TSP contributions this year so far, or over the last 12 months (optional)',
+    mineLead: '<b>Where to get it:</b> log in at tsp.gov — My Account shows your contributions <b>year to date</b>, split into your own, agency automatic (1%), and agency matching; the next two boxes take the USPS lines. <b>Which period:</b> late in the year, year to date is nearly a full year and is fine. Early in the year it\'s only a few paychecks, so use the last 12 months instead — last year\'s yearly statement (under Statements) or 26 pay stubs added up.',
+    autoLabel: 'USPS agency automatic 1%, same period (optional)',
+    autoHelp: 'The "agency automatic (1%)" figure for the same period. USPS puts this in whether or not you contribute.',
+    matchLabel: 'USPS matching, same period (optional)',
+    matchHelp: 'The "agency matching" figure for the same period. Leave both USPS boxes blank and we use the usual USPS formula on your contributions above.'
   },
   expected: {
     mineLabel: 'Your traditional TSP contributions per year, going forward from {when} (optional)',
@@ -3873,7 +3873,6 @@ $('demoCarrier').addEventListener('click', () => demoLoad('pat'));
 $('goBtn').addEventListener('click', () => { $('demoBanner').hidden = !DEMO_KIND; });
 
 fillYearly();
-$('tspLastYr').textContent = CUR_YEAR - 1;   // "one full year — 2026, say"
 loadForm();
 syncBasis();
 syncGrowthNote();
