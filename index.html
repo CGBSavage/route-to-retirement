@@ -638,9 +638,9 @@
         <div class="help">Bank savings, CDs, brokerage accounts — everything that isn't TSP or a Roth IRA. 0 is fine. Growth on this money counts as taxable interest when the tax estimate is on.</div>
       </div>
       <div class="field">
-        <label for="otherContrib" id="otherContribLabel">Outside TSP, how much did you actually put away last year?</label>
-        <div class="inputrow"><span class="prefix">$</span><input id="otherContrib" type="text" inputmode="numeric" value="0"></div>
-        <div class="help">Besides the Roth IRA amount above. Look at last year's bank or brokerage statements — what really went in, not what you hope to. We assume the same each year until you retire; after that, the plan works out on its own whether money is left over.</div>
+        <label for="saveMo" id="otherContribLabel">Besides TSP and Roth IRA, about how much goes into savings each month?</label>
+        <div class="inputrow"><span class="prefix">$</span><input id="saveMo" type="text" inputmode="numeric" placeholder="not sure? leave blank"></div>
+        <div class="help">New money going into bank savings, CDs, or brokerage accounts — an automatic transfer, for example. <b>Not sure? Leave it blank.</b> If you've entered your take-home pay (step 1) and monthly spending (step 4), we use what's left after spending and loan payments — that's what gets saved, planned or not. We assume the same each year until you retire; after that, the plan works out on its own whether money is left over.</div>
       </div>
       <div class="field" style="grid-column:1 / -1">
         <label>Accounts that grow at their own rate (optional)</label>
@@ -1491,7 +1491,7 @@ function readInputs() {
     high3: retired ? 0 : numOr('high3', num('salary')),
     tspBal: numOr('tspBal', 0), empPct: numOr('tspPct', 5) / 100,
     tspStart: numOr('tspStart', num('poStart') > CUR_YEAR ? num('poStart') : 0),   // year TSP contributions begin (blank = already, or career start if that's in the future)
-    otherBal: numOr('otherBal', 0), otherContrib: numOr('otherContrib', 0), invest: readInvest(),
+    otherBal: numOr('otherBal', 0), otherContrib: numOr('saveMo', 0) * 12, saveEntered: !isNaN(num('saveMo')), invest: readInvest(),   // savings box is monthly; yearly inside
     rothBal: numOr('rothBal', 0), rothIRA: numOr('rothIRA', 0),   // Roth IRA balance + yearly addition while working
     rothStart: numOr('rothStart', CUR_YEAR),               // first contribution year → 5-year rule
     ssFRA: num('ssFRA'),
@@ -1546,9 +1546,15 @@ function readInputs() {
   };
   out.spRothContrib = out.hasSpouse ? out.spRothContrib : 0;
   out.investAdd = out.invest.reduce((a, x) => a + x.add, 0);
-  out.saveYr = out.otherContrib + out.rothIRA + out.spRothContrib + out.investAdd;   // total planned yearly savings while working (Roths first)
   // Yearly take-home the working-year model runs on: what they entered, else our ballpark.
   out.takeHomeYr = (out.takeHome > 0 ? out.takeHome : Math.max(0, ballparkTakeHome(out))) * 12;
+  // Savings box left blank: use what the paycheck leaves after spending and loans (needs take-home + spending now).
+  out.saveDerived = false;
+  if (!out.saveEntered && !out.retired) {
+    const left = paycheckLeft(out);
+    if (left !== null) { out.otherContrib = Math.max(0, left - out.rothIRA - out.spRothContrib - out.investAdd); out.saveDerived = true; }
+  }
+  out.saveYr = out.otherContrib + out.rothIRA + out.spRothContrib + out.investAdd;   // total planned yearly savings while working (Roths first)
   return out;
 }
 
@@ -2054,7 +2060,7 @@ function planNote(inp) {   // sentence explaining how the plan treated the savin
   const left = paycheckLeft(inp);
   if (left === null || left >= inp.saveYr) return '';
   return left >= 0
-    ? ' <b>The plan credits only ' + fmt$(left) + '/yr to savings while you work</b> (what\'s actually left), not the ' + fmt$(inp.saveYr) + ' you entered.'
+    ? ' <b>The plan credits only ' + fmt$(left) + '/yr to savings while you work</b> (what\'s actually left), not the ' + fmt$(inp.saveYr) + (inp.saveDerived ? ' of Roth IRA and account additions.' : ' you entered.')
     : ' <b>The plan draws about ' + fmt$(-left) + '/yr out of savings while you work</b> to cover the difference — nothing gets added.';
 }
 
@@ -2074,7 +2080,7 @@ function sanityChecks(inp) {
     if (bp > 0 && (th < bp * 0.7 || th > bp * 1.3))
       notes.push('Your take-home of ' + fmt$(th) + '/mo is quite different from what we\'d expect from ' + fmt$(inp.salary) + ' a year (our low-side guess is about ' + fmt$(bp) + '/mo after withholding, TSP, health insurance, and typical payroll deductions). It doesn\'t change the plan, but one of those numbers may be off — worth a second look.');
     if (saveMo > th * 0.5)
-      notes.push('You said ' + fmt$(inp.saveYr) + ' a year goes into savings (Roth IRA + other) — that\'s more than half your take-home. Double-check that\'s what really happened last year.');
+      if (!inp.saveDerived) notes.push('You said ' + fmt$(inp.saveYr) + ' a year goes into savings (Roth IRA + other) — that\'s more than half your take-home. Double-check that\'s really what goes in.');
     // What they actually live on now (entered, or take-home minus savings) — compare to the retirement plan.
     const liveOn = inp.spendNow > 0 ? inp.spendNow + debtMo : Math.max(0, th - saveMo);
     if (inp.spendNow > 0) {
@@ -2110,7 +2116,7 @@ function sanityChecks(inp) {
     if (inp.spendNow > 0 && bp > 0 && outgo > bp * 1.15)
       notes.push('Spending ' + fmt$(inp.spendNow) + '/mo' + (debtMo ? ' plus ' + fmt$(debtMo) + '/mo in loans' : '') + (saveMo ? ' plus ' + fmt$(saveMo) + '/mo into savings' : '') + ' adds up to ' + fmt$(outgo) + '/mo, but ' + fmt$(inp.salary) + ' a year usually takes home only about ' + fmt$(bp) + '/mo.' + planNote(inp) + ' Double-check those numbers, or enter your real take-home in step 1.');
     else if (inp.saveYr + inp.salary * Math.min(inp.empPct, 1) > inp.salary * 0.4)
-      notes.push('TSP plus other savings add up to more than 40% of your pay — double-check the "put away last year" number. (Enter your monthly take-home in step 1 and we can check this more closely.)');
+      notes.push('TSP plus other savings add up to more than 40% of your pay — double-check the savings-each-month number in step 2. (Enter your monthly take-home in step 1 and we can check this more closely.)');
   }
   return notes;
 }
@@ -2656,7 +2662,7 @@ function renderAssumptions(cell) {
       (i.postRet*100).toFixed(1) + '%/yr in retirement. Withdrawals only cover what pension, Social Security, and other income don\'t. Required minimum distributions start at ' + rmdAgeFor(i.curAge) + '.',
     (paycheckLeft(i) !== null
       ? 'While working: take-home ' + fmt$(i.takeHomeYr / 12) + '/mo' + (i.takeHome > 0 ? '' : ' (our estimate)') + ((i.hasSpouse && i.spSS > 0) || i.sideInc > 0 ? ' plus household income already coming in (spouse Social Security, extra income)' : '') + ' minus ' + fmt$(i.spendNow) + '/mo spending' +
-        (i.debts.length ? ' and loan payments' : '') + ' leaves ' + fmt$(Math.max(0, paycheckLeft(i)) / 12) + '/mo — savings added each year is the smaller of that and the ' + fmt$(i.saveYr) + ' you entered' + (i.rothIRA > 0 ? ' (Roth IRA first)' : '') +
+        (i.debts.length ? ' and loan payments' : '') + ' leaves ' + fmt$(Math.max(0, paycheckLeft(i)) / 12) + '/mo — ' + (i.saveDerived ? 'that\'s what goes into savings each year (you left the savings box blank, so we use what\'s left)' : 'savings added each year is the smaller of that and the ' + fmt$(i.saveYr) + ' you entered') + (i.rothIRA > 0 ? ' (Roth IRA first)' : '') +
         (paycheckLeft(i) < 0 ? ', and the shortfall (' + fmt$(-paycheckLeft(i)) + '/yr) comes out of savings' : '') + '. Take-home rises with pay raises; spending with inflation.'
       : 'While working, ' + fmt$(i.saveYr) + '/yr goes into savings' + (i.rothIRA > 0 ? ' (' + fmt$(i.rothIRA) + ' of it Roth IRA)' : '') + ' as entered, capped at what take-home leaves after loan payments (fill in spending now in step 4 and we\'ll check it against your spending too).'),
     'Other savings grow ' + (i.otherRet*100).toFixed(1) + '%/yr' +
@@ -2747,12 +2753,12 @@ function fmtField(input) {
   if (v !== '' && !isNaN(parseFloat(v)) && Math.abs(parseFloat(v)) >= 1000)
     input.value = parseFloat(v).toLocaleString('en-US');
 }
-const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ssNow','stubGross','stubNet','stubHealth','stubTspAmt','rothIRA','rothBal','spRothContrib','fehbMo','ownInsMo','qcdYr','pen2Mo','spTakeHome','spSS62','spSS70','sp401k','sp401kContrib','spRoth','spPenMo','tspBal','otherBal','otherContrib','ssFRA','ss62','ss70','spendMo','spend70s','spend80s','spend90s','spSS','sideInc','suppOverride',
+const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ssNow','stubGross','stubNet','stubHealth','stubTspAmt','rothIRA','rothBal','spRothContrib','fehbMo','ownInsMo','qcdYr','pen2Mo','spTakeHome','spSS62','spSS70','sp401k','sp401kContrib','spRoth','spPenMo','tspBal','otherBal','saveMo','ssFRA','ss62','ss70','spendMo','spend70s','spend80s','spend90s','spSS','sideInc','suppOverride',
                    'p1Amt','p2Amt','p3Amt','p4Amt',
                    'debtHomeBal','debtHomeMo','debtCarBal','debtCarMo','debtOtherBal','debtOtherMo','wfAmt','poAmt'];
 MONEY_IDS.forEach(id => $(id).addEventListener('blur', e => fmtField(e.target)));
 
-const SAVE_IDS = ['curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspStart','rothIRA','rothBal','rothStart','otherBal','otherContrib','ssFRA','ss62','ss70','spendMo',
+const SAVE_IDS = ['curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
                   'spend70s','spend80s','spend90s',
                   'debtHomeBal','debtHomeMo','debtHomeYear','debtCarBal','debtCarMo','debtCarYear','debtOtherBal','debtOtherMo','debtOtherYear',
                   'p1What','p1Amt','p1Year','p1How','p2What','p2Amt','p2Year','p2How',
@@ -2909,8 +2915,8 @@ function renderSummary() {
   row('Other savings', fmt$(inp.otherBal) + (inp.invest.length ? ' + ' + inp.invest.map(a => a.what + ' ' + fmt$(a.bal) + ' @ ' + (a.ret*100).toFixed(1) + '%').join(', ') : ''));
   if (!inp.retired && (inp.saveYr > 0 || (left !== null && left < 0)))
     row('Added while working', (left === null || eff >= inp.saveYr
-      ? '+' + fmt$(inp.saveYr) + '/yr'
-      : eff >= 0 ? '+' + fmt$(eff) + '/yr — all your paycheck leaves (you entered ' + fmt$(inp.saveYr) + ')'
+      ? '+' + fmt$(inp.saveYr) + '/yr' + (inp.saveDerived ? ' — what\'s left of take-home after spending and loans' : '')
+      : eff >= 0 ? '+' + fmt$(eff) + '/yr — all your paycheck leaves (' + (inp.saveDerived ? 'Roth IRA and account additions total ' : 'you entered ') + fmt$(inp.saveYr) + ')'
                  : 'nothing — you\'re ' + fmt$(-left) + '/yr short, so savings shrink') + (inp.rothIRA > 0 && eff > 0 ? ' · Roth IRA ' + fmt$(Math.min(inp.rothIRA, eff)) : ''), left !== null && eff < inp.saveYr);
   if (!(inp.retired && inp.ssNow > 0)) row('Social Security at 67', ok(inp.ssFRA) ? fmt$(inp.ssFRA) + '/mo (62: ' + fmt$(inp.ss62) + ', 70: ' + fmt$(inp.ss70) + ')' : need, !ok(inp.ssFRA));
   const L = liveOnNow();
@@ -3262,13 +3268,13 @@ function setPath(which) {
     ? 'Start at 5% from day one: USPS adds up to 5% more on top when you put in at least 5% — that\'s free money you\'d otherwise leave behind. Until then, the Roth IRA below is your savings engine.'
     : 'USPS adds up to 5% more on top when you put in at least 5%. On your earnings statement the TSP line shows the percentage you chose (e.g. "TSP 10" = 10% of basic pay).';
   const ts = document.querySelector('label[for="tspStart"]'); if (ts) ts.closest('.field').style.display = (retired || notCareer) ? 'none' : '';
-  $('otherContribLabel').textContent = notCareer ? 'Besides the Roth IRA above, how much did you actually put away last year?' : 'Outside TSP, how much did you actually put away last year?';
+  $('otherContribLabel').textContent = notCareer ? 'Besides the Roth IRA above, about how much goes into savings each month?' : 'Besides TSP and Roth IRA, about how much goes into savings each month?';
   $('retiredFields').hidden = !retired;
   document.querySelectorAll('.work-only').forEach(d => d.style.display = retired ? 'none' : '');
   // step-2 wording tweaks for retirees
   const tspLab = document.querySelector('label[for="tspPct"]');
   if (tspLab) tspLab.closest('.field').style.display = retired ? 'none' : '';
-  const ocLab = document.querySelector('label[for="otherContrib"]');
+  const ocLab = document.querySelector('label[for="saveMo"]');
   if (ocLab) ocLab.closest('.field').style.display = retired ? 'none' : '';
   $('gnWork').style.display = retired ? 'none' : ''; $('gnOnce').style.display = retired ? 'none' : '';
   $('step1Sub').textContent = retired
@@ -3362,7 +3368,7 @@ function liveOnNow() {
     ? ballparkTakeHome({ salary: sal, empPct: numOr('tspPct', 5) / 100, hasSpouse: $('hasSpouse').checked,
         curAge: numOr('curAge', 55), spAge: numOr('spAge', 0), inflation: 0, stateRate: numOr('stateRate', 0) / 100, fehbMo: numOr('fehbMo', 0) * ($('fehbUnit').value === 'pp' ? 26 / 12 : 1) })
     : th;
-  const saveMo = (numOr('otherContrib', 0) + numOr('rothIRA', 0) + ($('hasSpouse').checked ? numOr('spRothContrib', 0) : 0) + readInvest().reduce((a, x) => a + x.add, 0)) / 12;
+  const saveMo = (numOr('saveMo', 0) * 12 + numOr('rothIRA', 0) + ($('hasSpouse').checked ? numOr('spRothContrib', 0) : 0) + readInvest().reduce((a, x) => a + x.add, 0)) / 12;
   const debtMo = readDebts().reduce((a, d) => a + d.mo, 0);
   let extraMo = 0;
   try { extraMo = householdExtraNow(readInputs()) / 12; } catch (e) {}
@@ -3384,7 +3390,7 @@ function syncSpendAnchor() {
     ' Use it as your starting point for retirement — then think about what changes: no commute, more free time.' +
     (debtMo === 0 ? ' If part of it is loan payments, leave those out here — they go in step 5.' : '');
 }
-['salary', 'takeHome', 'spendNow', 'tspPct', 'curAge', 'otherContrib', 'rothIRA', 'spRothContrib', 'stateRate', 'fehbMo',
+['salary', 'takeHome', 'spendNow', 'tspPct', 'curAge', 'saveMo', 'rothIRA', 'spRothContrib', 'stateRate', 'fehbMo',
  'debtHomeBal', 'debtHomeMo', 'debtHomeYear', 'debtCarBal', 'debtCarMo', 'debtCarYear', 'debtOtherBal', 'debtOtherMo', 'debtOtherYear'].forEach(id => $(id).addEventListener('input', syncSpendAnchor));
 ['hasSpouse', 'taxOn'].forEach(id => $(id).addEventListener('change', syncSpendAnchor));
 
@@ -3544,7 +3550,7 @@ function buildPrintReport() {
   add('TSP contribution', (i.empPct*100).toFixed(0) + '% + ' + (agencyPct(i.empPct)*100).toFixed(1) + '% USPS');
   if (i.tspStart > CUR_YEAR) add('TSP contributions start', i.tspStart);
   if (i.rothBal > 0 || i.rothIRA > 0) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr while working)' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
-  add('Other savings', fmt$(i.otherBal) + (i.otherContrib ? ' (+' + fmt$(i.otherContrib) + '/yr while working)' : ''));
+  add('Other savings', fmt$(i.otherBal) + (i.otherContrib ? ' (+' + fmt$(i.otherContrib) + '/yr while working' + (i.saveDerived ? ', what take-home leaves after spending and loans' : '') + ')' : ''));
   i.invest.forEach(a => add(a.what, fmt$(a.bal) + (a.add ? ' (+' + fmt$(a.add) + '/yr while working)' : '') + ' at ' + (a.ret*100).toFixed(1) + '%/yr'));
   add('Withdrawal order', SEL && SEL.order === 'other' ? 'Other savings first, then TSP' : 'TSP first, then other savings');
   add('SS at 62 / 67 / 70 (monthly)', fmt$(i.ss62) + ' / ' + fmt$(i.ssFRA) + ' / ' + fmt$(i.ss70));
@@ -3691,7 +3697,7 @@ const DEMOS = {
   casey: {
     path: 'notcareer', taxOn: true, fehbOn: true,
     fields: { curAge: '26', poStart: String(CUR_YEAR + 4), tspStart: String(CUR_YEAR + 4), salary: '45,000', tspPct: '10',
-              rothBal: '0', rothIRA: YR.rothMax.toLocaleString('en-US'), rothStart: String(CUR_YEAR), otherBal: '2,000', otherContrib: '500',
+              rothBal: '0', rothIRA: YR.rothMax.toLocaleString('en-US'), rothStart: String(CUR_YEAR), otherBal: '2,000', saveMo: '40',
               spendMo: '3,000',
               otherRet: '7', salGrowth: '4', fehbMo: '180',
               convMode: 'bracket', convBracket: '0.12', convWhen: 'gap' },
@@ -3702,7 +3708,7 @@ const DEMOS = {
     // tspBal computed, not invented: 10% of top-step carrier basic pay (interpolated $40,900 in 2001
     // → $75,000 in 2026) compounded at 8.5%/yr for 25 years ≈ $396,016.
     fields: { curAge: '60', poStart: String(CUR_YEAR - 25), salary: '75,000', tspBal: '396,016', tspPct: '5',
-              otherBal: '25,000', otherContrib: '1,200', ssFRA: '3,100', ss62: '2,170', ss70: '3,845', spendMo: '4,800',
+              otherBal: '25,000', saveMo: '100', ssFRA: '3,100', ss62: '2,170', ss70: '3,845', spendMo: '4,800',
               drawOrder: 'other' }
   }
 };
