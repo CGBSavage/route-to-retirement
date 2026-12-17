@@ -631,14 +631,32 @@
         <div class="help" id="tspPctHelp">USPS adds up to 5% more on top when you put in at least 5%. On your earnings statement the TSP line shows the percentage you chose (e.g. "TSP 10" = 10% of basic pay).</div>
       </div>
       <div class="field tsp-dollars">
-        <label for="tspMineYr">What you put into TSP in one full year — <span id="tspLastYr">2026</span>, say (optional)</label>
+        <label for="tspMineYr" id="tspMineLabel">Your traditional TSP contributions in one full year — <span id="tspLastYr">2026</span>, say (optional)</label>
         <div class="inputrow"><span class="prefix">$</span><input id="tspMineYr" type="text" inputmode="numeric" placeholder="your contributions for the year"></div>
-        <div class="help"><b>Which year:</b> the most recent full calendar year, January through December. Any 12 months in a row works if that's easier. <b>Where to get it:</b> log in at tsp.gov, go to My Account → Statements, and open the yearly statement — it shows your own contributions for the year on one line and what USPS added on separate lines (agency automatic 1% and matching). Four quarterly statements or 26 pay stubs add up to the same thing. <b>Filled in, this replaces the percentage above</b> — more exact, because TSP takes its percentage of basic pay only, not overtime. The plan assumes you keep doing the same thing until you retire: the same contribution, rising with pay raises. Change it here if you change your TSP election.</div>
+        <div class="help"><span id="tspMineLead"><b>Which year:</b> the most recent full calendar year, January through December. Any 12 months in a row works if that's easier. <b>Where to get it:</b> log in at tsp.gov, go to My Account → Statements, and open the yearly statement — it shows your own contributions for the year on one line and what USPS added on two more (agency automatic 1% and agency matching) — those go in the next two boxes. Four quarterly statements or 26 pay stubs add up to the same thing.</span> (Roth TSP contributions, if you make any, go in here too — the plan keeps all of TSP in one pot.) <b>Filled in, this replaces the percentage above</b> — more exact, because TSP takes its percentage of basic pay only, not overtime. The plan assumes you keep doing the same thing until you retire: the same contribution, rising with pay raises. Change it here if you change your TSP election.</div>
       </div>
       <div class="field tsp-dollars">
-        <label for="tspUspsYr">What USPS added to your TSP in that same year (optional)</label>
-        <div class="inputrow"><span class="prefix">$</span><input id="tspUspsYr" type="text" inputmode="numeric" placeholder="automatic 1% + match"></div>
-        <div class="help">From the same yearly statement: the agency automatic (1%) and agency matching lines added together. Leave blank and we use the usual USPS formula on what you entered above.</div>
+        <label for="tspAutoYr" id="tspAutoLabel">USPS agency automatic 1%, that same year (optional)</label>
+        <div class="inputrow"><span class="prefix">$</span><input id="tspAutoYr" type="text" inputmode="numeric" placeholder="agency automatic line"></div>
+        <div class="help" id="tspAutoHelp">The "agency automatic (1%)" line on the same statement. USPS puts this in whether or not you contribute.</div>
+      </div>
+      <div class="field tsp-dollars">
+        <label for="tspMatchYr" id="tspMatchLabel">USPS matching, that same year (optional)</label>
+        <div class="inputrow"><span class="prefix">$</span><input id="tspMatchYr" type="text" inputmode="numeric" placeholder="agency matching line"></div>
+        <div class="help" id="tspMatchHelp">The "agency matching" line. Leave both USPS boxes blank and we use the usual USPS formula on your contributions above.</div>
+      </div>
+      <div class="field tsp-dollars">
+        <label for="tspRetPct">Your TSP rate of return (optional)</label>
+        <div class="unitrow">
+          <div class="inputrow"><input id="tspRetPct" type="text" inputmode="decimal" placeholder="from tsp.gov" class="has-suffix"><span class="suffix">%</span></div>
+          <select id="tspRetPeriod" aria-label="Which period that return covers"></select>
+        </div>
+        <div class="help">Your account page at tsp.gov shows a <b>personal rate of return</b>; pick which period it covers. Filled in, the plan grows your TSP at this rate while you work, instead of the default in advanced settings (growth once retired stays as set there). <b>One period's return is not a forecast</b> — a flat year or a strong year swings the projection a lot — so it's worth running the plan both ways.</div>
+      </div>
+      <div class="field tsp-dollars">
+        <label for="tspFunds">Which TSP funds you're in (optional, for your notes)</label>
+        <div class="inputrow"><input id="tspFunds" type="text" maxlength="40" placeholder="e.g. 100% L 2030"></div>
+        <div class="help">Just a note to yourself, shown on the printout. If you move between funds, remember to revisit the rate of return above.</div>
       </div>
       <div class="field">
         <label for="tspStart">Not in TSP yet? Year you expect to start</label>
@@ -677,7 +695,7 @@
         <div style="padding:6px 0 0"><button type="button" id="addInvRow" class="ghostbtn">＋ Add an account with its own growth rate</button></div>
       </div>
     </div>
-    <p class="help" id="growthNote" style="font-size:14.5px;color:var(--muted);margin:-6px 0 16px">📈 Yes, growth is counted: we assume TSP earns <span id="gnWork"><b id="gnPre">7</b>%/yr while you work and </span><b id="gnPost">4</b>%/yr <span id="gnOnce">once </span>retired, and other savings earn <b id="gnOther">4</b>%/yr. <a href="#" id="gnLink">Change these</a> in the advanced settings.</p>
+    <p class="help" id="growthNote" style="font-size:14.5px;color:var(--muted);margin:-6px 0 16px">📈 Yes, growth is counted: we assume TSP earns <span id="gnWork"><b id="gnPre">7</b>%/yr<span id="gnOwn"></span> while you work and </span><b id="gnPost">4</b>%/yr <span id="gnOnce">once </span>retired, and other savings earn <b id="gnOther">4</b>%/yr. <a href="#" id="gnLink">Change these</a> in the advanced settings.</p>
   </section>
 
   <section class="card" id="step3">
@@ -1011,7 +1029,7 @@
       <div class="field">
         <label for="preRet">TSP yearly growth while working</label>
         <div class="inputrow"><input id="preRet" type="text" inputmode="decimal" value="7" class="has-suffix"><span class="suffix">% / yr</span></div>
-        <div class="help">This number stands in for your fund mix — the G Fund earns far less than the stock funds (C, S, I), and the L Funds sit in between. If you move money between funds, this is the number to change. Last year's return on your TSP statement is a reality check, not a forecast; the default is a long-run assumption.</div>
+        <div class="help">This number stands in for your fund mix — the G Fund earns far less than the stock funds (C, S, I), and the L Funds sit in between. If you move money between funds, this is the number to change. If you entered your own rate of return in step 2, that is used instead while you work. One period's return is a reality check, not a forecast; the default is a long-run assumption.</div>
       </div>
       <div class="field">
         <label for="postRet">TSP yearly growth once retired</label>
@@ -1307,8 +1325,10 @@ const agencyPct = emp => 0.01 + Math.min(emp, 0.03) + 0.5 * Math.max(0, Math.min
 // Yearly TSP money going in today: the dollar boxes from the TSP statement when filled in, else percentage × pay.
 const tspMineNow = inp => inp.tspDollars ? inp.tspMineYr : inp.salary * Math.min(inp.empPct, 1);
 const tspUspsNow = inp => inp.tspDollars ? inp.tspUspsYr : inp.salary * agencyPct(inp.empPct);
+// Growth rate the TSP uses while working: the person's own return from tsp.gov when entered, else the advanced-settings rate.
+const tspRetLabel = inp => inp.tspRetOwn ? ' (your own ' + inp.tspRetPeriod + ' return, as entered)' : '';
 const tspContribLabel = inp => inp.tspDollars
-  ? 'you ' + fmt$(inp.tspMineYr) + '/yr + USPS ' + fmt$(inp.tspUspsYr) + '/yr from your TSP statement, rising with pay raises'
+  ? 'you ' + fmt$(inp.tspMineYr) + '/yr + USPS ' + fmt$(inp.tspUspsYr) + '/yr (automatic 1% ' + fmt$(inp.tspAutoYr) + ' + match ' + fmt$(inp.tspMatchYr) + ') from your TSP statement, rising with pay raises'
   : 'you ' + (inp.empPct*100).toFixed(0) + '% + USPS ' + (agencyPct(inp.empPct)*100).toFixed(1) + '%';
 
 const CUR_YEAR = new Date().getFullYear();
@@ -1526,7 +1546,10 @@ function readInputs() {
     takeHome: $('takeHomeUnit').value === 'pp' ? num('takeHome') * 26 / 12 : num('takeHome'),   // NaN when blank; per-paycheck → monthly
     high3: retired ? 0 : numOr('high3', num('salary')),
     tspBal: numOr('tspBal', 0), empPct: numOr('tspPct', 5) / 100,
-    tspDollars: !retired && !isNaN(num('tspMineYr')), tspMineYr: numOr('tspMineYr', 0), tspUspsYr: numOr('tspUspsYr', 0),   // statement dollars, optional
+    tspDollars: !retired && !isNaN(num('tspMineYr')), tspMineYr: numOr('tspMineYr', 0),   // statement dollars, optional
+    tspAutoYr: numOr('tspAutoYr', 0), tspMatchYr: numOr('tspMatchYr', 0), tspUspsYr: numOr('tspAutoYr', 0) + numOr('tspMatchYr', 0),
+    tspRetOwn: !retired && !isNaN(num('tspRetPct')), tspRetPeriod: $('tspRetPeriod').value === 'last12' ? 'last-12-month' : ($('tspRetPeriod').value || CUR_YEAR) + ' calendar-year',
+    tspFunds: cleanLabel($('tspFunds').value, ''),
     tspStart: numOr('tspStart', num('poStart') > CUR_YEAR ? num('poStart') : 0),   // year TSP contributions begin (blank = already, or career start if that's in the future)
     otherBal: numOr('otherBal', 0), otherContrib: numOr('saveMo', 0) * 12, saveEntered: !isNaN(num('saveMo')), invest: readInvest(),   // savings box is monthly; yearly inside
     rothBal: numOr('rothBal', 0), rothIRA: numOr('rothIRA', 0),   // Roth IRA balance + yearly addition while working
@@ -1564,6 +1587,7 @@ function readInputs() {
     spRoth: numOr('spRoth', 0), spRothContrib: numOr('spRothContrib', 0), spRothStart: numOr('spRothStart', CUR_YEAR),
     spPenMo: numOr('spPenMo', 0), spPenAge: $('spPenWhen').value === 'now' ? numOr('spAge', 0) : numOr('spPenAge', 65), spPenCola: $('spPenCola').value !== 'no',
     preRet: numOr('preRet', 7)/100, postRet: numOr('postRet', 4)/100,
+    tspRet: (!retired && !isNaN(num('tspRetPct'))) ? num('tspRetPct') / 100 : numOr('preRet', 7) / 100,   // own return overrides while working (spouse 401k keeps preRet)
     otherRet: numOr('otherRet', 4)/100, inflation: numOr('inflation', 2.5)/100,
     ssCola: numOr('ssCola', 2.5)/100, fersCola: numOr('fersCola', 2)/100,
     salGrowth: numOr('salGrowth', 2)/100,
@@ -1802,7 +1826,7 @@ function simulate(inp, retireAge, claimAge, order) {
       tspIn = (inp.tspStart > 0 && year < inp.tspStart) ? 0
             : inp.tspDollars ? (inp.tspMineYr + inp.tspUspsYr) * Math.pow(1 + inp.salGrowth, t)   // statement dollars, rising with pay
             : sal * (Math.min(inp.empPct, 1) + agencyPct(inp.empPct));
-      tspGrow = tsp * inp.preRet;
+      tspGrow = tsp * inp.tspRet;
       tsp = tsp + tspIn + tspGrow;
       // How much can really go into savings this year: what they said, capped by what the
       // paycheck leaves after today's spending and loan payments (when we know those).
@@ -2324,7 +2348,7 @@ function renderFBE(cell) {
   $('fbeBody').innerHTML =
     '<p>The <a href="https://www.opm.gov/retirement-center/calculators/federal-ball-park-estimator/" target="_blank" rel="noopener noreferrer">Federal Ballpark Estimator ↗</a> (linked on your benefits statement) is OPM\'s own quick calculator. It\'s a fair cross-check for the two things it computes carefully — <b>your FERS annuity</b> and <b>your TSP balance at retirement</b>. If you enter the same age, salary, High-3, service and TSP figures there, those two should land close to ours:</p>' +
     '<ul><li>This plan\'s FERS pension if you retire at ' + cell.retireAge + ' (' + retYr + '): <b>' + fmt$(p.gross) + '/yr</b> before the survivor reduction' + (i.survivor > 0 ? ' (' + fmt$(p.net) + '/yr after)' : '') + ' — that\'s ' + (p.mult*100).toFixed(1) + '% × High-3 ' + fmt$(p.high3R) + ' × ' + p.yosCalc.toFixed(1) + ' years' + (p.deferred ? ' (deferred — starts at 62)' : (i.sickHrs > 0 ? ' (incl. sick leave)' : '')) + '. In today\'s dollars: about <b>' + fmt$(today(p.gross)) + '/yr</b>.</li>' +
-    (i.retired ? '' : '<li>TSP at retirement in this plan: <b>' + fmt$(tspAtRet) + '</b> (about ' + fmt$(today(tspAtRet)) + ' in today\'s dollars), assuming ' + (i.preRet*100).toFixed(1) + '%/yr growth and ' + (i.tspDollars ? fmt$(i.tspMineYr + i.tspUspsYr) + '/yr going in (you + USPS, rising with pay)' : 'your ' + (i.empPct*100).toFixed(0) + '% + USPS match') + ' until then. The Ballpark asks for a rate of return — use ' + (i.preRet*100).toFixed(1) + '% (or its default) and expect the numbers to differ by that choice.</li>') +
+    (i.retired ? '' : '<li>TSP at retirement in this plan: <b>' + fmt$(tspAtRet) + '</b> (about ' + fmt$(today(tspAtRet)) + ' in today\'s dollars), assuming ' + (i.tspRet*100).toFixed(1) + '%/yr growth' + tspRetLabel(i) + ' and ' + (i.tspDollars ? fmt$(i.tspMineYr + i.tspUspsYr) + '/yr going in (you + USPS, rising with pay)' : 'your ' + (i.empPct*100).toFixed(0) + '% + USPS match') + ' until then. The Ballpark asks for a rate of return — use ' + (i.tspRet*100).toFixed(1) + '% (or its default) and expect the numbers to differ by that choice.</li>') +
     '</ul>' +
     '<p><b>Where the answers will differ, and why ours is stricter:</b> the Ballpark asks what percentage of pre-retirement income you want to replace and tells you the savings gap to reach it. This plan works from your actual spending instead, year by year, and also counts things the Ballpark doesn\'t: ' +
     'income taxes on withdrawals and Social Security; a spouse\'s income, savings and Social Security timing; health-insurance premiums and Part B; loans and big purchases; the Social Security earnings test; the FERS supplement window; Roth IRAs, conversions and charitable giving from an IRA; required minimum distributions; and it tries every retirement age against every Social Security age rather than one scenario. It also plans for money to last to ' + i.horizon + ' with deliberately conservative growth (' + (i.postRet*100).toFixed(1) + '%/yr in retirement). ' +
@@ -2697,7 +2721,7 @@ function renderAssumptions(cell) {
       ? 'FERS supplement: ' + fmt$(p.suppMo) + '/mo from retirement until 62 (estimated as your age-62 SS × years of service ÷ 40; no COLA).'
       : 'No FERS supplement in this plan (it only applies when retiring before 62 with an immediate pension).',
     'Social Security at ' + cell.claimAge + ': ' + fmt$(ssMonthlyAt(i, cell.claimAge)) + '/mo from your SSA estimates, then ' + (i.ssCola*100).toFixed(1) + '%/yr COLA after claiming.',
-    'TSP: grows ' + (i.preRet*100).toFixed(1) + '%/yr while working (' + tspContribLabel(i) + '), ' +
+    'TSP: grows ' + (i.tspRet*100).toFixed(1) + '%/yr while working' + tspRetLabel(i) + ' (' + tspContribLabel(i) + '), ' +
       (i.postRet*100).toFixed(1) + '%/yr in retirement. Withdrawals only cover what pension, Social Security, and other income don\'t. Required minimum distributions start at ' + rmdAgeFor(i.curAge) + '.',
     (paycheckLeft(i) !== null
       ? 'While working: take-home ' + fmt$(i.takeHomeYr / 12) + '/mo' + (i.takeHome > 0 ? '' : ' (our estimate)') + ((i.hasSpouse && i.spSS > 0) || i.sideInc > 0 ? ' plus household income already coming in (spouse Social Security, extra income)' : '') + ' minus ' + fmt$(i.spendNow) + '/mo spending' +
@@ -2792,12 +2816,12 @@ function fmtField(input) {
   if (v !== '' && !isNaN(parseFloat(v)) && Math.abs(parseFloat(v)) >= 1000)
     input.value = parseFloat(v).toLocaleString('en-US');
 }
-const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ssNow','stubGross','stubNet','stubHealth','stubTspAmt','tspMineYr','tspUspsYr','rothIRA','rothBal','spRothContrib','fehbMo','ownInsMo','qcdYr','pen2Mo','spTakeHome','spSS62','spSS70','sp401k','sp401kContrib','spRoth','spPenMo','tspBal','otherBal','saveMo','ssFRA','ss62','ss70','spendMo','spend70s','spend80s','spend90s','spSS','sideInc','suppOverride',
+const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ssNow','stubGross','stubNet','stubHealth','stubTspAmt','tspMineYr','tspAutoYr','tspMatchYr','rothIRA','rothBal','spRothContrib','fehbMo','ownInsMo','qcdYr','pen2Mo','spTakeHome','spSS62','spSS70','sp401k','sp401kContrib','spRoth','spPenMo','tspBal','otherBal','saveMo','ssFRA','ss62','ss70','spendMo','spend70s','spend80s','spend90s','spSS','sideInc','suppOverride',
                    'p1Amt','p2Amt','p3Amt','p4Amt',
                    'debtHomeBal','debtHomeMo','debtCarBal','debtCarMo','debtOtherBal','debtOtherMo','wfAmt','poAmt'];
 MONEY_IDS.forEach(id => $(id).addEventListener('blur', e => fmtField(e.target)));
 
-const SAVE_IDS = ['basisKind','basisMonth','basisYear','curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspMineYr','tspUspsYr','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
+const SAVE_IDS = ['basisKind','basisMonth','basisYear','curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspMineYr','tspAutoYr','tspMatchYr','tspRetPct','tspRetPeriod','tspFunds','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
                   'spend70s','spend80s','spend90s',
                   'debtHomeBal','debtHomeMo','debtHomeYear','debtCarBal','debtCarMo','debtCarYear','debtOtherBal','debtOtherMo','debtOtherYear',
                   'p1What','p1Amt','p1Year','p1How','p2What','p2Amt','p2Year','p2How',
@@ -2954,7 +2978,31 @@ function syncBasis() {
   if (!$('basisMonth').value || !$('basisYear').value) basisDefaultDate();
   $('basisWhen').hidden = $('basisKind').value !== 'expected';
   const b = basisInfo(); const n = $('basisNote'); if (n) { n.textContent = b.line; n.style.fontWeight = b.kind === 'expected' ? '600' : ''; }
+  // The TSP dollar boxes ask for history under "actual" and for the plan under "expected" — the labels say which.
+  const T = TSP_BOX_TEXT[b.kind === 'expected' ? 'expected' : 'now'];
+  $('tspMineLabel').innerHTML = T.mineLabel.replace('{when}', b.when).replace('{lastYr}', CUR_YEAR - 1);
+  $('tspMineLead').innerHTML = T.mineLead.replace('{when}', b.when);
+  $('tspAutoLabel').textContent = T.autoLabel; $('tspAutoHelp').textContent = T.autoHelp;
+  $('tspMatchLabel').textContent = T.matchLabel; $('tspMatchHelp').textContent = T.matchHelp;
 }
+const TSP_BOX_TEXT = {
+  now: {
+    mineLabel: 'Your traditional TSP contributions in one full year — <span id="tspLastYr">{lastYr}</span>, say (optional)',
+    mineLead: '<b>Which year:</b> the most recent full calendar year, January through December. Any 12 months in a row works if that\'s easier. <b>Where to get it:</b> log in at tsp.gov, go to My Account → Statements, and open the yearly statement — it shows your own contributions for the year on one line and what USPS added on two more (agency automatic 1% and agency matching) — those go in the next two boxes. Four quarterly statements or 26 pay stubs add up to the same thing.',
+    autoLabel: 'USPS agency automatic 1%, that same year (optional)',
+    autoHelp: 'The "agency automatic (1%)" line on the same statement. USPS puts this in whether or not you contribute.',
+    matchLabel: 'USPS matching, that same year (optional)',
+    matchHelp: 'The "agency matching" line. Leave both USPS boxes blank and we use the usual USPS formula on your contributions above.'
+  },
+  expected: {
+    mineLabel: 'Your traditional TSP contributions per year, going forward from {when} (optional)',
+    mineLead: '<b>What to enter:</b> what you\'ll put in per year from {when} at your election then. Raising your percentage? That\'s your basic pay × the new percentage (basic pay only — overtime doesn\'t count toward TSP). Nothing changing? Use the figure from your most recent yearly statement (tsp.gov → My Account → Statements), which also shows the USPS lines for the next two boxes.',
+    autoLabel: 'USPS agency automatic 1% per year, going forward (optional)',
+    autoHelp: '1% of your basic pay per year — USPS puts this in whether or not you contribute. The "agency automatic (1%)" line on your latest yearly statement is the figure unless your basic pay is changing.',
+    matchLabel: 'USPS matching per year, going forward (optional)',
+    matchHelp: 'USPS matches up to 5% of basic pay, so this stops rising once you put in 5% or more — the "agency matching" line on your latest yearly statement is the figure. Leave both USPS boxes blank and we use the usual USPS formula on your contributions above.'
+  }
+};
 $('basisKind').addEventListener('change', syncBasis);
 ['basisMonth', 'basisYear'].forEach(id => $(id).addEventListener('change', syncBasis));
 
@@ -2980,7 +3028,7 @@ function renderSummary() {
     row('Current pay', ok(inp.salary) ? fmt$(inp.salary) + '/yr' + (inp.takeHome > 0 ? ' · take-home ' + fmt$(inp.takeHome) + '/mo' : '') : need, !ok(inp.salary));
     row('High-3 salary', ok(inp.high3) ? fmt$(inp.high3) : need, !ok(inp.high3));
   }
-  row('TSP', fmt$(inp.tspBal) + (inp.retired ? '' : ' · ' + (inp.tspDollars ? fmt$(inp.tspMineYr) + '/yr you + ' + fmt$(inp.tspUspsYr) + ' USPS' : (inp.empPct*100).toFixed(0) + '% of pay + ' + (agencyPct(inp.empPct)*100).toFixed(1) + '% USPS')));
+  row('TSP', fmt$(inp.tspBal) + (inp.retired ? '' : ' · ' + (inp.tspDollars ? fmt$(inp.tspMineYr) + '/yr you + ' + fmt$(inp.tspUspsYr) + ' USPS' : (inp.empPct*100).toFixed(0) + '% of pay + ' + (agencyPct(inp.empPct)*100).toFixed(1) + '% USPS') + (inp.tspRetOwn ? ' · your ' + (inp.tspRet*100).toFixed(1) + '% return' : '')));
   const left = paycheckLeft(inp);
   const eff = left === null ? inp.saveYr : Math.min(inp.saveYr, left);
   if (inp.tspStart > CUR_YEAR) row('TSP starts', inp.tspStart + ' (not contributing yet)');
@@ -3538,8 +3586,14 @@ $('stubApply').addEventListener('click', () => {
 function syncGrowthNote() {
   const show = (id, v, d) => { const n = parseFloat(String($(id).value).replace(/[,\s%]/g, '')); $(v).textContent = String(isNaN(n) ? d : n); };
   show('preRet', 'gnPre', 7); show('postRet', 'gnPost', 4); show('otherRet', 'gnOther', 4);
+  const own = parseFloat(String($('tspRetPct').value).replace(/[,\s%]/g, ''));
+  if (!isNaN(own)) { $('gnPre').textContent = String(own); $('gnOwn').textContent = ' (your own return, from step 2)'; } else $('gnOwn').textContent = '';
 }
-['preRet', 'postRet', 'otherRet'].forEach(id => $(id).addEventListener('input', syncGrowthNote));
+['preRet', 'postRet', 'otherRet', 'tspRetPct'].forEach(id => $(id).addEventListener('input', syncGrowthNote));
+(function () {   // which period the tsp.gov return covers
+  const sel = $('tspRetPeriod');
+  sel.innerHTML = '<option value="' + CUR_YEAR + '">calendar year ' + CUR_YEAR + '</option><option value="last12">last 12 months</option><option value="' + (CUR_YEAR - 1) + '">calendar year ' + (CUR_YEAR - 1) + '</option>';
+})();
 $('gnLink').addEventListener('click', e => {
   e.preventDefault();
   const adv = document.querySelector('details.advanced');
@@ -3622,7 +3676,7 @@ function buildPrintReport() {
   if (i.spendNow > 0) add('Spending now (while working)', fmt$(i.spendNow) + '/mo');
   add('High-3 average salary', fmt$(i.high3));
   add('TSP balance', fmt$(i.tspBal));
-  add('TSP contribution', i.tspDollars ? fmt$(i.tspMineYr) + '/yr you + ' + fmt$(i.tspUspsYr) + '/yr USPS (from your TSP statement, rising with pay)' : (i.empPct*100).toFixed(0) + '% + ' + (agencyPct(i.empPct)*100).toFixed(1) + '% USPS');
+  add('TSP contribution', i.tspDollars ? fmt$(i.tspMineYr) + '/yr you + ' + fmt$(i.tspAutoYr) + '/yr automatic 1% + ' + fmt$(i.tspMatchYr) + '/yr match (from your TSP statement, rising with pay)' : (i.empPct*100).toFixed(0) + '% + ' + (agencyPct(i.empPct)*100).toFixed(1) + '% USPS');
   if (i.tspStart > CUR_YEAR) add('TSP contributions start', i.tspStart);
   if (i.rothBal > 0 || i.rothIRA > 0) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr while working)' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
   add('Other savings', fmt$(i.otherBal) + (i.otherContrib ? ' (+' + fmt$(i.otherContrib) + '/yr while working' + (i.saveDerived ? ', what take-home leaves after spending and loans' : '') + ')' : ''));
@@ -3644,7 +3698,8 @@ function buildPrintReport() {
     if (i.spPenMo > 0) add('Spouse pension', fmt$(i.spPenMo) + '/mo ' + (i.spPenAge <= i.spAge ? 'now' : 'from age ' + i.spPenAge));
     if (i.sp401k > 0 || i.spRoth > 0 || i.spRothContrib > 0) add('Spouse savings', fmt$(i.sp401k) + ' pre-tax · ' + fmt$(i.spRoth) + ' Roth' + (i.spRothContrib > 0 ? ' (+' + fmt$(i.spRothContrib) + '/yr)' : ''));
   }
-  add('Returns: TSP pre/post, other', (i.preRet*100).toFixed(1) + '% / ' + (i.postRet*100).toFixed(1) + '% / ' + (i.otherRet*100).toFixed(1) + '%');
+  add('Returns: TSP pre/post, other', (i.tspRet*100).toFixed(1) + '%' + tspRetLabel(i) + ' / ' + (i.postRet*100).toFixed(1) + '% / ' + (i.otherRet*100).toFixed(1) + '%');
+  if (i.tspFunds) add('TSP funds (your note)', i.tspFunds);
   add('Inflation / SS COLA / FERS COLA', (i.inflation*100).toFixed(1) + '% / ' + (i.ssCola*100).toFixed(1) + '% / ' + (i.fersCola*100).toFixed(1) + '%');
   add('Survivor benefit reduction', (i.survivor*100).toFixed(0) + '%');
   if (i.fehbOn) add('Health insurance kept', fmt$(i.fehbMo) + '/mo now' + (i.partB ? ', Part B at 65' : ''));
