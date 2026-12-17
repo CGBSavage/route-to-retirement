@@ -197,14 +197,17 @@
   }
   .invgrid { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,0.8fr); gap: 10px 10px; align-items: center; }
   .invgrid:empty { display: none; }
-  .invgrid.wfgrid { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) minmax(0,0.8fr); }
+  .invgrid.wfgrid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,0.75fr) minmax(0,0.75fr) minmax(0,1fr); }
+  .invgrid select { width: 100%; font-size: 16px; padding: 9px 6px; }
+  .invgrid .wfroth { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ink-2); min-height: 40px; }
+  .invgrid .wfroth input { width: 20px; height: 20px; margin: 0; }
   .invgrid input { font-size: 16px; padding: 9px 8px; }
   .invgrid .prefix { left: 8px; }
   .invgrid .prefix + input { padding-left: 22px; }
   .invgrid input.has-suffix { padding-right: 46px; }
   .invgrid .suffix { right: 8px; font-size: 14px; }
   @media (max-width: 640px) {
-    .invgrid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+    .invgrid, .invgrid.wfgrid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
     .invgrid .debthead { display: none; }
     .invgrid input[id$="What"] { grid-column: 1 / -1; }
   }
@@ -260,10 +263,6 @@
   #sumChecks .compare { margin: 12px 0 0; color: var(--ink-2); font-size: 15.5px; }
   .unitrow { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; }
   .unitrow select { width: auto; font-size: 16px; padding: 10px 8px; }
-  .basisrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .basisrow select { width: auto; font-size: 17px; padding: 10px 10px; }
-  .basisrow .basis-when { display: flex; gap: 8px; align-items: center; }
-  .basisrow .basis-when[hidden] { display: none; }
   details.stub { border: 1px dashed var(--accent); border-radius: 10px; padding: 4px 14px 10px; margin: 0 0 16px; }
   details.stub summary { cursor: pointer; font-weight: 600; padding: 8px 0; color: var(--accent); }
   .anchor { background: var(--surface-2); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-size: 16px; margin: 0 0 16px; }
@@ -506,20 +505,6 @@
       <span class="help" style="display:block;margin:0 0 8px">Just looking? Load a <b>made-up example</b> and watch the whole tool work — anything you've typed is kept safe and can be brought back:</span>
       <button type="button" class="ghostbtn" id="demoNotCareer">🧪 Example: PSE clerk, 4 years from career</button>
       <button type="button" class="ghostbtn" id="demoCarrier" style="margin-left:8px">🧪 Example: letter carrier, 25 years in</button>
-    </div>
-    <div class="field" id="basisField" style="margin:18px 0 0">
-      <label for="basisKind">The numbers I'm about to enter are…</label>
-      <div class="basisrow">
-        <select id="basisKind">
-          <option value="now" selected>my actual numbers today</option>
-          <option value="expected">what I expect them to be as of…</option>
-        </select>
-        <div class="basis-when" id="basisWhen" hidden>
-          <select id="basisMonth" aria-label="Expected month"></select>
-          <select id="basisYear" aria-label="Expected year"></select>
-        </div>
-      </div>
-      <div class="help">Planning ahead — a raise, a loan paid off, money moving to CDs next month? Pick "what I expect" and the date. Every result, printout, and saved file will then say so, so a forecast is never mistaken for the real thing later.</div>
     </div>
   </section>
 
@@ -910,20 +895,11 @@
         </select>
         <label class="spouse-toggle" style="padding:8px 0 0"><input type="checkbox" id="pen2TaxFree"><span>This pension is tax-free (e.g. VA disability compensation)</span></label>
       </div>
-      <div class="field">
-        <label for="wfAmt">One-time windfall or inheritance</label>
-        <div class="inputrow"><span class="prefix">$</span><input id="wfAmt" type="text" inputmode="numeric" value="0"></div>
-        <div class="help">Money you expect to receive once — an inheritance, a property sale, a settlement. It gets added to your savings in the year you pick. Leave 0 if none.</div>
-      </div>
-      <div class="field">
-        <label for="wfYear">Year you expect it</label>
-        <div class="inputrow"><input id="wfYear" type="text" inputmode="numeric" placeholder="2030"></div>
-      </div>
       <div class="field" style="grid-column:1 / -1">
-        <label>More windfalls (optional)</label>
-        <div class="help" style="margin:0 0 8px">Expecting more than one — money arriving next year and an inheritance later, say? Add each one with its own year. Each lands in your other savings that year.</div>
+        <label>Windfalls — money you expect to receive once (optional)</label>
+        <div class="help" style="margin:0 0 8px">An inheritance, a property sale, a settlement, a bonus. Add each one with the month and year it arrives — it lands in your other savings then and earns growth for the rest of that year. Tick <b>Roth IRA first</b> to have it fund that year's Roth IRA: as much as the IRS limit allows (<span data-yr="rothMax">$7,500</span>, <span data-yr="rothMax50">$8,600</span> at 50+, rising with inflation) goes into the Roth in place of the yearly Roth amount you entered in step 2, and whatever is left over goes to savings. (IRA contributions need earned income in the household that year — the plan only funds the Roth in years someone is still working.)</div>
         <div class="invgrid wfgrid" id="wfGrid"></div>
-        <div style="padding:6px 0 0"><button type="button" id="addWfRow" class="ghostbtn">＋ Add another windfall</button></div>
+        <div style="padding:6px 0 0"><button type="button" id="addWfRow" class="ghostbtn">＋ Add a windfall</button></div>
       </div>
     </div>
   </section>
@@ -1025,6 +1001,12 @@
           <option value="yes" selected>Yes</option>
           <option value="no">No — fixed amount</option>
         </select>
+      </div>
+      <div class="field" style="grid-column:1 / -1">
+        <label>Their windfalls — money they expect to receive once (optional)</label>
+        <div class="help" style="margin:0 0 8px">Same idea as yours in step 7: each lands in household savings the month it arrives. Tick <b>Roth IRA first</b> to have it fund <i>their</i> Roth IRA for that year, up to the IRS limit, with the rest going to savings.</div>
+        <div class="invgrid wfgrid" id="spWfGrid"></div>
+        <div style="padding:6px 0 0"><button type="button" id="addSpWfRow" class="ghostbtn">＋ Add a windfall for them</button></div>
       </div>
     </div>
     </div>
@@ -1200,7 +1182,6 @@
 
   <div id="results">
     <div class="anchor" id="demoBanner" hidden></div>
-    <p class="anchor" id="basisNote"></p>
     <div class="verdict" id="verdict"></div>
 
     <section class="card">
@@ -1493,33 +1474,83 @@ function addInvRow() {
   if (invRows >= INV_MAX) $('addInvRow').style.display = 'none';
   return n;
 }
-let wfRows = 0;
+/* ---- windfalls: yours (wf…) and your spouse's (spwf…), each with month, year and a "Roth IRA first" tick ---- */
+let wfRows = 0, spWfRows = 0;
 const WF_MAX = 6;
-function addWfRow() {
-  if (wfRows >= WF_MAX) return 0;
-  const n = ++wfRows;
-  const g = $('wfGrid');
-  if (n === 1) g.insertAdjacentHTML('beforeend', '<div class="debthead">What</div><div class="debthead">Amount</div><div class="debthead">Year</div>');
+const WF_KEYS = ['What','Amt','Mo','Year','Roth'];
+function addWfRowTo(k) {
+  const sp = k === 'spwf';
+  if ((sp ? spWfRows : wfRows) >= WF_MAX) return 0;
+  const n = sp ? ++spWfRows : ++wfRows;
+  const g = $(sp ? 'spWfGrid' : 'wfGrid'), who = sp ? 'Their windfall ' : 'Windfall ';
+  if (n === 1) g.insertAdjacentHTML('beforeend', '<div class="debthead">What</div><div class="debthead">Amount</div><div class="debthead">Month</div><div class="debthead">Year</div><div class="debthead">Fund the Roth IRA?</div>');
+  const months = MONTH_NAMES.map((m, i) => '<option value="' + (i + 1) + '">' + m.slice(0, 3) + '</option>').join('');
   g.insertAdjacentHTML('beforeend',
-    '<input id="wf' + n + 'What" type="text" maxlength="40" placeholder="' + (n === 1 ? 'Inheritance' : 'Windfall ' + (n + 1)) + '" class="debtwhat" aria-label="Windfall ' + (n + 1) + ' — what">' +
-    '<div class="inputrow"><span class="prefix">$</span><input id="wf' + n + 'Amt" type="text" inputmode="numeric" placeholder="0" aria-label="Windfall ' + (n + 1) + ' — amount"></div>' +
-    '<input id="wf' + n + 'Year" type="text" inputmode="numeric" placeholder="' + (CUR_YEAR + 1) + '" aria-label="Windfall ' + (n + 1) + ' — year">');
-  $('wf' + n + 'Amt').addEventListener('blur', e => fmtField(e.target));
-  if (wfRows >= WF_MAX) $('addWfRow').style.display = 'none';
+    '<input id="' + k + n + 'What" type="text" maxlength="40" placeholder="' + (n === 1 ? 'Inheritance' : who + n) + '" class="debtwhat" aria-label="' + who + n + ' — what">' +
+    '<div class="inputrow"><span class="prefix">$</span><input id="' + k + n + 'Amt" type="text" inputmode="numeric" placeholder="amount" aria-label="' + who + n + ' — amount"></div>' +
+    '<select id="' + k + n + 'Mo" aria-label="' + who + n + ' — month">' + months + '</select>' +
+    '<input id="' + k + n + 'Year" type="text" inputmode="numeric" placeholder="' + (CUR_YEAR + 1) + '" aria-label="' + who + n + ' — year">' +
+    '<label class="wfroth"><input type="checkbox" id="' + k + n + 'Roth"> Roth IRA first</label>');
+  $(k + n + 'Amt').addEventListener('blur', e => fmtField(e.target));
+  if ((sp ? spWfRows : wfRows) >= WF_MAX) $(sp ? 'addSpWfRow' : 'addWfRow').style.display = 'none';
   return n;
 }
-function readWindfalls() {   // every windfall, the first (wfAmt/wfYear) included: [{what, amt, year}]
+function addWfRow() { return addWfRowTo('wf'); }
+function addSpWfRow() { return addWfRowTo('spwf'); }
+function readWindfalls() {   // [{what, amt, month, year, rothFirst, owner}]
   const out = [];
-  const a0 = numOr('wfAmt', 0), y0 = numOr('wfYear', 0);
-  if (a0 > 0) out.push({ what: 'Windfall', amt: a0, year: y0 });
-  for (let n = 1; n <= wfRows; n++) {
-    const amt = numOr('wf' + n + 'Amt', 0);
-    if (amt <= 0) continue;
-    out.push({ what: cleanLabel($('wf' + n + 'What').value, 'Windfall ' + (n + 1)), amt, year: numOr('wf' + n + 'Year', 0) });
-  }
+  const read = (k, owner, rows) => {
+    for (let n = 1; n <= rows; n++) {
+      const amt = numOr(k + n + 'Amt', 0);
+      if (amt <= 0) continue;
+      out.push({ what: cleanLabel($(k + n + 'What').value, (owner === 'sp' ? 'Their windfall ' : 'Windfall ') + n), amt,
+                 month: Math.min(12, Math.max(1, parseInt($(k + n + 'Mo').value, 10) || 1)), year: numOr(k + n + 'Year', 0),
+                 rothFirst: $(k + n + 'Roth').checked, owner });
+    }
+  };
+  read('wf', 'me', wfRows);
+  if ($('hasSpouse').checked) read('spwf', 'sp', spWfRows);
   return out;
 }
-const windfallIn = (inp, year) => inp.windfalls.reduce((a, w) => a + (w.year === year ? w.amt : 0), 0);
+// What the windfalls landing in `year` do: the Roth part (up to that year's IRA limit, only if someone in the
+// household still has earned income) and the taxable rest, each grown at the other-savings rate for the part of
+// the year after the month it arrives. `total` is the plain sum, for display.
+function windfallIn(inp, year, ageMe, ageSp, hasEarned) {
+  const r = { total: 0, tax: 0, rothMe: 0, rothSp: 0, rothMeRaw: 0, rothSpRaw: 0 };
+  const t = year - CUR_YEAR;
+  for (const w of inp.windfalls) {
+    if (w.year !== year) continue;
+    const f = 1 + inp.otherRet * (12 - w.month) / 12;
+    let roth = 0;
+    if (w.rothFirst && hasEarned) {
+      const age = w.owner === 'sp' ? ageSp : ageMe;
+      const limit = rothMax(age) * Math.pow(1 + inp.inflation, Math.max(0, t));
+      const already = w.owner === 'sp' ? r.rothSpRaw : r.rothMeRaw;   // two windfalls the same year share one limit
+      roth = Math.max(0, Math.min(w.amt, limit - already));
+    }
+    r.total += w.amt; r.tax += (w.amt - roth) * f;
+    if (w.owner === 'sp') { r.rothSp += roth * f; r.rothSpRaw += roth; } else { r.rothMe += roth * f; r.rothMeRaw += roth; }
+  }
+  return r;
+}
+const MON3 = m => (MONTH_NAMES[(m || 1) - 1] || '').slice(0, 3);
+const wfDesc = (w, long) => fmt$(w.amt) + ' in ' + MON3(w.month) + ' ' + w.year +
+  (!long ? '' : (/^(Their )?[Ww]indfall \d+$/.test(w.what) ? (w.owner === 'sp' ? ' (spouse)' : '') : ' (' + w.what + (w.owner === 'sp' ? ', spouse' : '') + ')') +
+    (w.rothFirst ? ', ' + (w.owner === 'sp' ? 'their' : 'your') + ' Roth IRA first' : ''));
+function wfSave(o) {
+  for (let n = 1; n <= wfRows; n++) WF_KEYS.forEach(k => o['wf' + n + k] = k === 'Roth' ? ($('wf' + n + k).checked ? 'y' : '') : $('wf' + n + k).value);
+  for (let n = 1; n <= spWfRows; n++) WF_KEYS.forEach(k => o['spwf' + n + k] = k === 'Roth' ? ($('spwf' + n + k).checked ? 'y' : '') : $('spwf' + n + k).value);
+}
+function wfLoad(o, safe) {
+  // saves from before 2026-12-17 had a single windfall in wfAmt/wfYear — it becomes row 1
+  const legacy = parseFloat(String(o.wfAmt || '').replace(/[^0-9.]/g, ''));
+  if (legacy > 0 && !(o.wfRows > 0)) o = Object.assign({}, o, { wfRows: 1, wf1Amt: o.wfAmt, wf1Year: o.wfYear || '' });
+  const put = (k, n, key) => { const el = $(k + n + key), v = o[k + n + key]; if (key === 'Roth') el.checked = v === 'y' || v === true; else el.value = v !== undefined ? v : (key === 'Mo' ? '1' : ''); };
+  safe(() => { while (wfRows < Math.min(o.wfRows || 0, WF_MAX)) addWfRow(); });
+  for (let n = 1; n <= wfRows; n++) WF_KEYS.forEach(k => safe(() => put('wf', n, k)));
+  safe(() => { while (spWfRows < Math.min(o.spWfRows || 0, WF_MAX)) addSpWfRow(); });
+  for (let n = 1; n <= spWfRows; n++) WF_KEYS.forEach(k => safe(() => put('spwf', n, k)));
+}
 function readInvest() {
   const out = [];
   for (let n = 1; n <= invRows; n++) {
@@ -1601,7 +1632,7 @@ function readInputs() {
     purchases: readPurchases(),
     borrowRate: numOr('borrowRate', 7) / 100,
     sideInc: numOr('sideInc', 0), sideUntil: numOr('sideUntil', 0),
-    wfAmt: numOr('wfAmt', 0), wfYear: numOr('wfYear', 0), windfalls: readWindfalls(),
+    windfalls: readWindfalls(),
     poLoan: esc($('poLoan').value), poAmt: numOr('poAmt', 0), poYear: numOr('poYear', 0),
     poSource: $('poSource').value,
     // your second pension (military, a prior job)
@@ -1824,7 +1855,7 @@ function simulate(inp, retireAge, claimAge, order) {
     // (checked against the account after this year's growth), else the loan just continues.
     let payoffDue = 0;
     if (inp.poLoan && inp.poAmt > 0 && year === inp.poYear) {
-      const otherNow = taxbNext() + roth * (1 + inp.otherRet) + windfallIn(inp, year);
+      const otherNow = taxbNext() + roth * (1 + inp.otherRet) + windfallIn(inp, year, age, spouseAge, false).total;
       const tspNow = tsp * (1 + inp.postRet);
       const canPay = (inp.poSource === 'tsp' && !working) ? tspNow >= inp.poAmt : otherNow >= inp.poAmt;
       if (canPay) { payoffDue = inp.poAmt; payoffFunded = true; }
@@ -1851,7 +1882,7 @@ function simulate(inp, retireAge, claimAge, order) {
     let spending = working ? 0 : spendBase * 12 * Math.pow(1 + inp.inflation, t) + debtPay + purch.cash + purch.pay + health;
     let qcd = 0;
 
-    const windfall = windfallIn(inp, year);
+    const wf = windfallIn(inp, year, age, spouseAge, working || spWorking), windfall = wf.total;
 
     let payoffOut = 0;
     let tspIn = 0, tspGrow, tspWd = 0, spWd = 0, otherWd = 0, otherIn = 0, shortfall = 0, tax = 0, contribUsed = 0, drawdownUsed = 0, spRothSaved = 0, taxOrdBase = 0, conv = 0, alLump = 0;
@@ -1877,15 +1908,15 @@ function simulate(inp, retireAge, claimAge, order) {
       contrib = Math.min(inp.saveYr, Math.max(0, left));
       if (inp.spendNow > 0 && left < 0) drawdown = -left;
       // Roth IRA amounts go in first (yours, then the spouse's while they work); the rest is "other" savings
-      const rothMe = Math.min(contrib, inp.rothIRA);
-      const rothTheirs = inp.hasSpouse ? Math.min(contrib - rothMe, inp.spRothContrib) : 0;   // spousal IRA: their paycheck not required while you work
+      const rothMe = Math.min(contrib, Math.max(0, inp.rothIRA - wf.rothMeRaw));             // a windfall marked "Roth first" covers this year's Roth amount instead
+      const rothTheirs = inp.hasSpouse ? Math.min(contrib - rothMe, Math.max(0, inp.spRothContrib - wf.rothSpRaw)) : 0;   // spousal IRA: their paycheck not required while you work
       // the rest goes to the taxable accounts in order: plain savings first, then each account's own yearly amount; any excess to plain savings
       let restPart = contrib - rothMe - rothTheirs;
       const adds = buckets.map(b => { const a = Math.min(restPart, b.add); restPart -= a; return a; });
       adds[0] += restPart;
-      growTaxb(adds); putTaxb(windfall);
-      rothMine = rothMine * (1 + inp.otherRet) + rothMe;
-      rothSp = rothSp * (1 + inp.otherRet) + rothTheirs;
+      growTaxb(adds); putTaxb(wf.tax);
+      rothMine = rothMine * (1 + inp.otherRet) + rothMe + wf.rothMe;
+      rothSp = rothSp * (1 + inp.otherRet) + rothTheirs + wf.rothSp;
       roth = rothMine + rothSp;
       // Nothing ever comes out of TSP before retirement. Overspending, cash purchases, and
       // early payoffs while working all come from other savings only. If other savings can't
@@ -1902,11 +1933,11 @@ function simulate(inp, retireAge, claimAge, order) {
     } else {
       tspGrow = tsp * inp.postRet;
       const taxInterest = growTaxb();    // growth on the taxable accounts is taxable income
-      putTaxb(windfall);
-      const spRothNow = spWorking ? Math.min(inp.spRothContrib, spWork) : 0;   // out of their paycheck, into their Roth
+      putTaxb(wf.tax);
+      const spRothNow = spWorking ? Math.min(Math.max(0, inp.spRothContrib - wf.rothSpRaw), spWork) : 0;   // out of their paycheck, into their Roth
       spRothSaved = spRothNow;
-      rothMine = rothMine * (1 + inp.otherRet);
-      rothSp = rothSp * (1 + inp.otherRet) + spRothNow;
+      rothMine = rothMine * (1 + inp.otherRet) + wf.rothMe;
+      rothSp = rothSp * (1 + inp.otherRet) + spRothNow + wf.rothSp;
       roth = rothMine + rothSp;
       const guaranteed = supp + pension + pen2 + spPen + mySS + spSS + spInc + spWork - spRothNow;
       const rmd = age >= rmdMe ? tsp / rmdDiv(age, rmdMe) : 0;
@@ -2776,8 +2807,8 @@ function renderAssumptions(cell) {
       ? 'Loans: ' + i.debts.map(d => d.label + ' ' + fmt$(d.mo) + '/mo through ' + d.payoff).join('; ') + '. Payments are added on top of spending until paid off; balances count against net worth.'
       : 'No loans or debts entered — spending is your monthly number alone.',
     i.sideInc > 0 ? 'Extra household income of ' + fmt$(i.sideInc) + '/yr continues through ' + i.sideUntil + ' (not adjusted for inflation).' : null,
-    i.windfalls.length === 1 ? 'A one-time windfall of ' + fmt$(i.windfalls[0].amt) + ' lands in your other savings in ' + i.windfalls[0].year + '.'
-      : i.windfalls.length > 1 ? 'Windfalls landing in your other savings: ' + i.windfalls.map(w => fmt$(w.amt) + ' in ' + w.year + (w.what !== 'Windfall' ? ' (' + w.what + ')' : '')).join(', ') + '.' : null,
+    i.windfalls.length ? (i.windfalls.length === 1 ? 'A one-time windfall — ' + wfDesc(i.windfalls[0], true) + ' — lands in other savings' : 'Windfalls landing in other savings: ' + i.windfalls.map(w => wfDesc(w, true)).join('; ')) +
+      '. Each earns growth for the rest of the year it arrives' + (i.windfalls.some(w => w.rothFirst) ? '; "Roth IRA first" puts up to that year\'s IRA limit into the Roth (in years someone in the household still has earned income) in place of the yearly Roth amount from step 2, and the rest into savings' : '') + '.' : null,
     ...i.purchases.map(p => {
       const cost = p.amt * Math.pow(1 + i.inflation, p.year - CUR_YEAR);
       return '"' + p.what + '": about ' + fmt$(cost) + ' in ' + p.year + ' (' + fmt$(p.amt) + ' in today\'s dollars)' +
@@ -2853,15 +2884,15 @@ function fmtField(input) {
 }
 const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ssNow','stubGross','stubNet','stubHealth','stubTspAmt','tspMineYr','tspAutoYr','tspMatchYr','rothIRA','rothBal','spRothContrib','fehbMo','ownInsMo','qcdYr','pen2Mo','spTakeHome','spSS62','spSS70','sp401k','sp401kContrib','spRoth','spPenMo','tspBal','otherBal','saveMo','ssFRA','ss62','ss70','spendMo','spend70s','spend80s','spend90s','spSS','sideInc','suppOverride',
                    'p1Amt','p2Amt','p3Amt','p4Amt',
-                   'debtHomeBal','debtHomeMo','debtCarBal','debtCarMo','debtOtherBal','debtOtherMo','wfAmt','poAmt'];
+                   'debtHomeBal','debtHomeMo','debtCarBal','debtCarMo','debtOtherBal','debtOtherMo','poAmt'];
 MONEY_IDS.forEach(id => $(id).addEventListener('blur', e => fmtField(e.target)));
 
-const SAVE_IDS = ['basisKind','basisMonth','basisYear','curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspMineYr','tspAutoYr','tspMatchYr','tspRetPct','tspRetPeriod','tspFunds','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
+const SAVE_IDS = ['curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspMineYr','tspAutoYr','tspMatchYr','tspRetPct','tspRetPeriod','tspFunds','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
                   'spend70s','spend80s','spend90s',
                   'debtHomeBal','debtHomeMo','debtHomeYear','debtCarBal','debtCarMo','debtCarYear','debtOtherBal','debtOtherMo','debtOtherYear',
                   'p1What','p1Amt','p1Year','p1How','p2What','p2Amt','p2Year','p2How',
                   'p3What','p3Amt','p3Year','p3How','p4What','p4Amt','p4Year','p4How','borrowRate',
-                  'sideInc','sideUntil','wfAmt','wfYear','poLoan','poAmt','poYear','poSource','retYear','penNow','suppNow','ssNow','takeHomeUnit','fehbUnit','stubGross','stubNet','stubHealth','stubTspPct','stubTspAmt',
+                  'sideInc','sideUntil','poLoan','poAmt','poYear','poSource','retYear','penNow','suppNow','ssNow','takeHomeUnit','fehbUnit','stubGross','stubNet','stubHealth','stubTspPct','stubTspAmt',
                   'spAge','spSS','spNow','spSSStart','spSS62','spSS70','spTakeHome','spRetireAge','sp401k','sp401kContrib','spRoth','spRothContrib','spRothStart','spPenMo','spPenWhen','spPenAge','spPenCola',
                   'pen2Mo','pen2When','pen2Age','pen2Cola',
                   'preRet','postRet','otherRet','inflation','ssCola','fersCola','salGrowth','survivor','horizon','suppOverride','stateRate',
@@ -2869,7 +2900,7 @@ const SAVE_IDS = ['basisKind','basisMonth','basisYear','curAge','poStart','salar
                   'psbRcd','psbPlan','psbGross','psbRet','psbHealth','psbTsp','psbSick','psbAL','psbEligDate','psbService'];
 function saveForm() {
   const path = $('pathRetired').getAttribute('aria-pressed') === 'true' ? 'retired' : $('pathNotCareer').getAttribute('aria-pressed') === 'true' ? 'notcareer' : 'working';
-  const o = { hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, purchRows, debtRows, invRows, wfRows, path, demo: DEMO_KIND || undefined };
+  const o = { hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
   SAVE_IDS.forEach(id => o[id] = $(id).value);
   for (let n = 5; n <= purchRows; n++)
     ['What','Amt','Year','How'].forEach(s => o['p' + n + s] = $('p' + n + s).value);
@@ -2877,8 +2908,7 @@ function saveForm() {
     ['What','Bal','Mo','Year'].forEach(s => o['d' + n + s] = $('d' + n + s).value);
   for (let n = 1; n <= invRows; n++)
     ['What','Bal','Add','Ret'].forEach(s => o['inv' + n + s] = $('inv' + n + s).value);
-  for (let n = 1; n <= wfRows; n++)
-    ['What','Amt','Year'].forEach(s => o['wf' + n + s] = $('wf' + n + s).value);
+  wfSave(o);
   if (!rememberEnabled()) return;
   try {
     const filled = obj => Object.keys(obj).filter(k => typeof obj[k] === 'string' && /\d/.test(obj[k])).length;
@@ -2919,8 +2949,7 @@ function loadForm() {
   for (let n = 1; n <= debtRows; n++) ['What','Bal','Mo','Year'].forEach(s => safe(() => { if (o['d' + n + s]) $('d' + n + s).value = o['d' + n + s]; }));
   safe(() => { while (invRows < Math.min(o.invRows || 0, INV_MAX)) addInvRow(); });
   for (let n = 1; n <= invRows; n++) ['What','Bal','Add','Ret'].forEach(s => safe(() => { if (o['inv' + n + s]) $('inv' + n + s).value = o['inv' + n + s]; }));
-  safe(() => { while (wfRows < Math.min(o.wfRows || 0, WF_MAX)) addWfRow(); });
-  for (let n = 1; n <= wfRows; n++) ['What','Amt','Year'].forEach(s => safe(() => { if (o['wf' + n + s]) $('wf' + n + s).value = o['wf' + n + s]; }));
+  wfLoad(o, safe);
   safe(syncPayoffOptions);
   let count = 0;
   SAVE_IDS.forEach(id => safe(() => { if (o[id] !== undefined && o[id] !== '') { $(id).value = o[id]; if (/\d/.test(o[id])) count++; } }));
@@ -2991,59 +3020,6 @@ function livingComparison(inp) {
 }
 /* ---- "actual now" vs "expected as of <month year>" — a label that follows the numbers everywhere ---- */
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-function basisInfo() {
-  const kind = $('basisKind').value === 'expected' ? 'expected' : 'now';
-  const m = parseInt($('basisMonth').value, 10), y = parseInt($('basisYear').value, 10);
-  const when = (m >= 1 && m <= 12 && y > 1900) ? MONTH_NAMES[m - 1] + ' ' + y : 'a future date';
-  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-  return kind === 'expected'
-    ? { kind, when, short: 'expected numbers as of ' + when, line: 'Based on the numbers you expect as of ' + when + ' — a forecast, not today\'s actual figures.', slug: 'expected-' + y + '-' + String(m).padStart(2, '0') }
-    : { kind, when: '', short: 'actual numbers', line: 'Based on your actual numbers as of ' + today + '.', slug: 'actual' };
-}
-function basisDefaultDate() {   // next month
-  const d = new Date(); let m = d.getMonth() + 2, y = d.getFullYear(); if (m > 12) { m = 1; y++; }
-  $('basisMonth').value = String(m); $('basisYear').value = String(y);
-}
-function initBasis() {
-  const d = new Date();
-  $('basisMonth').innerHTML = MONTH_NAMES.map((n, i) => '<option value="' + (i + 1) + '">' + n + '</option>').join('');
-  let yrs = ''; for (let k = d.getFullYear(); k <= d.getFullYear() + 5; k++) yrs += '<option value="' + k + '">' + k + '</option>';
-  $('basisYear').innerHTML = yrs;
-  basisDefaultDate();
-}
-function syncBasis() {
-  // A cleared or demo-loaded form blanks these selects; put them back to sensible values rather than show empty boxes.
-  if (!$('basisKind').value) $('basisKind').value = 'now';
-  if (!$('basisMonth').value || !$('basisYear').value) basisDefaultDate();
-  $('basisWhen').hidden = $('basisKind').value !== 'expected';
-  const b = basisInfo(); const n = $('basisNote'); if (n) { n.textContent = b.line; n.style.fontWeight = b.kind === 'expected' ? '600' : ''; }
-  // The TSP dollar boxes ask for history under "actual" and for the plan under "expected" — the labels say which.
-  const T = TSP_BOX_TEXT[b.kind === 'expected' ? 'expected' : 'now'];
-  $('tspMineLabel').innerHTML = T.mineLabel.replace('{when}', b.when);
-  $('tspMineLead').innerHTML = T.mineLead.replace('{when}', b.when);
-  $('tspAutoLabel').textContent = T.autoLabel; $('tspAutoHelp').textContent = T.autoHelp;
-  $('tspMatchLabel').textContent = T.matchLabel; $('tspMatchHelp').textContent = T.matchHelp;
-}
-const TSP_BOX_TEXT = {
-  now: {
-    mineLabel: 'Your traditional TSP contributions this year so far, or over the last 12 months (optional)',
-    mineLead: '<b>Where to get it:</b> log in at tsp.gov — My Account shows your contributions <b>year to date</b>, split into your own, agency automatic (1%), and agency matching; the next two boxes take the USPS lines. <b>Which period:</b> late in the year, year to date is nearly a full year and is fine. Early in the year it\'s only a few paychecks, so use the last 12 months instead — last year\'s yearly statement (under Statements) or 26 pay stubs added up.',
-    autoLabel: 'USPS agency automatic 1%, same period (optional)',
-    autoHelp: 'The "agency automatic (1%)" figure for the same period. USPS puts this in whether or not you contribute.',
-    matchLabel: 'USPS matching, same period (optional)',
-    matchHelp: 'The "agency matching" figure for the same period. Leave both USPS boxes blank and we use the usual USPS formula on your contributions above.'
-  },
-  expected: {
-    mineLabel: 'Your traditional TSP contributions per year, going forward from {when} (optional)',
-    mineLead: '<b>What to enter:</b> what you\'ll put in per year from {when} at your election then. Raising your percentage? That\'s your basic pay × the new percentage (basic pay only — overtime doesn\'t count toward TSP). Nothing changing? Use the figure from your most recent yearly statement (tsp.gov → My Account → Statements), which also shows the USPS lines for the next two boxes.',
-    autoLabel: 'USPS agency automatic 1% per year, going forward (optional)',
-    autoHelp: '1% of your basic pay per year — USPS puts this in whether or not you contribute. The "agency automatic (1%)" line on your latest yearly statement is the figure unless your basic pay is changing.',
-    matchLabel: 'USPS matching per year, going forward (optional)',
-    matchHelp: 'USPS matches up to 5% of basic pay, so this stops rising once you put in 5% or more — the "agency matching" line on your latest yearly statement is the figure. Leave both USPS boxes blank and we use the usual USPS formula on your contributions above.'
-  }
-};
-$('basisKind').addEventListener('change', syncBasis);
-['basisMonth', 'basisYear'].forEach(id => $(id).addEventListener('change', syncBasis));
 
 function renderSummary() {
   let inp;
@@ -3052,8 +3028,6 @@ function renderSummary() {
   const row = (label, val, missing) => rows.push('<div' + (missing ? ' class="missing"' : '') + '><span>' + label + '</span><b>' + val + '</b></div>');
   const need = '(needed)';
   const ok = v => typeof v === 'number' && !isNaN(v) && v > 0;
-  const basis = basisInfo();
-  if (basis.kind === 'expected') row('These numbers', basis.short);
   row('Age today', ok(inp.curAge) ? inp.curAge : need, !ok(inp.curAge));
   if (inp.retired) {
     row('Retired in', ok(inp.retYear) ? inp.retYear : need, !ok(inp.retYear));
@@ -3089,7 +3063,7 @@ function renderSummary() {
   const purch = inp.purchases.filter(p => p.year && p.amt > 0);
   row('Big purchases', purch.length ? purch.map(p => (p.what || 'purchase') + ' ' + fmt$(p.amt) + ' in ' + p.year).join('; ') : 'none');
   if (inp.sideInc > 0) row('Extra income', fmt$(inp.sideInc) + '/yr through ' + inp.sideUntil);
-  if (inp.windfalls.length) row(inp.windfalls.length > 1 ? 'Windfalls' : 'Windfall', inp.windfalls.map(w => fmt$(w.amt) + ' in ' + w.year).join(', '));
+  if (inp.windfalls.length) row(inp.windfalls.length > 1 ? 'Windfalls' : 'Windfall', inp.windfalls.map(w => wfDesc(w, false) + (w.owner === 'sp' ? ' (spouse)' : '') + (w.rothFirst ? ' → Roth' : '')).join(', '));
   if (inp.pen2Mo > 0) row('Your other pension', fmt$(inp.pen2Mo) + '/mo ' + (inp.pen2Age <= inp.curAge ? 'now' : 'from age ' + inp.pen2Age) + (inp.pen2Tax ? '' : ' (tax-free)'));
   if (inp.hasSpouse) {
     row('Spouse Social Security', inp.spDrawingNow ? fmt$(inp.spSS) + '/mo now' : (inp.spSSFRA > 0 ? fmt$(spSSMonthlyAt(inp, inp.spSSStart)) + '/mo from age ' + inp.spSSStart : 'none'));
@@ -3119,12 +3093,12 @@ window.addEventListener('pagehide', () => { try { saveForm(); } catch (e) {} });
 function collectForm() {   // same object saveForm writes, without touching storage
   const path = $('pathRetired').getAttribute('aria-pressed') === 'true' ? 'retired' : $('pathNotCareer').getAttribute('aria-pressed') === 'true' ? 'notcareer' : 'working';
   const o = { app: 'Route2Retirement', version: 1, saved: new Date().toISOString().slice(0, 10),
-    hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, purchRows, debtRows, invRows, wfRows, path, demo: DEMO_KIND || undefined };
+    hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
   SAVE_IDS.forEach(id => o[id] = $(id).value);
   for (let n = 5; n <= purchRows; n++) ['What','Amt','Year','How'].forEach(s => o['p' + n + s] = $('p' + n + s).value);
   for (let n = 1; n <= debtRows; n++) ['What','Bal','Mo','Year'].forEach(s => o['d' + n + s] = $('d' + n + s).value);
   for (let n = 1; n <= invRows; n++) ['What','Bal','Add','Ret'].forEach(s => o['inv' + n + s] = $('inv' + n + s).value);
-  for (let n = 1; n <= wfRows; n++) ['What','Amt','Year'].forEach(s => o['wf' + n + s] = $('wf' + n + s).value);
+  wfSave(o);
   return o;
 }
 function applyForm(o) {    // mirror of loadForm, from an object
@@ -3134,8 +3108,7 @@ function applyForm(o) {    // mirror of loadForm, from an object
   for (let n = 1; n <= debtRows; n++) ['What','Bal','Mo','Year'].forEach(s => { $('d' + n + s).value = o['d' + n + s] || ''; });
   while (invRows < Math.min(o.invRows || 0, INV_MAX)) addInvRow();
   for (let n = 1; n <= invRows; n++) ['What','Bal','Add','Ret'].forEach(s => { $('inv' + n + s).value = o['inv' + n + s] || ''; });
-  while (wfRows < Math.min(o.wfRows || 0, WF_MAX)) addWfRow();
-  for (let n = 1; n <= wfRows; n++) ['What','Amt','Year'].forEach(s => { $('wf' + n + s).value = o['wf' + n + s] || ''; });
+  wfLoad(o, fn => fn());
   syncPayoffOptions();
   SAVE_IDS.forEach(id => { if (o[id] !== undefined) $(id).value = o[id]; });
   for (let n = 5; n <= purchRows; n++) ['What','Amt','Year','How'].forEach(s => { $('p' + n + s).value = o['p' + n + s] || ''; });
@@ -3146,7 +3119,7 @@ function applyForm(o) {    // mirror of loadForm, from an object
   if (o.qcdInSpend !== undefined) $('qcdInSpend').checked = !!o.qcdInSpend;
   setPath(o.path || 'working');
   DEMO_KIND = o.demo || null;
-  syncSpouseSS(); syncPayoff(); syncGrowthNote(); syncTakeHomeHint(); syncSpendAnchor(); syncConv(); syncBasis(); renderSummary();
+  syncSpouseSS(); syncPayoff(); syncGrowthNote(); syncTakeHomeHint(); syncSpendAnchor(); syncConv(); renderSummary();
   try { saveForm(); } catch (e) {}
 }
 // "Keep the whole tool" download: only offered on the real website (the artifact sandbox blocks
@@ -3168,7 +3141,7 @@ function applyForm(o) {    // mirror of loadForm, from an object
 function backupMsg(t) { $('backupMsg').textContent = t; setTimeout(() => { $('backupMsg').textContent = 'You can also drag a saved file anywhere onto this page.'; }, 6000); }
 $('saveFileBtn').addEventListener('click', () => {
   const text = JSON.stringify(collectForm(), null, 1);
-  const name = 'route2retirement-entries-' + basisInfo().slug + '-' + new Date().toISOString().slice(0, 10) + '.json';
+  const name = 'route2retirement-entries-' + new Date().toISOString().slice(0, 10) + '.json';
   try {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -3647,6 +3620,7 @@ $('addPurchRow').addEventListener('click', () => { const n = addPurchaseRow(); i
 $('addDebtRow').addEventListener('click', () => { const n = addDebtRow(); if (n) $('d' + n + 'What').focus(); });
 $('addInvRow').addEventListener('click', () => { const n = addInvRow(); if (n) $('inv' + n + 'What').focus(); });
 $('addWfRow').addEventListener('click', () => { const n = addWfRow(); if (n) $('wf' + n + 'What').focus(); });
+$('addSpWfRow').addEventListener('click', () => { const n = addSpWfRow(); if (n) $('spwf' + n + 'What').focus(); });
 
 $('goBtn').addEventListener('click', () => {
   const retiredMode = $('pathRetired').getAttribute('aria-pressed') === 'true';
@@ -3664,9 +3638,8 @@ $('goBtn').addEventListener('click', () => {
   ];
   if (retiredMode && !(numOr('ssNow', 0) > 0)) required.push(['ssFRA', 'Social Security at 67 (or your monthly check now, in step 1)', v => v >= 0]);
   const yearOk = v => !isNaN(v) && v >= CUR_YEAR && v <= CUR_YEAR + 45;
-  if (numOr('wfAmt', 0) > 0) required.push(['wfYear', 'the year you expect the windfall', yearOk]);
-  for (let n = 1; n <= wfRows; n++)
-    if (numOr('wf' + n + 'Amt', 0) > 0) required.push(['wf' + n + 'Year', 'the year for "' + (String($('wf' + n + 'What').value).trim().slice(0, 40) || 'windfall ' + (n + 1)) + '"', yearOk]);
+  const wfCheck = (k, rows, label) => { for (let n = 1; n <= rows; n++) if (numOr(k + n + 'Amt', 0) > 0) required.push([k + n + 'Year', 'the year for "' + (String($(k + n + 'What').value).trim().slice(0, 40) || label + ' ' + n) + '"', yearOk]); };
+  wfCheck('wf', wfRows, 'windfall'); if ($('hasSpouse').checked) wfCheck('spwf', spWfRows, 'their windfall');
   for (let n = 1; n <= purchRows; n++) {
     if (numOr('p' + n + 'Amt', 0) > 0) required.push(['p' + n + 'Year', 'the year for "' + (String($('p' + n + 'What').value).trim().slice(0, 40) || 'purchase ' + n) + '"', yearOk]);
   }
@@ -3695,7 +3668,6 @@ $('goBtn').addEventListener('click', () => {
   renderGrid(GRID);
   const best = bestCombo(GRID);
   renderVerdict(best);
-  syncBasis();
   $('results').style.display = 'block';
   if (best) selectScenario(best);
   $('verdict').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3733,7 +3705,7 @@ function buildPrintReport() {
   for (const d of i.debts) add(unesc(d.label) + ' debt', fmt$(d.bal) + ' at ' + fmt$(d.mo) + '/mo to ' + d.payoff);
   for (const p of i.purchases) add('Planned: ' + unesc(p.what), fmt$(p.amt) + ' (today\'s $) in ' + p.year + (p.term === 0 ? ', cash' : ', borrow ' + p.term + ' yrs'));
   if (i.sideInc > 0) add('Extra income', fmt$(i.sideInc) + '/yr through ' + i.sideUntil);
-  if (i.windfalls.length) add(i.windfalls.length > 1 ? 'Expected windfalls' : 'Expected windfall', i.windfalls.map(w => fmt$(w.amt) + ' in ' + w.year + (w.what !== 'Windfall' ? ' (' + w.what + ')' : '')).join(', '));
+  if (i.windfalls.length) add(i.windfalls.length > 1 ? 'Expected windfalls' : 'Expected windfall', i.windfalls.map(w => wfDesc(w, true)).join('; '));
   if (i.poLoan && i.poAmt > 0) add('Early payoff: ' + i.poLoan, fmt$(i.poAmt) + ' in ' + i.poYear + ' from ' + (i.poSource === 'tsp' ? 'TSP' : 'other savings'));
   if (i.pen2Mo > 0) add('Other pension (yours)', fmt$(i.pen2Mo) + '/mo ' + (i.pen2Age <= i.curAge ? 'now' : 'from age ' + i.pen2Age) + (i.pen2Cola ? ', COLA' : ', fixed') + (i.pen2Tax ? '' : ', tax-free'));
   if (i.hasSpouse) {
@@ -3766,8 +3738,7 @@ function buildPrintReport() {
   const planTag = (i.retired ? 'already retired' : (cell.deferred ? 'leaving USPS at ' + cell.retireAge + ' (pension from ' + cell.pen.startAge + ')' : 'retiring at ' + cell.retireAge)) + (i.retired && i.ssNow > 0 ? ', Social Security already started' : ', drawing Social Security at ' + cell.claimAge);
   $('printReport').innerHTML =
     '<h1>Route2Retirement — Planning Snapshot</h1>' +
-    '<p class="pr-sub">Prepared ' + today + ' · ' + basisInfo().short + ' · self-reported figures · all amounts are future (nominal) dollars unless noted</p>' +
-    (basisInfo().kind === 'expected' ? '<p class="pr-sub"><b>' + basisInfo().line + '</b></p>' : '') +
+    '<p class="pr-sub">Prepared ' + today + ' · self-reported figures · all amounts are future (nominal) dollars unless noted</p>' +
     '<h2>How this plan plays out</h2>' +
     '<p><b>' + (i.retired ? 'Already retired (' + i.retYear + ')' + (i.ssNow > 0 ? ' · Social Security started' : ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') : (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge + ' (' + retYear + '; FERS pension deferred to ' + cell.pen.startAge + ')' : 'Retire at ' + cell.retireAge + ' (' + retYear + ')') + ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') + '.</b> ' +
     (cell.ok ? 'Projected to last past age ' + i.horizon + ' with about ' + endBalText(cell.endBal) + ' remaining' +
@@ -3816,18 +3787,18 @@ function tableOnlyHTML(cell) {
   const planTag = (i.retired ? 'already retired' : (cell.deferred ? 'leaving USPS at ' + cell.retireAge + ' (pension from ' + cell.pen.startAge + ')' : 'retiring at ' + cell.retireAge)) + (i.retired && i.ssNow > 0 ? ', Social Security already started' : ', drawing Social Security at ' + cell.claimAge);
   const today = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   return '<h1>Route2Retirement — Year-by-year projection</h1>' +
-    '<p class="pr-sub">Prepared ' + today + ' · ' + planTag + ' · ' + basisInfo().short + ' · self-reported figures · future (nominal) dollars unless noted</p>' +
+    '<p class="pr-sub">Prepared ' + today + ' · ' + planTag + ' · self-reported figures · future (nominal) dollars unless noted</p>' +
     '<h2>Year-by-year projection — ' + planTag + '</h2>' + $('yearTable').outerHTML.replace(/ id="yearTable"/, '') +
     ($('qcdTable') ? '<h2>Year by year: giving from the IRA vs. from checking</h2>' + $('qcdTable').outerHTML.replace(/ id="qcdTable"/, '') : '') +
     '<p class="pr-fine">Educational estimate produced with self-reported data — not financial, tax, or investment advice, and not affiliated with USPS, OPM, or SSA. See the full report for the assumptions behind these numbers.</p>';
 }
 
-$('printTableBtn').addEventListener('click', () => { if (SEL) printHtml(tableOnlyHTML(SEL), 'route-to-retirement-year-by-year-' + basisInfo().slug + '.html', $('printTableNote')); });
+$('printTableBtn').addEventListener('click', () => { if (SEL) printHtml(tableOnlyHTML(SEL), 'route-to-retirement-year-by-year.html', $('printTableNote')); });
 
 $('printBtn').addEventListener('click', async () => {
   if (!SEL) return;
   buildPrintReport();
-  printHtml($('printReport').innerHTML, 'route-to-retirement-report-' + basisInfo().slug + '.html', $('printNote'));
+  printHtml($('printReport').innerHTML, 'route-to-retirement-report.html', $('printNote'));
 });
 
 // Print fallback chain: new tab → downloads capability → window.print (top-level) → on-screen report view.
@@ -3868,7 +3839,6 @@ let DEMO_KIND = null;
 // Snapshot of the untouched form, taken before saved entries load — a demo starts from this
 // so every field (selects included) is back at its default first.
 const FORM_DEFAULTS = {};
-initBasis();   // fill the month/year selects first so their defaults are the recorded defaults
 SAVE_IDS.forEach(id => { const el = $(id); FORM_DEFAULTS[id] = el ? el.value : ''; });
 const DEMOS = {
   casey: {
@@ -3901,7 +3871,7 @@ function demoLoad(kind) {
   }
   DEMO_KIND = kind;
   const o = Object.assign({}, FORM_DEFAULTS, d.fields,
-    { path: d.path, demo: kind, purchRows: 4, debtRows: 0, invRows: 0,
+    { path: d.path, demo: kind, purchRows: 4, debtRows: 0, invRows: 0, wfRows: 0, spWfRows: 0,
       hasSpouse: false, taxOn: d.taxOn, pen2TaxFree: false, fehbOn: !!d.fehbOn, qcdInSpend: true });
   try { applyForm(o); } catch (e) {}
   // young demo: no invented Social Security numbers — use the tool's own estimate-from-pay button
@@ -3919,7 +3889,6 @@ $('goBtn').addEventListener('click', () => { $('demoBanner').hidden = !DEMO_KIND
 
 fillYearly();
 loadForm();
-syncBasis();
 syncGrowthNote();
 syncTakeHomeHint();
 syncSpendAnchor();
