@@ -1517,7 +1517,7 @@ function readWindfalls() {   // [{what, amt, month, year, rothFirst, owner}]
 // the year after the month it arrives. `total` is the plain sum, for display.
 function windfallIn(inp, year, ageMe, ageSp, hasEarned) {
   const r = { total: 0, tax: 0, rothMe: 0, rothSp: 0, rothMeRaw: 0, rothSpRaw: 0 };
-  const t = year - CUR_YEAR;
+  const t = year - YR.year;   // the IRA limit in YR is already the YR.year figure; inflate only beyond that year
   for (const w of inp.windfalls) {
     if (w.year !== year) continue;
     const f = 1 + inp.otherRet * (12 - w.month) / 12;
@@ -1601,6 +1601,8 @@ function loanMonthly(P, r, n) {
 
 function readInputs() {
   const retired = $('pathRetired').getAttribute('aria-pressed') === 'true';
+  const notCareer = $('pathNotCareer').getAttribute('aria-pressed') === 'true';
+  const tspBoxes = !retired && !notCareer;   // the TSP statement boxes are hidden on the other two paths — ignore them there
   const out = {
     retired,
     retYear: numOr('retYear', CUR_YEAR), penNow: numOr('penNow', 0), suppNow: numOr('suppNow', 0), ssNow: num('ssNow'),
@@ -1611,9 +1613,9 @@ function readInputs() {
     takeHome: $('takeHomeUnit').value === 'pp' ? num('takeHome') * 26 / 12 : num('takeHome'),   // NaN when blank; per-paycheck → monthly
     high3: retired ? 0 : numOr('high3', num('salary')),
     tspBal: numOr('tspBal', 0), empPct: numOr('tspPct', 5) / 100,
-    tspDollars: !retired && !isNaN(num('tspMineYr')), tspMineYr: numOr('tspMineYr', 0),   // statement dollars, optional
+    tspDollars: tspBoxes && !isNaN(num('tspMineYr')), tspMineYr: numOr('tspMineYr', 0),   // statement dollars, optional
     tspAutoYr: numOr('tspAutoYr', 0), tspMatchYr: numOr('tspMatchYr', 0), tspUspsYr: numOr('tspAutoYr', 0) + numOr('tspMatchYr', 0),
-    tspRetOwn: !retired && !isNaN(num('tspRetPct')), tspRetPeriod: $('tspRetPeriod').value === 'last12' ? 'last-12-month' : ($('tspRetPeriod').value || CUR_YEAR) + ' calendar-year',
+    tspRetOwn: tspBoxes && !isNaN(num('tspRetPct')), tspRetPeriod: $('tspRetPeriod').value === 'last12' ? 'last-12-month' : ($('tspRetPeriod').value || CUR_YEAR) + ' calendar-year',
     tspFunds: cleanLabel($('tspFunds').value, ''),
     tspStart: numOr('tspStart', num('poStart') > CUR_YEAR ? num('poStart') : 0),   // year TSP contributions begin (blank = already, or career start if that's in the future)
     otherBal: numOr('otherBal', 0), otherContrib: numOr('saveMo', 0) * 12, saveEntered: !isNaN(num('saveMo')), invest: readInvest(),   // savings box is monthly; yearly inside
@@ -1652,7 +1654,7 @@ function readInputs() {
     spRoth: numOr('spRoth', 0), spRothContrib: numOr('spRothContrib', 0), spRothStart: numOr('spRothStart', CUR_YEAR),
     spPenMo: numOr('spPenMo', 0), spPenAge: $('spPenWhen').value === 'now' ? numOr('spAge', 0) : numOr('spPenAge', 65), spPenCola: $('spPenCola').value !== 'no',
     preRet: numOr('preRet', 7)/100, postRet: numOr('postRet', 4)/100,
-    tspRet: (!retired && !isNaN(num('tspRetPct'))) ? num('tspRetPct') / 100 : numOr('preRet', 7) / 100,   // own return overrides while working (spouse 401k keeps preRet)
+    tspRet: (tspBoxes && !isNaN(num('tspRetPct'))) ? num('tspRetPct') / 100 : numOr('preRet', 7) / 100,   // own return overrides while working (spouse 401k keeps preRet)
     otherRet: numOr('otherRet', 4)/100, inflation: numOr('inflation', 2.5)/100,
     ssCola: numOr('ssCola', 2.5)/100, fersCola: numOr('fersCola', 2)/100,
     salGrowth: numOr('salGrowth', 2)/100,
@@ -1675,6 +1677,13 @@ function readInputs() {
   // Yearly take-home the working-year model runs on: what they entered, else our ballpark.
   out.takeHomeYr = (out.takeHome > 0 ? out.takeHome : Math.max(0, ballparkTakeHome(out))) * 12;
   // Savings box left blank: use what the paycheck leaves after spending and loans (needs take-home + spending now).
+  // Statement dollars with both USPS boxes blank: use the usual USPS formula (1% automatic + match on up to 5%) on the
+  // contribution rate implied by their own dollars, as the help text promises.
+  if (out.tspDollars && isNaN(num('tspAutoYr')) && isNaN(num('tspMatchYr')) && out.salary > 0) {
+    out.tspAutoYr = Math.round(out.salary * 0.01);
+    out.tspMatchYr = Math.round(out.salary * agencyPct(Math.min(1, out.tspMineYr / out.salary))) - out.tspAutoYr;
+    out.tspUspsYr = out.tspAutoYr + out.tspMatchYr;
+  }
   out.saveDerived = false;
   if (!out.saveEntered && !out.retired) {
     const left = paycheckLeft(out);
@@ -2307,8 +2316,11 @@ function rothImpactHtml(best) {
     if (best.ok && without.ok) tail = 'and leaves about <b>' + fmt$(Math.max(0, best.endBal - without.endBal)) + ' more</b> at ' + i.horizon + ' than skipping it.';
     else if (best.ok && !without.ok) tail = '— and <b>without it this plan would run out around age ' + without.lastsTo + '</b>.';
     else tail = 'and stretches the money from age ' + without.lastsTo + ' to ' + best.lastsTo + '.';
-    return '<p class="hustle">🌱 <b>Your Roth IRA habit:</b> ' + fmt$(i.rothIRA) + ' a year, automatically, grows to about <b>' + fmt$(Math.max(0, rothAtRet - rothW)) + '</b> of tax-free money by the time you retire at ' + best.retireAge + ' ' + tail +
-      ' (Assumes ' + (i.otherRet*100).toFixed(1) + '%/yr growth — change it in advanced settings.)</p>';
+    const nWork = best.rows.filter(r => r.working).length;   // working years still ahead, this one included
+    const wfPause = i.windfalls.some(w => w.rothFirst && w.owner === 'me') ? ' In a year a windfall funds the Roth first, this habit pauses.' : '';
+    return '<p class="hustle">🌱 <b>Your Roth IRA habit:</b> ' + fmt$(i.rothIRA) + ' a year over your ' + (nWork <= 1 ? 'last working year' : nWork + ' working years left') +
+      ' adds about <b>' + fmt$(Math.max(0, rothAtRet - rothW)) + '</b> of tax-free money by the time you retire at ' + best.retireAge + (tail.startsWith('—') ? ' ' : ', ') + tail +
+      wfPause + ' (Assumes ' + (i.otherRet*100).toFixed(1) + '%/yr growth — change it in advanced settings.)</p>';
   }
   // No Roth amount entered: recommend it to everyone — young, not-yet-in-TSP, or close to retirement.
   const yrsLeft = best.retireAge - i.curAge;
@@ -3018,7 +3030,7 @@ function livingComparison(inp) {
     ? '<b>less than you spend today</b>. That\'s a cautious target if you really expect to cut back (no commute, for one). If you plan to live much the same way, use today\'s number instead — a plan that only works on less than you spend now isn\'t much of a plan.'
     : '<b>about the same as today</b> — a solid, realistic starting point.') + '</p>';
 }
-/* ---- "actual now" vs "expected as of <month year>" — a label that follows the numbers everywhere ---- */
+// month names, used by the windfall month selects
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function renderSummary() {
@@ -3705,7 +3717,7 @@ function buildPrintReport() {
   for (const d of i.debts) add(unesc(d.label) + ' debt', fmt$(d.bal) + ' at ' + fmt$(d.mo) + '/mo to ' + d.payoff);
   for (const p of i.purchases) add('Planned: ' + unesc(p.what), fmt$(p.amt) + ' (today\'s $) in ' + p.year + (p.term === 0 ? ', cash' : ', borrow ' + p.term + ' yrs'));
   if (i.sideInc > 0) add('Extra income', fmt$(i.sideInc) + '/yr through ' + i.sideUntil);
-  if (i.windfalls.length) add(i.windfalls.length > 1 ? 'Expected windfalls' : 'Expected windfall', i.windfalls.map(w => wfDesc(w, true)).join('; '));
+  if (i.windfalls.length) add(i.windfalls.length > 1 ? 'Expected windfalls' : 'Expected windfall', i.windfalls.map(w => unesc(wfDesc(w, true))).join('; '));
   if (i.poLoan && i.poAmt > 0) add('Early payoff: ' + i.poLoan, fmt$(i.poAmt) + ' in ' + i.poYear + ' from ' + (i.poSource === 'tsp' ? 'TSP' : 'other savings'));
   if (i.pen2Mo > 0) add('Other pension (yours)', fmt$(i.pen2Mo) + '/mo ' + (i.pen2Age <= i.curAge ? 'now' : 'from age ' + i.pen2Age) + (i.pen2Cola ? ', COLA' : ', fixed') + (i.pen2Tax ? '' : ', tax-free'));
   if (i.hasSpouse) {
@@ -3716,7 +3728,7 @@ function buildPrintReport() {
     if (i.sp401k > 0 || i.spRoth > 0 || i.spRothContrib > 0) add('Spouse savings', fmt$(i.sp401k) + ' pre-tax · ' + fmt$(i.spRoth) + ' Roth' + (i.spRothContrib > 0 ? ' (+' + fmt$(i.spRothContrib) + '/yr)' : ''));
   }
   add('Returns: TSP pre/post, other', (i.tspRet*100).toFixed(1) + '%' + tspRetLabel(i) + ' / ' + (i.postRet*100).toFixed(1) + '% / ' + (i.otherRet*100).toFixed(1) + '%');
-  if (i.tspFunds) add('TSP funds (your note)', i.tspFunds);
+  if (i.tspFunds) add('TSP funds (your note)', unesc(i.tspFunds));
   add('Inflation / SS COLA / FERS COLA', (i.inflation*100).toFixed(1) + '% / ' + (i.ssCola*100).toFixed(1) + '% / ' + (i.fersCola*100).toFixed(1) + '%');
   add('Survivor benefit reduction', (i.survivor*100).toFixed(0) + '%');
   if (i.fehbOn) add('Health insurance kept', fmt$(i.fehbMo) + '/mo now' + (i.partB ? ', Part B at 65' : ''));
