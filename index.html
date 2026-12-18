@@ -1433,7 +1433,7 @@ function alProject(inp, retireAge) {
   const use = Math.max(0, inp.alUseDays || 0) * 8;
   let bal = Math.max(0, inp.alNow || 0); const lost = [];
   for (let year = CUR_YEAR; year <= retYear; year++) {
-    const frac = (year === CUR_YEAR && PARTIAL_YEAR) ? YEAR_LEFT : 1;                 // this year: only what's left of it
+    const frac = (year === CUR_YEAR && PARTIAL_YEAR) ? alCurFrac() : 1;               // this leave year: only the pay periods still to post
     bal = Math.max(0, bal + (alAccrualPerYear((inp.yos || 0) + (year - CUR_YEAR)) - use) * frac);
     if (year < retYear) { const cap = alCap(inp, year), over = bal - cap; if (over > 0.5) lost.push({ year, hrs: over }); bal = Math.min(bal, cap); }
   }
@@ -1447,6 +1447,7 @@ function alHours(inp, retireAge) {
 }
 const sickAt = (inp, retireAge) => Math.max(0, inp.sickHrs || 0) + (inp.retired ? 0 : SICK_PER_YEAR * Math.max(0, retireAge - inp.curAge));
 const days = h => Math.round(h / 8);
+const daysUp = h => Math.ceil(h / 8 - 1e-9);   // for "take N days off" advice: never round down and still lose hours
 // One-paragraph leave summary for a plan that retires at retireAge (results assumptions, report).
 function alPlanNote(i, retireAge) {
   const hrs = alHours(i, retireAge), val = fmt$(hrs * i.salary / 2080);
@@ -1490,6 +1491,20 @@ const CUR_YEAR = new Date().getFullYear();
 // covers just the rest of this year; full years begin next January.
 const YEAR_LEFT = (() => { const n = new Date(), y = n.getFullYear(); const a = Date.UTC(y, 0, 1), b = Date.UTC(y + 1, 0, 1); return Math.min(1, Math.max(1 / 24, (b - Date.UTC(y, n.getMonth(), n.getDate())) / (b - a))); })();
 const PARTIAL_YEAR = YEAR_LEFT < 0.999;
+// USPS leave year (refresh each January from the Postal Bulletin "Pay Dates and Leave Year" chart): the day the current
+// leave year ends, and any pay-period end date in it as an anchor (pay periods are 14 days; the pay stub arrives 7 days later).
+const LEAVE = { yearEnd: '2027-01-08', ppEndAnchor: '2026-12-11', ppPerYear: 26 };
+// Pay periods of the current leave year whose leave credit hasn't reached a pay stub yet (so isn't in the "earned" figure).
+function ppLeftInLeaveYear() {
+  const day = 86400000, n = new Date(), today = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+  const end = Date.parse(LEAVE.yearEnd), anchor = Date.parse(LEAVE.ppEndAnchor);
+  if (!(end > 0) || !(anchor > 0) || today > end + 7 * day) return null;              // constants out of date: caller falls back
+  const kmax = Math.floor((end - anchor) / (14 * day)), kmin = Math.floor((today - 7 * day - anchor) / (14 * day)) + 1;
+  return Math.max(0, Math.min(LEAVE.ppPerYear, kmax - kmin + 1));
+}
+// Share of this leave year's accrual still to come, for the leave projection (calendar share if the constants are stale).
+const alCurFrac = () => { const k = ppLeftInLeaveYear(); return k === null ? YEAR_LEFT : k / LEAVE.ppPerYear; };
+const LEAVE_END_LABEL = (() => { const d = new Date(LEAVE.yearEnd + 'T12:00:00'); return isNaN(d) ? 'early January' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); })();
 const TODAY_LABEL = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const FRA = 67;
 
@@ -3533,7 +3548,7 @@ function syncAlNote(inp) {
   const pr = alProject(inp, inp.alIllAge), acc = alAccrualPerYear((inp.yos || 0) + 1), cap0 = alCap(inp, CUR_YEAR), parts = [];
   box.value = String(Math.round(pr.payHrs));
   const thisYr = pr.lost.find(l => l.year === CUR_YEAR);
-  parts.push(thisYr ? '⚠ End of this leave year (early January): about ' + Math.round(thisYr.hrs) + ' hours over the ' + cap0 + '-hour cap — take ' + days(thisYr.hrs) + ' day' + (days(thisYr.hrs) === 1 ? '' : 's') + ' off by then or lose them.'
+  parts.push(thisYr ? '⚠ End of this leave year (' + LEAVE_END_LABEL + '): about ' + Math.round(thisYr.hrs) + ' hours over the ' + cap0 + '-hour cap — take ' + daysUp(thisYr.hrs) + ' day' + (daysUp(thisYr.hrs) === 1 ? '' : 's') + ' off by then or lose them.'
                     : 'End of this leave year: under the ' + cap0 + '-hour cap, nothing lost.');
   const net = acc - pr.use;
   if (pr.retYear > CUR_YEAR + 1) parts.push(net > 0 ? 'After that you earn ' + acc + ' hours a year and plan to use ' + pr.use + ', so once you\'re at the cap you\'d lose about ' + Math.round(net) + ' hours (' + days(net) + ' days) a year. Taking ' + Math.ceil(acc / 8) + ' days a year keeps all of it.'
@@ -3627,10 +3642,10 @@ function renderSummary() {
         // Say what to do, in days off, rather than what would be lost.
         const acc = alAccrualPerYear((inp.yos || 0) + 1), useDays = Math.max(0, inp.alUseDays || 0), keepDays = Math.ceil(acc / 8), extra = Math.max(0, keepDays - useDays);
         const thisYr = pr.lost.find(l => l.year === CUR_YEAR), later = pr.lost.some(l => l.year > CUR_YEAR), todo = [];
-        if (thisYr) todo.push('take ' + days(thisYr.hrs) + ' day' + (days(thisYr.hrs) === 1 ? '' : 's') + ' off before early January (you\'re ' + Math.round(thisYr.hrs) + ' hours over the ' + alCap(inp, CUR_YEAR) + '-hour cap)');
+        if (thisYr) todo.push('take ' + daysUp(thisYr.hrs) + ' day' + (daysUp(thisYr.hrs) === 1 ? '' : 's') + ' off by ' + LEAVE_END_LABEL + ', when the leave year ends (you\'re ' + Math.round(thisYr.hrs) + ' hours over the ' + alCap(inp, CUR_YEAR) + '-hour cap)');
         const accEnd = alAccrualPerYear((inp.yos || 0) + (pr.retYear - CUR_YEAR)), rises = accEnd > acc ? ', rising to ' + Math.ceil(accEnd / 8) + ' once you have more years in' : '';
         if (later && extra > 0) todo.push((thisYr ? 'then ' : '') + 'take about ' + extra + ' more day' + (extra === 1 ? '' : 's') + ' off a year than the ' + useDays + ' you planned (' + keepDays + ' a year in all — what you earn' + rises + ') so nothing is lost at later year-ends');
-        if (pr.mustUse > 0.5) todo.push('in your final year take about ' + days(pr.mustUse) + ' days off before you go — that leave can\'t be paid out');
+        if (pr.mustUse > 0.5) todo.push('in your final year take about ' + daysUp(pr.mustUse) + ' days off before you go — that leave can\'t be paid out');
         row('Leave check', 'To keep all your leave: ' + todo.join('; ') + '. (Details under "Your leave" in step 9, More about you.)', true);
       }
       else row('Leave check', 'nothing lost on your current pace' + (pr.use > 0 ? ' (' + days(pr.use) + ' days off a year)' : ''));
