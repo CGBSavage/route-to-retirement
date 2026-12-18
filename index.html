@@ -1112,7 +1112,7 @@
           <option value="tsp" selected>TSP first, then other savings (Roth last)</option>
           <option value="other">Other savings first (Roth last), then TSP</option>
         </select>
-        <div class="help">Required TSP withdrawals from age 73 (75 if you were born in 1960 or later) happen either way. The plan below tells you how the other order would have turned out.</div>
+        <div class="help">Required TSP withdrawals from age 73 (75 if you were born in 1960 or later) happen either way. After you run the plan, the results compare both orders for the scenario you pick, and the tag above says which one is best for your plan — the choice stays yours.</div>
       </div>
       <div class="field">
         <label for="survivor">Survivor benefit for your spouse</label>
@@ -2203,6 +2203,14 @@ function simulate(inp, retireAge, claimAge, order) {
 
 /* ================= grid & verdict ================= */
 let INP = null, GRID = null, SEL = null;
+let ORDER_BEST = null;   // after a run: { order, same, sig } — the better withdrawal order for the selected scenario, and the form it was judged on
+function judgeOrder(cell, alt) {   // 'cur' | 'alt' | 'same'
+  if (cell.ok && alt.ok) { const d = alt.endBal - cell.endBal; return Math.abs(d) < 1000 ? 'same' : d > 0 ? 'alt' : 'cur'; }
+  if (!cell.ok && alt.ok) return 'alt';
+  if (cell.ok && !alt.ok) return 'cur';
+  const d = alt.lastsTo - cell.lastsTo; return d > 0 ? 'alt' : d < 0 ? 'cur' : 'same';
+}
+const orderName = o => o === 'other' ? 'other savings first' : 'TSP first';
 
 function buildGrid(inp) {
   const retStart = inp.retired ? inp.curAge : Math.max(inp.curAge, 55);
@@ -2674,6 +2682,9 @@ function spouseStrip(cell) {
 // (Roth money is always drawn last within "other savings" — that part isn't a choice here.)
 function orderComparison(cell) {
   const alt = simulate(INP, cell.retireAge, cell.claimAge, cell.order === 'other' ? 'tsp' : 'other');
+  const j = judgeOrder(cell, alt);
+  ORDER_BEST = { order: j === 'alt' ? alt.order : cell.order, same: j === 'same', sig: formSig() };
+  try { renderSummary(); } catch (e) {}
   const name = o => o === 'other' ? 'other savings first, then TSP' : 'TSP first, then other savings';
   const cur = name(cell.order), oth = name(alt.order);
   const totTax = r => r.rows.reduce((a, x) => a + x.tax, 0);
@@ -2695,7 +2706,7 @@ function orderComparison(cell) {
   }
   return '<b>Withdrawal order:</b> this plan spends ' + cur + '. ' + verdict + taxBit +
     (INP.taxOn ? '' : ' Turn on the tax estimate in step 4 to see how taxes change this.') +
-    ' You can switch the order in the advanced settings.';
+    (j === 'alt' ? ' <button type="button" class="linkbtn" id="orderSwitch" data-order="' + alt.order + '">Switch to ' + orderName(alt.order) + ' and run again</button>' : ' You can switch the order in step 9.');
 }
 
 /* ================= charts ================= */
@@ -3261,6 +3272,8 @@ function syncAlNote(inp) {
     if (inp.alHrs > 0) note.textContent = Math.round(inp.alHrs).toLocaleString() + ' hours ≈ ' + fmt$(inp.alPayout) + ' at today\'s pay (more by then, with raises).';
   }
 }
+function formSig() { try { const o = collectForm(); delete o.demo; return JSON.stringify(o); } catch (e) { return ''; } }
+function orderBestFresh() { return ORDER_BEST && ORDER_BEST.sig === formSig() ? ORDER_BEST : null; }
 function syncSourceTags() {
   const tag = (id, cls, text) => {
     const lab = document.querySelector('label[for="' + id + '"]'); if (!lab) return;
@@ -3273,6 +3286,8 @@ function syncSourceTags() {
     Object.keys(ASSUME_LABELS).forEach(id => { if (!$(id)) return; const same = sameAsDefault(id); tag(id, same ? 'default' : 'changed', same ? 'default' : 'you changed this'); });
     FACT_IDS.forEach(id => { const el = $(id); if (!el) return; const v = String(el.value).trim(); const empty = v === '' || parseFloat(v.replace(/[^0-9.\-]/g, '')) === 0; tag(id, empty ? 'missing' : 'entered', empty ? 'not entered' : 'you entered'); });
     tag('qcdYr', numOr('qcdYr', 0) > 0 ? 'entered' : 'default', numOr('qcdYr', 0) > 0 ? 'you entered' : 'none — optional');
+    { const ob = orderBestFresh(), cur = $('drawOrder').value === 'other' ? 'other' : 'tsp';
+      if (ob) tag('drawOrder', ob.same ? 'calc' : ob.order === cur ? 'entered' : 'missing', ob.same ? 'either order works about the same for your plan' : ob.order === cur ? 'best for your plan ✓' : orderName(ob.order) + ' does better for your plan'); }
     tag('empType', sameAsDefault('empType') ? 'missing' : 'entered', sameAsDefault('empType') ? 'default — check this' : 'you chose');
     const alMax = parseInt($('alHow').value, 10) > 0; tag('alHrs', alMax ? 'calc' : (numOr('alHrs', 0) > 0 ? 'entered' : 'missing'), alMax ? 'worked out for you' : (numOr('alHrs', 0) > 0 ? 'you entered' : 'not entered'));
     tag('suppOverride', String($('suppOverride').value).trim() === '' ? 'calc' : 'entered', String($('suppOverride').value).trim() === '' ? 'estimated for you' : 'you entered');
@@ -3343,6 +3358,8 @@ function renderSummary() {
   row('Taxes', inp.taxOn ? 'estimated' + (inp.stateRate > 0 ? ' (state ' + (inp.stateRate*100).toFixed(1) + '%)' : '') : 'not included — spending should cover them');
   const pct = x => (x * 100).toFixed(1).replace(/\.0$/, '') + '%';
   const changed = assumeChanged();
+  { const ob = orderBestFresh(), cur = inp.drawOrder, ran = ORDER_BEST !== null;
+    row('Which savings first', orderName(cur) + (ob ? (ob.same ? ' — either order comes out about the same for your plan' : ob.order === cur ? ' — best for your plan' : ' — <b>' + orderName(ob.order) + ' does better</b> for your plan (see the results, or switch in step 9)') : ran ? ' — run the plan again to see which order is best for these numbers' : ' — run the plan to see which order is best for you'), !!(ob && !ob.same && ob.order !== cur)); }
   row('Assumptions in use', 'TSP ' + pct(inp.preRet) + ' working / ' + pct(inp.postRet) + ' retired, other savings ' + pct(inp.otherRet) + ', inflation ' + pct(inp.inflation) + ', COLA ' + pct(inp.ssCola) + ' SS / ' + pct(inp.fersCola) + ' FERS, raises ' + pct(inp.salGrowth) + ', to age ' + inp.horizon +
     (changed.length ? ' — <b>you changed:</b> ' + changed.join(', ') : ' — all defaults (see “Assumptions the plan uses” above)'));
   $('sumGrid').innerHTML = rows.join('');
@@ -3922,6 +3939,7 @@ function syncRothMax() {
 }
 ['rothMaxOn', 'spRothMaxOn'].forEach(id => $(id).addEventListener('change', () => { syncRothMax(); renderSummary(); try { saveForm(); } catch (e) {} }));
 ['curAge', 'spAge'].forEach(id => $(id).addEventListener('input', syncRothMax));
+document.addEventListener('click', e => { if (e.target && e.target.id === 'orderSwitch') { $('drawOrder').value = e.target.dataset.order === 'other' ? 'other' : 'tsp'; $('goBtn').click(); } });
 document.addEventListener('click', e => { if (e.target && e.target.id === 'goSpend') { $('spendNow').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('spendNow').focus(); } });
 
 $('goBtn').addEventListener('click', () => {
@@ -4005,7 +4023,7 @@ function buildPrintReport() {
   if (i.rothBal > 0 || i.rothIRA > 0 || rothWindfallYears(i, 'me').length) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr while working' + (i.rothMaxOn ? ', the max' : '') + ')' : '') + (rothWindfallYears(i, 'me').length ? ' (funded by windfalls ' + rothWindfallYears(i, 'me').join(', ') + ')' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
   add('Other savings', fmt$(i.otherBal) + (i.otherContrib ? ' (+' + fmt$(i.otherContrib) + '/yr while working' + (i.saveDerived ? ', what take-home leaves after spending and loans' : '') + ')' : ''));
   i.invest.forEach(a => add(a.what, fmt$(a.bal) + (a.add ? ' (+' + fmt$(a.add) + '/yr while working)' : '') + ' at ' + (a.ret*100).toFixed(1) + '%/yr'));
-  add('Withdrawal order', SEL && SEL.order === 'other' ? 'Other savings first, then TSP' : 'TSP first, then other savings');
+  add('Withdrawal order', (SEL && SEL.order === 'other' ? 'Other savings first, then TSP' : 'TSP first, then other savings') + (ORDER_BEST ? (ORDER_BEST.same ? ' (either order about the same)' : ORDER_BEST.order === SEL.order ? ' (best for this plan)' : ' (' + orderName(ORDER_BEST.order) + ' would do better)') : ''));
   add('SS at 62 / 67 / 70 (monthly)', fmt$(i.ss62) + ' / ' + fmt$(i.ssFRA) + ' / ' + fmt$(i.ss70));
   add('Monthly spending (today’s $)', fmt$(i.spendMo) + ' → ' + fmt$(i.spend70s) + ' (70s) → ' + fmt$(i.spend80s) + ' (80s) → ' + fmt$(i.spend90s) + ' (90+)' + (i.taxOn ? ', before taxes' : ', incl. taxes'));
   const unesc = h => h.replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&');
