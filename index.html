@@ -3617,13 +3617,22 @@ function renderSummary() {
   }
   if (inp.poLoan && inp.poAmt > 0) row('Early payoff', inp.poLoan + ' — ' + fmt$(inp.poAmt) + ' in ' + inp.poYear + ' from ' + (inp.poSource === 'tsp' ? 'TSP' : 'other savings'));
   if (inp.fehbOn) row('Health insurance in retirement', fmt$(inp.fehbMo) + '/mo now' + (inp.partB ? ' + Part B at 65 (or at retirement if later)' : ''));
-  else if (!inp.retired) row('Health insurance in retirement', 'not included — your spending must cover the premiums (step 9)', true);
+  else if (!inp.retired) row('Health insurance in retirement', 'not included — your spending must cover the premiums (turn it on in step 9, More about you)', true);
   if (!inp.retired) {
     const blank = [['sickHrs', 'sick leave hours'], ['alNow', 'annual leave hours'], ['alUseDays', 'days off a year']].filter(([id]) => numOr(id, 0) <= 0 && !(id !== 'sickHrs' && inp.alHow === 'enter' && inp.alHrsEntered > 0)).map(([, l]) => l);
-    if (blank.length) row('Not entered (step 9)', blank.join(', ') + ' — the plan assumes none', true);
+    if (blank.length) row('Not entered (step 9, More about you)', blank.join(', ') + ' — the plan assumes none', true);
     if (inp.alHow !== 'enter' && inp.alNow > 0) {
       const pr = alProject(inp, inp.alIllAge);
-      if (pr.lostTotal > 0.5 || pr.mustUse > 0.5) row('Leave check', (pr.lostTotal > 0.5 ? 'you\'d forfeit about ' + Math.round(pr.lostTotal) + ' hours of annual leave before retiring' : '') + (pr.lostTotal > 0.5 && pr.mustUse > 0.5 ? ', and ' : '') + (pr.mustUse > 0.5 ? 'about ' + days(pr.mustUse) + ' days of final-year leave must be taken, not paid' : '') + ' — see step 9', true);
+      if (pr.lostTotal > 0.5 || pr.mustUse > 0.5) {
+        // Say what to do, in days off, rather than what would be lost.
+        const acc = alAccrualPerYear((inp.yos || 0) + 1), useDays = Math.max(0, inp.alUseDays || 0), keepDays = Math.ceil(acc / 8), extra = Math.max(0, keepDays - useDays);
+        const thisYr = pr.lost.find(l => l.year === CUR_YEAR), later = pr.lost.some(l => l.year > CUR_YEAR), todo = [];
+        if (thisYr) todo.push('take ' + days(thisYr.hrs) + ' day' + (days(thisYr.hrs) === 1 ? '' : 's') + ' off before early January (you\'re ' + Math.round(thisYr.hrs) + ' hours over the ' + alCap(inp, CUR_YEAR) + '-hour cap)');
+        const accEnd = alAccrualPerYear((inp.yos || 0) + (pr.retYear - CUR_YEAR)), rises = accEnd > acc ? ', rising to ' + Math.ceil(accEnd / 8) + ' once you have more years in' : '';
+        if (later && extra > 0) todo.push((thisYr ? 'then ' : '') + 'take about ' + extra + ' more day' + (extra === 1 ? '' : 's') + ' off a year than the ' + useDays + ' you planned (' + keepDays + ' a year in all — what you earn' + rises + ') so nothing is lost at later year-ends');
+        if (pr.mustUse > 0.5) todo.push('in your final year take about ' + days(pr.mustUse) + ' days off before you go — that leave can\'t be paid out');
+        row('Leave check', 'To keep all your leave: ' + todo.join('; ') + '. (Details under "Your leave" in step 9, More about you.)', true);
+      }
       else row('Leave check', 'nothing lost on your current pace' + (pr.use > 0 ? ' (' + days(pr.use) + ' days off a year)' : ''));
     }
   }
