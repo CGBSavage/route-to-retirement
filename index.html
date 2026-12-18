@@ -160,7 +160,7 @@
   }
   .inputrow .prefix { left: 12px; }
   .inputrow .suffix { right: 12px; }
-  input[type="text"], select {
+  input[type="text"], input[type="date"], select {
     width: 100%; font-size: 19px; padding: 11px 12px; border-radius: 8px;
     border: 1.5px solid var(--hairline); background: var(--surface-2); color: var(--ink);
     font-variant-numeric: tabular-nums;
@@ -205,6 +205,7 @@
   .invgrid:empty { display: none; }
   .invgrid.wfgrid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,0.75fr) minmax(0,0.75fr) minmax(0,1fr); }
   .inputrow input:disabled { background: var(--surface-2); color: var(--ink-2); }
+  input[type="date"] { min-height: 50px; font-family: inherit; -webkit-appearance: none; appearance: none; }
   .invgrid select { width: 100%; font-size: 16px; padding: 9px 6px; }
   .invgrid .wfroth { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ink-2); min-height: 40px; }
   .invgrid .wfroth input { width: 20px; height: 20px; margin: 0; }
@@ -1141,6 +1142,11 @@
         <div class="help">Use the <b>earned</b> figure, not the larger balance that includes leave advanced for the rest of the year — we add the rest of this year's accrual ourselves. You earn 8 hours a pay period with 15+ years of service (208 a year), 6 with 3–15 years, 4 under 3.</div>
       </div>
       <div class="field">
+        <label for="alStub">Pay date on that stub</label>
+        <div class="inputrow"><input id="alStub" type="date"></div>
+        <div class="help">So we count the pay periods that post after it. Leave blank if it's your latest stub.</div>
+      </div>
+      <div class="field">
         <label for="alUseDays">Days off you plan to take each year until you retire, roughly</label>
         <div class="inputrow"><input id="alUseDays" type="text" inputmode="numeric" placeholder="e.g. 15"><span class="suffix">days</span></div>
         <div class="help">Vacation and other annual leave you actually use, in 8-hour days. Blank means none.</div>
@@ -1433,8 +1439,9 @@ function alProject(inp, retireAge) {
   const use = Math.max(0, inp.alUseDays || 0) * 8;
   let bal = Math.max(0, inp.alNow || 0); const lost = [];
   for (let year = CUR_YEAR; year <= retYear; year++) {
-    const frac = (year === CUR_YEAR && PARTIAL_YEAR) ? alCurFrac() : 1;               // this leave year: only the pay periods still to post
-    bal = Math.max(0, bal + (alAccrualPerYear((inp.yos || 0) + (year - CUR_YEAR)) - use) * frac);
+    const frac = (year === CUR_YEAR && PARTIAL_YEAR) ? alCurFrac(inp) : 1;               // this leave year: only the pay periods still to post
+    const useNow = (year === CUR_YEAR && PARTIAL_YEAR) ? 0 : use;                      // this leave year: no guess at days already taken — the warning says what to take by its end
+    bal = Math.max(0, bal + alAccrualPerYear((inp.yos || 0) + (year - CUR_YEAR)) * frac - useNow);
     if (year < retYear) { const cap = alCap(inp, year), over = bal - cap; if (over > 0.5) lost.push({ year, hrs: over }); bal = Math.min(bal, cap); }
   }
   const cap = alCap(inp, retYear), payHrs = inp.empType === 'eas' ? bal : Math.min(bal, cap);
@@ -1495,15 +1502,17 @@ const PARTIAL_YEAR = YEAR_LEFT < 0.999;
 // leave year ends, and any pay-period end date in it as an anchor (pay periods are 14 days; the pay stub arrives 7 days later).
 const LEAVE = { yearEnd: '2027-01-08', ppEndAnchor: '2026-12-11', ppPerYear: 26 };
 // Pay periods of the current leave year whose leave credit hasn't reached a pay stub yet (so isn't in the "earned" figure).
-function ppLeftInLeaveYear() {
+// asOf: the pay date on the stub the figure came from (YYYY-MM-DD); blank = the latest stub, i.e. today.
+function ppLeftInLeaveYear(asOf) {
   const day = 86400000, n = new Date(), today = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
   const end = Date.parse(LEAVE.yearEnd), anchor = Date.parse(LEAVE.ppEndAnchor);
   if (!(end > 0) || !(anchor > 0) || today > end + 7 * day) return null;              // constants out of date: caller falls back
-  const kmax = Math.floor((end - anchor) / (14 * day)), kmin = Math.floor((today - 7 * day - anchor) / (14 * day)) + 1;
+  let from = asOf ? Date.parse(asOf) : NaN; if (!(from > 0) || from > today) from = today;
+  const kmax = Math.floor((end - anchor) / (14 * day)), kmin = Math.floor((from - 7 * day - anchor) / (14 * day)) + 1;
   return Math.max(0, Math.min(LEAVE.ppPerYear, kmax - kmin + 1));
 }
 // Share of this leave year's accrual still to come, for the leave projection (calendar share if the constants are stale).
-const alCurFrac = () => { const k = ppLeftInLeaveYear(); return k === null ? YEAR_LEFT : k / LEAVE.ppPerYear; };
+const alCurFrac = inp => { const k = ppLeftInLeaveYear(inp && inp.alStub); return k === null ? YEAR_LEFT : k / LEAVE.ppPerYear; };
 const LEAVE_END_LABEL = (() => { const d = new Date(LEAVE.yearEnd + 'T12:00:00'); return isNaN(d) ? 'early January' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); })();
 const TODAY_LABEL = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const FRA = 67;
@@ -1850,7 +1859,7 @@ function readInputs() {
     survivor: parseFloat($('survivor').value),
     horizon: Math.max(80, Math.min(105, numOr('horizon', 95))),
     suppOverride: num('suppOverride'),  // NaN → auto
-    empType: $('empType').value, sickHrs: numOr('sickHrs', 0), alHow: $('alHow').value === 'enter' ? 'enter' : 'project', alHrsEntered: numOr('alHrs', 0), alNow: numOr('alNow', 0), alUseDays: numOr('alUseDays', 0),
+    empType: $('empType').value, sickHrs: numOr('sickHrs', 0), alHow: $('alHow').value === 'enter' ? 'enter' : 'project', alHrsEntered: numOr('alHrs', 0), alNow: numOr('alNow', 0), alStub: $('alStub').value || '', alUseDays: numOr('alUseDays', 0),
     taxOn: $('taxOn').checked,
     stateRate: numOr('stateRate', 0) / 100,
     rothPct: 0,   // (retired input — Roth balances are entered directly now)
@@ -3356,7 +3365,7 @@ const SAVE_IDS = ['curAge','poStart','empType','salary','takeHome','high3','spen
                   'spAge','spSS','spNow','spSSStart','spSS62','spSS70','spTakeHome','spRetireAge','sp401k','sp401kContrib','spRoth','spRothContrib','spRothStart','spPenMo','spPenWhen','spPenAge','spPenCola',
                   'pen2Mo','pen2When','pen2Age','pen2Cola',
                   'preRet','postRet','otherRet','inflation','ssCola','fersCola','salGrowth','survivor','horizon','suppOverride','stateRate',
-                  'drawOrder','fehbMo','partB','qcdYr','convMode','convBracket','convAmt','convWhen','convFrom','convTo','sickHrs','alHrs','alHow','alNow','alUseDays','partBCredit','boughtYrs','ownInsMo',
+                  'drawOrder','fehbMo','partB','qcdYr','convMode','convBracket','convAmt','convWhen','convFrom','convTo','sickHrs','alHrs','alHow','alNow','alStub','alUseDays','partBCredit','boughtYrs','ownInsMo',
                   'psbRcd','psbPlan','psbGross','psbRet','psbHealth','psbTsp','psbSick','psbAL','psbEligDate','psbService'];
 function saveForm() {
   const path = $('pathRetired').getAttribute('aria-pressed') === 'true' ? 'retired' : $('pathNotCareer').getAttribute('aria-pressed') === 'true' ? 'notcareer' : 'working';
@@ -3532,9 +3541,14 @@ function assumeChanged() {   // assumptions that differ from the defaults, as sh
   } catch (e) { return []; }
 }
 // The annual leave "maximum" choices depend on your position (step 1): craft 440 (or the 520 union carryover), EAS 560.
+// "once the 3 pay periods after your stub post" — how the end-of-year figure was reached.
+function ppCountedText(inp) {
+  const k = ppLeftInLeaveYear(inp.alStub); if (k === null || k === 0) return '';
+  return ' once the ' + k + ' pay period' + (k === 1 ? '' : 's') + (inp.alStub ? ' after your stub' : ' still to come') + ' post' + (k === 1 ? 's' : '');
+}
 function syncAlNote(inp) {
   const note = $('alNote'), box = $('alHrs'), field = box.closest('.field');
-  ['sickHrs', 'alNow', 'alUseDays'].forEach(id => { $(id).closest('.field').style.display = inp.retired ? 'none' : ''; });
+  ['sickHrs', 'alNow', 'alStub', 'alUseDays'].forEach(id => { $(id).closest('.field').style.display = inp.retired ? 'none' : ''; });
   const head = document.querySelector('label[for="sickHrs"]').closest('.field').previousElementSibling; if (head) head.style.display = inp.retired ? 'none' : '';
   if (inp.retired) { field.style.display = 'none'; return; }
   field.style.display = '';
@@ -3548,7 +3562,7 @@ function syncAlNote(inp) {
   const pr = alProject(inp, inp.alIllAge), acc = alAccrualPerYear((inp.yos || 0) + 1), cap0 = alCap(inp, CUR_YEAR), parts = [];
   box.value = String(Math.round(pr.payHrs));
   const thisYr = pr.lost.find(l => l.year === CUR_YEAR);
-  parts.push(thisYr ? '⚠ End of this leave year (' + LEAVE_END_LABEL + '): about ' + Math.round(thisYr.hrs) + ' hours over the ' + cap0 + '-hour cap — take ' + daysUp(thisYr.hrs) + ' day' + (daysUp(thisYr.hrs) === 1 ? '' : 's') + ' off by then or lose them.'
+  parts.push(thisYr ? '⚠ End of this leave year (' + LEAVE_END_LABEL + '): about ' + Math.round(thisYr.hrs) + ' hours over the ' + cap0 + '-hour cap' + ppCountedText(inp) + ' — take ' + daysUp(thisYr.hrs) + ' day' + (daysUp(thisYr.hrs) === 1 ? '' : 's') + ' off by then (leave already scheduled counts) or lose them.'
                     : 'End of this leave year: under the ' + cap0 + '-hour cap, nothing lost.');
   const net = acc - pr.use;
   if (pr.retYear > CUR_YEAR + 1) parts.push(net > 0 ? 'After that you earn ' + acc + ' hours a year and plan to use ' + pr.use + ', so once you\'re at the cap you\'d lose about ' + Math.round(net) + ' hours (' + days(net) + ' days) a year. Taking ' + Math.ceil(acc / 8) + ' days a year keeps all of it.'
@@ -3642,7 +3656,7 @@ function renderSummary() {
         // Say what to do, in days off, rather than what would be lost.
         const acc = alAccrualPerYear((inp.yos || 0) + 1), useDays = Math.max(0, inp.alUseDays || 0), keepDays = Math.ceil(acc / 8), extra = Math.max(0, keepDays - useDays);
         const thisYr = pr.lost.find(l => l.year === CUR_YEAR), later = pr.lost.some(l => l.year > CUR_YEAR), todo = [];
-        if (thisYr) todo.push('take ' + daysUp(thisYr.hrs) + ' day' + (daysUp(thisYr.hrs) === 1 ? '' : 's') + ' off by ' + LEAVE_END_LABEL + ', when the leave year ends (you\'re ' + Math.round(thisYr.hrs) + ' hours over the ' + alCap(inp, CUR_YEAR) + '-hour cap)');
+        if (thisYr) todo.push('take ' + daysUp(thisYr.hrs) + ' day' + (daysUp(thisYr.hrs) === 1 ? '' : 's') + ' off by ' + LEAVE_END_LABEL + ', when the leave year ends — leave already scheduled counts (you\'re ' + Math.round(thisYr.hrs) + ' hours over the ' + alCap(inp, CUR_YEAR) + '-hour cap' + ppCountedText(inp) + ')');
         const accEnd = alAccrualPerYear((inp.yos || 0) + (pr.retYear - CUR_YEAR)), rises = accEnd > acc ? ', rising to ' + Math.ceil(accEnd / 8) + ' once you have more years in' : '';
         if (later && extra > 0) todo.push((thisYr ? 'then ' : '') + 'take about ' + extra + ' more day' + (extra === 1 ? '' : 's') + ' off a year than the ' + useDays + ' you planned (' + keepDays + ' a year in all — what you earn' + rises + ') so nothing is lost at later year-ends');
         if (pr.mustUse > 0.5) todo.push('in your final year take about ' + daysUp(pr.mustUse) + ' days off before you go — that leave can\'t be paid out');
@@ -4211,6 +4225,7 @@ function syncTspChg() { const on = $('tspChgOn').checked && $('tspChgOn').closes
 $('empType').addEventListener('change', renderSummary);
 $('alHow').addEventListener('change', () => { if ($('alHow').value === 'enter') { $('alHrs').disabled = false; $('alHrs').value = ''; } renderSummary(); });
 ['alHrs', 'alNow', 'alUseDays', 'sickHrs', 'goalAge', 'goalMin', 'goalGood'].forEach(id => $(id).addEventListener('input', renderSummary));
+$('alStub').addEventListener('change', renderSummary);
 $('tspChgOn').addEventListener('change', () => { syncTspChg(); if ($('tspChgOn').checked) $('tspChgPct').focus(); renderSummary(); });
 ['tspChgPct', 'tspChgMo', 'tspChgYr'].forEach(id => $(id).addEventListener(id === 'tspChgMo' ? 'change' : 'input', renderSummary));
 (function () {   // which period the tsp.gov return covers
