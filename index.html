@@ -670,9 +670,9 @@
         <div class="help">0 if you don't have one yet. (A <b>traditional</b> IRA goes with your TSP balance instead — it's taxed the same way.)</div>
       </div>
       <div class="field">
-        <label for="rothIRA">Roth IRA — how much you add each year</label>
+        <label for="rothIRA">Roth IRA — how much you add each year from your own pay</label>
         <div class="inputrow"><span class="prefix">$</span><input id="rothIRA" type="text" inputmode="numeric" value="0"></div>
-        <div class="help" id="rothHelp">The <span data-yr="year">2027</span> IRS limit is <span data-yr="rothMax">$7,500</span> a year (<span data-yr="rothMax50">$8,600</span> at 50+). A common approach: set it up as an automatic monthly transfer and forget it — it builds the way TSP does, without thinking about it. Not in TSP yet? Start here. Nearing retirement? Still worth it: you've already paid tax on what you put in, and everything it earns comes out tax-free later.</div>
+        <div class="help" id="rothHelp"><b>Only money that comes out of your pay or everyday cash.</b> If a gift or other windfall funds your Roth, enter 0 here and tick <b>Roth IRA first</b> on that windfall in step 7 — the plan fills the Roth from the windfall, up to the limit, and puts the rest in savings. The <span data-yr="year">2027</span> IRS limit is <span data-yr="rothMax">$7,500</span> a year (<span data-yr="rothMax50">$8,600</span> at 50+). A common approach: set it up as an automatic monthly transfer and forget it — it builds the way TSP does, without thinking about it. Not in TSP yet? Start here. Nearing retirement? Still worth it: you've already paid tax on what you put in, and everything it earns comes out tax-free later.</div>
       </div>
       <div class="field">
         <label for="rothStart">Year you first put money in a Roth IRA</label>
@@ -988,7 +988,7 @@
       <div class="field">
         <label for="spRothContrib">Their Roth IRA — how much they add each year</label>
         <div class="inputrow"><span class="prefix">$</span><input id="spRothContrib" type="text" inputmode="numeric" value="0"></div>
-        <div class="help">Same limits as yours; automatic and forgotten works well for most people, and it's worth doing even close to retirement. They don't need their own paycheck — a "spousal IRA" can be funded on your earnings while you work.</div>
+        <div class="help">Same limits as yours; automatic and forgotten works well for most people, and it's worth doing even close to retirement. Only money from pay or everyday cash — if a windfall funds it, enter 0 and tick <b>Roth IRA first</b> on their windfall below. They don't need their own paycheck — a "spousal IRA" can be funded on your earnings while you work.</div>
       </div>
       <div class="field">
         <label for="spRothStart">Year they first put money in a Roth IRA</label>
@@ -1936,7 +1936,10 @@ function simulate(inp, retireAge, claimAge, order) {
       // spouse's forced RMD (if they're 73+ while you still work) lands in taxable savings
       sp401k = sp401k + spGrow + spContrib - spRmd;
       const left = takeHome + spWork + spSS + spPen + pen2 + spInc + spRmd - spendNowYr - debtPayments(inp, year, payoffFunded) - purch.pay;   // household money in
-      contrib = Math.min(inp.saveYr, Math.max(0, left));
+      // A year whose Roth is covered by a "Roth first" windfall: the Roth amount entered in step 2 isn't paycheck money
+      // that year, so it doesn't go to savings instead — unless savings were derived from what pay leaves (then it is).
+      const coveredRoth = Math.min(inp.rothIRA, wf.rothMeRaw) + (inp.hasSpouse ? Math.min(inp.spRothContrib, wf.rothSpRaw) : 0);
+      contrib = Math.min(inp.saveDerived ? inp.saveYr : inp.saveYr - coveredRoth, Math.max(0, left));
       if (inp.spendNow > 0 && left < 0) drawdown = -left;
       // Roth IRA amounts go in first (yours, then the spouse's while they work); the rest is "other" savings
       const rothMe = Math.min(contrib, Math.max(0, inp.rothIRA - wf.rothMeRaw));             // a windfall marked "Roth first" covers this year's Roth amount instead
@@ -2367,6 +2370,8 @@ function rothImpactHtml(best) {
       ' adds about <b>' + fmt$(Math.max(0, rothAtRet - rothW)) + '</b> of tax-free money by the time you retire at ' + best.retireAge + (tail.startsWith('—') ? ' ' : ', ') + tail +
       wfPause + ' (Assumes ' + (i.otherRet*100).toFixed(1) + '%/yr growth — change it in advanced settings.)</p>';
   }
+  const wfYrs = rothWindfallYears(i, 'me');
+  if (wfYrs.length) return '<p class="hustle">🌱 <b>Your Roth IRA</b> is funded from windfalls in ' + wfYrs.join(', ') + ' — up to the IRS limit each year, in years you still have earned income — with nothing coming out of your pay for it. Anything above the limit goes to savings.</p>';
   // No Roth amount entered: recommend it to everyone — young, not-yet-in-TSP, or close to retirement.
   const yrsLeft = best.retireAge - i.curAge;
   const maxMe = rothMax(i.curAge), maxSp = i.hasSpouse ? rothMax(i.spAge) : 0;
@@ -2378,6 +2383,8 @@ function rothImpactHtml(best) {
     ' <button type="button" class="linkbtn" id="tryRothMax">Try the max (' + fmt$(maxMe) + '/yr' + (maxSp ? ' for you, ' + fmt$(maxSp) + ' for your spouse' : '') + ') and re-run</button></p>';
 }
 function rothMax(age) { return YR.rothMax + (age >= 50 ? YR.rothCatch : 0); }   // IRS limits live in YR
+// years in which a "Roth first" windfall funds this person's Roth IRA (owner 'me' | 'sp')
+function rothWindfallYears(inp, owner) { return [...new Set(inp.windfalls.filter(w => w.rothFirst && w.owner === owner && w.amt > 0).map(w => w.year))].sort(); }
 
 // A future-dollar amount at the plan horizon, expressed in today's dollars (so "$300k at 101" isn't misread).
 function todayDollars(amt) { const yrs = INP.horizon - INP.curAge; return amt / Math.pow(1 + INP.inflation, yrs); }
@@ -3103,7 +3110,7 @@ function renderSummary() {
   const left = paycheckLeft(inp);
   const eff = left === null ? inp.saveYr : Math.min(inp.saveYr, left);
   if (inp.tspStart > CUR_YEAR) row('TSP starts', inp.tspStart + ' (not contributing yet)');
-  if (inp.rothBal > 0 || inp.rothIRA > 0) row('Roth IRA', fmt$(inp.rothBal) + (inp.rothIRA > 0 ? ' · +' + fmt$(inp.rothIRA) + '/yr' : '') + ' · since ' + Math.max(inp.rothStart, 1990));
+  if (inp.rothBal > 0 || inp.rothIRA > 0 || rothWindfallYears(inp, 'me').length) row('Roth IRA', fmt$(inp.rothBal) + (inp.rothIRA > 0 ? ' · +' + fmt$(inp.rothIRA) + '/yr from pay' : '') + (rothWindfallYears(inp, 'me').length ? ' · funded by windfalls ' + rothWindfallYears(inp, 'me').join(', ') : '') + ' · since ' + Math.max(inp.rothStart, 1990));
   row('Other savings', fmt$(inp.otherBal) + (inp.invest.length ? ' + ' + inp.invest.map(a => a.what + ' ' + fmt$(a.bal) + ' @ ' + (a.ret*100).toFixed(1) + '%').join(', ') : ''));
   if (!inp.retired && (inp.saveYr > 0 || (left !== null && left < 0)))
     row('Added while working', (left === null || eff >= inp.saveYr
@@ -3753,7 +3760,7 @@ function buildPrintReport() {
   add('TSP balance', fmt$(i.tspBal));
   add('TSP contribution', i.tspDollars ? fmt$(i.tspMineYr) + '/yr you + ' + fmt$(i.tspAutoYr) + '/yr automatic 1% + ' + fmt$(i.tspMatchYr) + '/yr match (from your TSP statement, rising with pay)' : (i.empPct*100).toFixed(0) + '% + ' + (agencyPct(i.empPct)*100).toFixed(1) + '% USPS');
   if (i.tspStart > CUR_YEAR) add('TSP contributions start', i.tspStart);
-  if (i.rothBal > 0 || i.rothIRA > 0) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr while working)' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
+  if (i.rothBal > 0 || i.rothIRA > 0 || rothWindfallYears(i, 'me').length) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr from pay while working)' : '') + (rothWindfallYears(i, 'me').length ? ' (funded by windfalls ' + rothWindfallYears(i, 'me').join(', ') + ')' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
   add('Other savings', fmt$(i.otherBal) + (i.otherContrib ? ' (+' + fmt$(i.otherContrib) + '/yr while working' + (i.saveDerived ? ', what take-home leaves after spending and loans' : '') + ')' : ''));
   i.invest.forEach(a => add(a.what, fmt$(a.bal) + (a.add ? ' (+' + fmt$(a.add) + '/yr while working)' : '') + ' at ' + (a.ret*100).toFixed(1) + '%/yr'));
   add('Withdrawal order', SEL && SEL.order === 'other' ? 'Other savings first, then TSP' : 'TSP first, then other savings');
