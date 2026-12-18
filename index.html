@@ -1136,9 +1136,9 @@
         <div class="help">Full-time employees earn 4 hours a pay period (104 a year) with no cap. We add that until you retire; the total counts toward the pension computation (2,087 hrs = 1 year), not toward eligibility.</div>
       </div>
       <div class="field">
-        <label for="alNow">Annual leave hours on your pay stub now</label>
+        <label for="alNow">Annual leave hours <b>earned</b> so far, from your pay stub</label>
         <div class="inputrow"><input id="alNow" type="text" inputmode="numeric" placeholder="hours"><span class="suffix">hrs</span></div>
-        <div class="help">Your current balance. You earn 8 hours a pay period with 15+ years of service (208 a year), 6 with 3–15 years, 4 under 3.</div>
+        <div class="help">Use the <b>earned</b> figure, not the larger balance that includes leave advanced for the rest of the year — we add the rest of this year's accrual ourselves. You earn 8 hours a pay period with 15+ years of service (208 a year), 6 with 3–15 years, 4 under 3.</div>
       </div>
       <div class="field">
         <label for="alUseDays">Days off you plan to take each year until you retire, roughly</label>
@@ -3529,7 +3529,7 @@ function syncAlNote(inp) {
     return;
   }
   box.disabled = true;
-  if (!(inp.alNow > 0)) { box.value = ''; note.style.display = ''; note.textContent = 'Enter your annual leave balance above and we\'ll work this out — and say whether you need to take time off before you go.'; return; }
+  if (!(inp.alNow > 0)) { box.value = ''; note.style.display = ''; note.textContent = 'Enter the annual leave hours you\'ve earned so far (above) and we\'ll work this out — and say whether you need to take time off before you go.'; return; }
   const pr = alProject(inp, inp.alIllAge), acc = alAccrualPerYear((inp.yos || 0) + 1), cap0 = alCap(inp, CUR_YEAR), parts = [];
   box.value = String(Math.round(pr.payHrs));
   const thisYr = pr.lost.find(l => l.year === CUR_YEAR);
