@@ -1320,6 +1320,12 @@ const tspContribLabel = inp => inp.tspDollars
   : 'you ' + (inp.empPct*100).toFixed(0) + '% + USPS ' + (agencyPct(inp.empPct)*100).toFixed(1) + '%';
 
 const CUR_YEAR = new Date().getFullYear();
+// Balances are entered as of today, part-way through the year — so only this share of the current year's growth,
+// contributions, income and spending is still ahead (never less than half a month). The first row of every plan
+// covers just the rest of this year; full years begin next January.
+const YEAR_LEFT = (() => { const n = new Date(), y = n.getFullYear(); const a = Date.UTC(y, 0, 1), b = Date.UTC(y + 1, 0, 1); return Math.min(1, Math.max(1 / 24, (b - Date.UTC(y, n.getMonth(), n.getDate())) / (b - a))); })();
+const PARTIAL_YEAR = YEAR_LEFT < 0.999;
+const TODAY_LABEL = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const FRA = 67;
 
 /* ===== YEARLY FIGURES — refresh every January (see CLAUDE.md "Yearly refresh") =====
@@ -1825,6 +1831,7 @@ function simulate(inp, retireAge, claimAge, order) {
   for (let age = inp.curAge; age <= inp.horizon; age++) {
     const t = age - inp.curAge;
     const year = CUR_YEAR + t; yearNow = year;
+    const snap = (t === 0 && PARTIAL_YEAR) ? { tsp, b: buckets.map(b => b.bal), rothMine, rothSp, sp401k } : null;   // balances as entered today
     const working = !inp.retired && age < retireAge;
     const spouseAge = inp.spAge + t;
 
@@ -2053,10 +2060,27 @@ function simulate(inp, retireAge, claimAge, order) {
       if (shortfall > 50 && runout === null) runout = age;
     }
 
+    if (snap) {
+      // The current year is part-way gone and the balances already hold what happened so far: keep only the
+      // share of this year's changes still ahead. One-off amounts (a windfall, the leave payout, a planned payoff
+      // or cash purchase) still land in full.
+      const f = YEAR_LEFT, g = 1 - f;
+      const lumpTsp = (!working && inp.poSource === 'tsp') ? payoffOut : 0;
+      const lumpOther = wf.tax + alLump - (payoffOut - lumpTsp) - purch.cash;
+      tsp = Math.max(0, snap.tsp + (tsp - snap.tsp) * f - lumpTsp * g);
+      buckets.forEach((b, k) => { b.bal = snap.b[k] + (b.bal - snap.b[k]) * f; });
+      buckets[0].bal = Math.max(0, buckets[0].bal + lumpOther * g);
+      taxb = sumB();
+      rothMine = snap.rothMine + (rothMine - snap.rothMine) * f + wf.rothMe * g;
+      rothSp = snap.rothSp + (rothSp - snap.rothSp) * f + wf.rothSp * g;
+      roth = rothMine + rothSp;
+      sp401k = snap.sp401k + (sp401k - snap.sp401k) * f;
+      other = taxb + roth;
+    }
     // For display, pensions are folded together (FERS + second + spouse), "other income" is side
     // income + spouse take-home, "TSP" withdrawals/balances include the spouse's pre-tax account.
     // The detail fields (fersPen, pen2, spPen, spWork, spWd, sp401k) stay available.
-    rows.push({ age, year, working, supp, pension: pension + pen2 + spPen, fersPen: pension, pen2, spPen,
+    rows.push({ age, year, working, partial: !!snap, supp, pension: pension + pen2 + spPen, fersPen: pension, pen2, spPen,
                 mySS, spSS, spInc: spInc + spWork + alLump, sideInc: spInc, spWork,
                 tspWd: tspWd + spWd, ownTspWd: tspWd, spWd, otherWd, spending, tax, debtPay, debtLeft, payoffOut, windfall, shortfall,
                 saved: working ? 0 : otherIn + spRothSaved + alLump,   // retired-year surplus reinvested (incl. spouse Roth, leave payout)
@@ -2064,6 +2088,12 @@ function simulate(inp, retireAge, claimAge, order) {
                 purchCash: purch.cash, purchPay: purch.pay, health, qcd, conv, alLump, taxOrd: taxOrdBase + tspWd + spWd, t,
                 tsp: tsp + sp401k, ownTsp: tsp, sp401k, other, roth, rothMine, rothSp, taxb, buckets: buckets.map(b => b.bal),
                 total: tsp + sp401k + other, netWorth: tsp + sp401k + other - debtLeft });
+    if (snap) {   // this row's cash flows cover only the rest of the year too (one-off amounts stay whole)
+      const r = rows[rows.length - 1], f = YEAR_LEFT;
+      ['supp','pension','fersPen','pen2','spPen','mySS','spSS','sideInc','spWork','tspWd','ownTspWd','spWd','otherWd','spending','tax','debtPay','shortfall','contribUsed','drawdown','purchPay','health','qcd','conv','taxOrd'].forEach(k => r[k] *= f);
+      r.spInc = r.sideInc + r.spWork + r.alLump;
+      r.saved = working ? 0 : (otherIn + spRothSaved) * f + alLump;
+    }
   }
   return { rows, runout, endBal: tsp + sp401k + other, pen, order, payoffSkipped, deferred: !!pen.deferred,
            lastsTo: runout === null ? inp.horizon : runout,
@@ -2768,7 +2798,7 @@ function renderTable(cell) {
     const spAgeTxt = hasSp ? ' <small>(' + (INP.spAge + r.age - INP.curAge) + ')</small>' : '';
     const isConv = showConv && r.conv > 1;
     const convTax = (isConv && baseTax && baseTax.has(r.year)) ? Math.max(0, r.tax - baseTax.get(r.year)) : null;
-    html += '<tr class="' + (r.working ? 'work' : '') + (r.shortfall > 1 ? ' short' : '') + (isConv ? ' conv' : '') + '"><td>' + r.year + '</td><td>' + r.age + spAgeTxt + '</td><td>' +
+    html += '<tr class="' + (r.working ? 'work' : '') + (r.shortfall > 1 ? ' short' : '') + (isConv ? ' conv' : '') + '"><td>' + (r.partial ? 'rest of ' + r.year : r.year) + '</td><td>' + r.age + spAgeTxt + '</td><td>' +
       fmt$(r.pension + r.supp) + '</td><td>' + fmt$(r.mySS + r.spSS) + '</td><td>' + fmt$(r.spInc) + '</td><td>' +
       savedCell(r) + '</td><td>' + (r.working ? '<span class="muted">paycheck</span>' : fmt$(r.spending)) + (r.shortfall > 1 ? ' ⚠' : '') + '</td>' +
       (showConv ? '<td>' + (isConv ? '<b class="convamt">' + fmt$(r.conv) + '</b>' : '<span class="muted">—</span>') + '</td>' : '') +
@@ -2786,6 +2816,7 @@ function renderTable(cell) {
 function renderAssumptions(cell) {
   const p = cell.pen, i = INP;
   const items = [
+    PARTIAL_YEAR ? 'Your balances are as of today (' + TODAY_LABEL + '), so the ' + CUR_YEAR + ' row covers only the rest of this year — about ' + Math.max(1, Math.round(YEAR_LEFT * 100)) + '% of it. Growth and contributions already in this year\'s balances aren\'t counted again; full years start with ' + (CUR_YEAR + 1) + '.' : null,
     (!i.retired && cell.retireAge - i.curAge >= 25) ? 'This plan looks ' + (cell.retireAge - i.curAge) + ' years ahead. At that distance these numbers are a best-effort forecast, not a prediction — treat them as a compass for comparing habits and choices, re-check yearly, and know the assumptions here deliberately lean conservative (your Social Security estimate gets no growth between now and claiming, which understates it for a young planner).' : null,
     (i.boughtYrs > 0 && !p.retired) ? 'Bought-back service (' + i.boughtYrs + ' years, deposit paid) is added to your career years for eligibility and the pension formula, but not for the FERS supplement (civilian FERS years only).' : null,
     (i.sickHrs > 0 && !p.retired) ? 'Unused sick leave (' + Math.round(i.sickHrs).toLocaleString() + ' hours ≈ ' + (i.sickHrs / 2087).toFixed(2) + ' years) is added to your service for the pension computation (not for eligibility).' : null,
