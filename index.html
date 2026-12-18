@@ -1715,6 +1715,12 @@ function readInputs() {
     if (left !== null) { out.otherContrib = Math.max(0, left - out.rothIRA - out.spRothContrib - out.investAdd); out.saveDerived = true; }
   }
   out.saveYr = out.otherContrib + out.rothIRA + out.spRothContrib + out.investAdd;   // total planned yearly savings while working (Roths first)
+  // When a "Roth first" gift covers the Roth in the first full year, that amount isn't paycheck money — the paycheck
+  // checks (quick check, plan note, assumptions) use what pay really has to cover. The engine handles each year itself.
+  const giftMe = rothWindfallYears(out, 'me').includes(CUR_YEAR + 1), giftSp = out.hasSpouse && rothWindfallYears(out, 'sp').includes(CUR_YEAR + 1);
+  out.rothFromPay = giftMe ? 0 : out.rothIRA;
+  out.saveYrPay = out.saveYr - (giftMe ? out.rothIRA : 0) - (giftSp ? out.spRothContrib : 0);
+  out.rothGiftNote = (giftMe || giftSp) ? ' (Roth IRA from gifts in ' + [...new Set(rothWindfallYears(out, 'me').concat(giftSp ? rothWindfallYears(out, 'sp') : []))].sort().join(', ') + ')' : '';
   return out;
 }
 
@@ -2249,9 +2255,9 @@ function paycheckLeft(inp) {
 }
 function planNote(inp) {   // sentence explaining how the plan treated the savings-added number
   const left = paycheckLeft(inp);
-  if (left === null || left >= inp.saveYr) return '';
+  if (left === null || left >= inp.saveYrPay) return '';
   return left >= 0
-    ? ' <b>The plan credits only ' + fmt$(left) + '/yr to savings while you work</b> (what\'s actually left), not the ' + fmt$(inp.saveYr) + (inp.saveDerived ? ' of Roth IRA and account additions.' : ' you entered.')
+    ? ' <b>The plan credits only ' + fmt$(left) + '/yr to savings while you work</b> (what\'s actually left), not the ' + fmt$(inp.saveYrPay) + inp.rothGiftNote + (inp.saveDerived ? ' of Roth IRA and account additions.' : ' you entered.')
     : ' <b>The plan draws about ' + fmt$(-left) + '/yr out of savings while you work</b> to cover the difference — nothing gets added.';
 }
 
@@ -2263,7 +2269,7 @@ function sanityChecks(inp) {
     else if (d.adjusted) notes.push('At ' + fmt$(d.mo) + '/mo, the ' + d.label.toLowerCase() + ' loan can\'t be gone by the year you entered — the plan uses ' + d.payoff + ' instead (the earliest the payments could cover the balance).');
   }
   const th = inp.takeHome;
-  const saveMo = inp.saveYr / 12;
+  const saveMo = inp.saveYrPay / 12;   // what pay has to cover each month (a gift-funded Roth isn't pay money)
   const debtMo = inp.debts.reduce((a, d) => a + d.mo, 0);
   const firstSpend = inp.spendMo + debtMo;
   if (th > 0) {
@@ -2271,7 +2277,7 @@ function sanityChecks(inp) {
     if (bp > 0 && (th < bp * 0.7 || th > bp * 1.3))
       notes.push('Your take-home of ' + fmt$(th) + '/mo is quite different from what we\'d expect from ' + fmt$(inp.salary) + ' a year (our low-side guess is about ' + fmt$(bp) + '/mo after withholding, TSP, health insurance, and typical payroll deductions). It doesn\'t change the plan, but one of those numbers may be off — worth a second look.');
     if (saveMo > th * 0.5)
-      if (!inp.saveDerived) notes.push('You said ' + fmt$(inp.saveYr) + ' a year goes into savings (Roth IRA + other) — that\'s more than half your take-home. Double-check that\'s really what goes in.');
+      if (!inp.saveDerived) notes.push('You said ' + fmt$(inp.saveYrPay) + ' a year goes into savings' + (inp.rothFromPay > 0 ? ' (Roth IRA + other)' : '') + ' — that\'s more than half your take-home. Double-check that\'s really what goes in.');
     // What they actually live on now (entered, or take-home minus savings) — compare to the retirement plan.
     const liveOn = inp.spendNow > 0 ? inp.spendNow + debtMo : Math.max(0, th - saveMo);
     if (inp.spendNow > 0) {
@@ -2280,7 +2286,7 @@ function sanityChecks(inp) {
       if (outgo > thh * 1.1)
         notes.push('Spending ' + fmt$(inp.spendNow) + '/mo' + (debtMo ? ' plus ' + fmt$(debtMo) + '/mo in loans' : '') + (saveMo ? ' plus ' + fmt$(saveMo) + '/mo into savings' : '') + ' adds up to ' + fmt$(outgo) + '/mo — more than the ' + fmt$(thh) + '/mo coming in' + (thh > th ? ' (take-home plus other household income)' : '') + '.' + planNote(inp) + ' Double-check the numbers if that\'s not what\'s really happening.');
       else if (planNote(inp))
-        notes.push('Your income doesn\'t quite stretch to ' + fmt$(inp.saveYr) + '/yr of savings on top of spending' + (debtMo ? ' and loans' : '') + '.' + planNote(inp));
+        notes.push('Your income doesn\'t quite stretch to ' + fmt$(inp.saveYrPay) + '/yr of savings' + inp.rothGiftNote + ' on top of spending' + (debtMo ? ' and loans' : '') + '.' + planNote(inp));
       else if (outgo < thh * 0.8) {
         const extra = householdExtraNow(inp) / 12;
         const inParts = ['your take-home ' + fmt$(th)];
@@ -2289,7 +2295,7 @@ function sanityChecks(inp) {
         if (otherExtra > 0) inParts.push('other household income ' + fmt$(otherExtra));
         const outParts = ['spending ' + fmt$(inp.spendNow)];
         if (debtMo > 0) outParts.push('loans ' + fmt$(debtMo));
-        if (saveMo > 0) outParts.push('savings ' + fmt$(saveMo) + (inp.rothIRA + inp.spRothContrib > 0 ? ' (incl. Roth IRAs)' : ''));
+        if (saveMo > 0) outParts.push('savings ' + fmt$(saveMo) + (inp.saveYrPay - inp.otherContrib - inp.investAdd > 0 ? ' (incl. Roth IRAs)' : ''));
         notes.push('Coming in: ' + inParts.join(' + ') + ' = ' + fmt$(thh) + '/mo. Going out: ' + outParts.join(' + ') + ' = ' + fmt$(outgo) + '/mo. About <b>' + fmt$(thh - outgo) + '/mo isn\'t accounted for</b>. If that\'s really being saved somewhere, tell the plan where — other savings in step 2, your Roth IRA in step 2, or your spouse\'s Roth in step 8 all count — or check whether "spending now" covers the whole household.');
       }
     }
@@ -2864,9 +2870,9 @@ function renderAssumptions(cell) {
       (i.postRet*100).toFixed(1) + '%/yr in retirement. Withdrawals only cover what pension, Social Security, and other income don\'t. Required minimum distributions start at ' + rmdAgeFor(i.curAge) + '.',
     (paycheckLeft(i) !== null
       ? 'While working: take-home ' + fmt$(i.takeHomeYr / 12) + '/mo' + (i.takeHome > 0 ? '' : ' (our estimate)') + ((i.hasSpouse && i.spSS > 0) || i.sideInc > 0 ? ' plus household income already coming in (spouse Social Security, extra income)' : '') + ' minus ' + fmt$(i.spendNow) + '/mo spending' +
-        (i.debts.length ? ' and loan payments' : '') + ' leaves ' + fmt$(Math.max(0, paycheckLeft(i)) / 12) + '/mo — ' + (i.saveDerived ? 'that\'s what goes into savings each year (you left the savings box blank, so we use what\'s left)' : 'savings added each year is the smaller of that and the ' + fmt$(i.saveYr) + ' you entered') + (i.rothIRA > 0 ? ' (Roth IRA first)' : '') +
+        (i.debts.length ? ' and loan payments' : '') + ' leaves ' + fmt$(Math.max(0, paycheckLeft(i)) / 12) + '/mo — ' + (i.saveDerived ? 'that\'s what goes into savings each year (you left the savings box blank, so we use what\'s left)' : 'savings added each year is the smaller of that and the ' + fmt$(i.saveYrPay) + i.rothGiftNote + ' you entered') + (i.rothIRA > 0 ? ' (Roth IRA first)' : '') +
         (paycheckLeft(i) < 0 ? ', and the shortfall (' + fmt$(-paycheckLeft(i)) + '/yr) comes out of savings' : '') + '. Take-home rises with pay raises; spending with inflation.'
-      : 'While working, ' + fmt$(i.saveYr) + '/yr goes into savings' + (i.rothIRA > 0 ? ' (' + fmt$(i.rothIRA) + ' of it Roth IRA)' : '') + ' as entered, capped at what take-home leaves after loan payments (fill in spending now in step 4 and we\'ll check it against your spending too).'),
+      : 'While working, ' + fmt$(i.saveYrPay) + '/yr goes into savings' + (i.rothFromPay > 0 ? ' (' + fmt$(i.rothFromPay) + ' of it Roth IRA)' : '') + i.rothGiftNote + ' as entered, capped at what take-home leaves after loan payments (fill in spending now in step 4 and we\'ll check it against your spending too).'),
     'Other savings grow ' + (i.otherRet*100).toFixed(1) + '%/yr' +
       (i.invest.length ? '; ' + i.invest.map(a => '"' + a.what + '" (' + fmt$(a.bal) + (a.add ? ', +' + fmt$(a.add) + '/yr while working' : '') + ') grows ' + (a.ret*100).toFixed(1) + '%/yr').join('; ') + ' — when money is needed, the slowest-growing account is spent first, and any surplus is saved back into plain other savings' : '') +
       (i.rothBal > 0 || i.rothIRA > 0 ? '. Your Roth IRA (' + fmt$(i.rothBal) + (i.rothIRA > 0 ? ', +' + fmt$(i.rothIRA) + '/yr while working' : '') + ') grows the same, is tax-free, drawn last, and ' + rothRuleText(i.rothStart) : '') +
@@ -3118,15 +3124,15 @@ function renderSummary() {
   }
   row('TSP', fmt$(inp.tspBal) + (inp.retired ? '' : ' · ' + (inp.tspDollars ? fmt$(inp.tspMineYr) + '/yr you + ' + fmt$(inp.tspUspsYr) + ' USPS' : (inp.empPct*100).toFixed(0) + '% of pay + ' + (agencyPct(inp.empPct)*100).toFixed(1) + '% USPS') + (inp.tspRetOwn ? ' · your ' + (inp.tspRet*100).toFixed(1) + '% return' : '')));
   const left = paycheckLeft(inp);
-  const eff = left === null ? inp.saveYr : Math.min(inp.saveYr, left);
+  const planPay = inp.saveYrPay, eff = left === null ? planPay : Math.min(planPay, left);   // what pay has to cover (a gift-funded Roth isn't pay money)
   if (inp.tspStart > CUR_YEAR) row('TSP starts', inp.tspStart + ' (not contributing yet)');
   if (inp.rothBal > 0 || inp.rothIRA > 0 || rothWindfallYears(inp, 'me').length) row('Roth IRA', fmt$(inp.rothBal) + (inp.rothIRA > 0 ? ' · +' + fmt$(inp.rothIRA) + '/yr' + (inp.rothMaxOn ? ' (the max)' : '') : '') + (rothWindfallYears(inp, 'me').length ? ' · funded by windfalls ' + rothWindfallYears(inp, 'me').join(', ') : '') + ' · since ' + Math.max(inp.rothStart, 1990));
   row('Other savings', fmt$(inp.otherBal) + (inp.invest.length ? ' + ' + inp.invest.map(a => a.what + ' ' + fmt$(a.bal) + ' @ ' + (a.ret*100).toFixed(1) + '%').join(', ') : ''));
   if (!inp.retired && (inp.saveYr > 0 || (left !== null && left < 0)))
-    row('Added while working', (left === null || eff >= inp.saveYr
-      ? '+' + fmt$(inp.saveYr) + '/yr' + (inp.saveDerived ? ' — what\'s left of take-home after spending and loans' : '')
-      : eff >= 0 ? '+' + fmt$(eff) + '/yr — all your paycheck leaves (' + (inp.saveDerived ? 'Roth IRA and account additions total ' : 'you entered ') + fmt$(inp.saveYr) + ')'
-                 : 'nothing — you\'re ' + fmt$(-left) + '/yr short, so savings shrink') + (inp.rothIRA > 0 && eff > 0 ? ' · Roth IRA ' + fmt$(Math.min(inp.rothIRA, eff)) : ''), left !== null && eff < inp.saveYr);
+    row('Added while working', (left === null || eff >= planPay
+      ? '+' + fmt$(planPay) + '/yr' + (inp.saveDerived ? ' — what\'s left of take-home after spending and loans' : '') + inp.rothGiftNote
+      : eff >= 0 ? '+' + fmt$(eff) + '/yr — all your paycheck leaves (' + (inp.saveDerived ? 'Roth IRA and account additions total ' : 'you entered ') + fmt$(planPay) + inp.rothGiftNote + ')'
+                 : 'nothing — you\'re ' + fmt$(-left) + '/yr short, so savings shrink') + (inp.rothFromPay > 0 && eff > 0 ? ' · Roth IRA ' + fmt$(Math.min(inp.rothFromPay, eff)) : ''), left !== null && eff < planPay);
   if (!(inp.retired && inp.ssNow > 0)) row('Social Security at 67', ok(inp.ssFRA) ? fmt$(inp.ssFRA) + '/mo (62: ' + fmt$(inp.ss62) + ', 70: ' + fmt$(inp.ss70) + ')' : need, !ok(inp.ssFRA));
   const L = liveOnNow();
   if (L) row('Spending now (before retirement)', (L.entered ? '' : 'about ') + fmt$(L.liveOn) + '/mo' + (L.debtMo > 0 ? ' + ' + fmt$(L.debtMo) + '/mo loans' : '') + (L.entered ? '' : ' (our estimate)'));
