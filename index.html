@@ -1087,19 +1087,34 @@
         <div class="help" id="ownInsNote" style="display:none"></div>
         <div class="help" id="ownInsHelp">Only used in "stop working early" plans (striped boxes in the grid). Leaving before an immediate pension means FEHB/PSHB can't continue into retirement, so from then until Medicare at 65 the plan charges this instead (today's dollars, rising with medical inflation). $700/mo is a rough single-person marketplace figure — put in a real quote if you have one.</div>
       </div>
-      <div class="field">
-        <label for="sickHrs">Unused sick leave at retirement (hours)</label>
-        <div class="inputrow"><input id="sickHrs" type="text" inputmode="numeric" value="0"><span class="suffix">hrs</span></div>
-        <div class="help">Counts toward the pension computation (2,087 hrs = 1 year), not toward eligibility. Filled from your benefits statement if you use it; we assume the balance you enter is what you'll have.</div>
+      <div class="field" style="grid-column:1 / -1">
+        <h3 class="subhead" style="margin-top:6px">Your leave — from your pay stub</h3>
+        <div class="help">Both balances are on your earnings statement. <b>Sick leave</b> is never lost and adds to your pension service. <b>Annual leave</b> has a yearly cap: hours above it are forfeited at the end of each leave year (early January), and what you're paid for at retirement depends on your position — so this also tells you whether you need to take time off before you go.</div>
       </div>
       <div class="field">
-        <label for="alHrs">Annual leave hours you'll have when you retire</label>
+        <label for="sickHrs">Sick leave hours on your pay stub now</label>
+        <div class="inputrow"><input id="sickHrs" type="text" inputmode="numeric" value="0"><span class="suffix">hrs</span></div>
+        <div class="help">Full-time employees earn 4 hours a pay period (104 a year) with no cap. We add that until you retire; the total counts toward the pension computation (2,087 hrs = 1 year), not toward eligibility.</div>
+      </div>
+      <div class="field">
+        <label for="alNow">Annual leave hours on your pay stub now</label>
+        <div class="inputrow"><input id="alNow" type="text" inputmode="numeric" placeholder="hours"><span class="suffix">hrs</span></div>
+        <div class="help">Your current balance. You earn 8 hours a pay period with 15+ years of service (208 a year), 6 with 3–15 years, 4 under 3.</div>
+      </div>
+      <div class="field">
+        <label for="alUseDays">Days off you plan to take each year until you retire, roughly</label>
+        <div class="inputrow"><input id="alUseDays" type="text" inputmode="numeric" placeholder="e.g. 15"><span class="suffix">days</span></div>
+        <div class="help">Vacation and other annual leave you actually use, in 8-hour days. Blank means none.</div>
+      </div>
+      <div class="field" style="grid-column:1 / -1">
+        <label for="alHrs">Annual leave paid out when you retire (hours)</label>
         <select id="alHow" aria-label="How to figure your annual leave at retirement">
-          <option value="enter" selected>I'll enter the hours</option>
+          <option value="project" selected>Work it out from my balance and days off above</option>
+          <option value="enter">I'll enter the hours myself</option>
         </select>
         <div class="inputrow" style="margin-top:6px"><input id="alHrs" type="text" inputmode="numeric" placeholder="hours"><span class="suffix">hrs</span></div>
         <div class="help" id="alNote" style="display:none"></div>
-        <div class="help">Paid as a taxable lump sum when you leave, at your hourly pay then (yearly pay ÷ 2,080); it lands in other savings that year. Your pay stub shows today's balance, but the payout depends on the balance <b>when you retire</b>. Most people who retire at the end of a leave year with a full bank are paid the carryover maximum plus everything earned that year — 8 hours a pay period with 15+ years of service (208 a year), 6 with 3–15 years, 4 under 3. The 440-hour cap is the standing rule (ELM 512.321); union agreements raised it to 520 one year at a time through 2025. <b>Carriers, clerks and other craft employees:</b> the manual (ELM 512.732) pays your final year's leave only up to the carryover cap — anything above it is given as leave before you go, not paid — unless you leave under a VERA early-out, so the maximum choices can run a little high for you. EAS employees are paid for all of it. Retiring mid-year, the earned part is smaller. If your situation differs, type your own hours instead.</div>
+        <div class="help">Paid as a taxable lump sum at your hourly pay then (yearly pay ÷ 2,080); it lands in other savings the year you retire. The cap is <b>440 hours for craft</b> employees (520 for the 2026 leave year under the union agreement; we use 440 after that unless it's extended) and <b>560 for EAS</b>. <b>Craft:</b> the manual (ELM 512.732) pays out only up to the cap — leave earned in your final year above it must be taken as time off before you go, or it's lost (VERA early-outs are paid for all of it). <b>EAS:</b> paid for the carryover plus everything earned in the final year. We assume you retire at the end of a leave year, when the payout is biggest.</div>
       </div>
       <div class="field">
         <label for="suppOverride">FERS supplement, monthly (optional)</label>
@@ -1369,11 +1384,37 @@ const tspMineNow = inp => inp.tspDollars ? inp.tspMineYr : inp.salary * Math.min
 const tspUspsNow = inp => inp.tspDollars ? inp.tspUspsYr : inp.salary * agencyPct(inp.empPct);
 // Annual leave at retirement: hours entered, or the USPS maximum (carryover cap + a final year's accrual at the rate for your service then).
 const alAccrualPerYear = yos => (yos >= 15 ? 8 : yos >= 3 ? 6 : 4) * 26;
-function alHours(inp) {
+const SICK_PER_YEAR = 104;                                            // full-time: 4 hours a pay period, no cap
+const alCap = (inp, year) => inp.empType === 'eas' ? 560 : (year <= 2026 ? 520 : 440);   // carryover cap for that leave year (craft 520 under the 2026 MOU)
+// Annual leave year by year from today's balance to a retirement at the end of retYear's leave year.
+function alProject(inp, retireAge) {
+  const retYear = CUR_YEAR + Math.max(0, Math.round(retireAge - inp.curAge));
+  const use = Math.max(0, inp.alUseDays || 0) * 8;
+  let bal = Math.max(0, inp.alNow || 0); const lost = [];
+  for (let year = CUR_YEAR; year <= retYear; year++) {
+    const frac = (year === CUR_YEAR && PARTIAL_YEAR) ? YEAR_LEFT : 1;                 // this year: only what's left of it
+    bal = Math.max(0, bal + (alAccrualPerYear((inp.yos || 0) + (year - CUR_YEAR)) - use) * frac);
+    if (year < retYear) { const cap = alCap(inp, year), over = bal - cap; if (over > 0.5) lost.push({ year, hrs: over }); bal = Math.min(bal, cap); }
+  }
+  const cap = alCap(inp, retYear), payHrs = inp.empType === 'eas' ? bal : Math.min(bal, cap);
+  return { retYear, bal, payHrs, mustUse: bal - payHrs, lost, lostTotal: lost.reduce((a, l) => a + l.hrs, 0), use, cap };
+}
+function alHours(inp, retireAge) {
   if (inp.retired) return 0;
-  const cap = parseInt(inp.alHow, 10);
-  if (!(cap > 0)) return Math.max(0, inp.alHrsEntered || 0);
-  return cap + alAccrualPerYear((inp.yos || 0) + 1);   // service by your last year: at least a year more than today
+  if (inp.alHow === 'enter') return Math.max(0, inp.alHrsEntered || 0);
+  return alProject(inp, retireAge).payHrs;
+}
+const sickAt = (inp, retireAge) => Math.max(0, inp.sickHrs || 0) + (inp.retired ? 0 : SICK_PER_YEAR * Math.max(0, retireAge - inp.curAge));
+const days = h => Math.round(h / 8);
+// One-paragraph leave summary for a plan that retires at retireAge (results assumptions, report).
+function alPlanNote(i, retireAge) {
+  const hrs = alHours(i, retireAge), val = fmt$(hrs * i.salary / 2080);
+  if (i.alHow === 'enter') return 'Annual leave: ' + Math.round(hrs).toLocaleString() + ' hours you entered ≈ ' + val + ' at today\'s pay, paid as a taxable lump sum the year you retire (lands in other savings).';
+  const pr = alProject(i, retireAge);
+  let t = 'Annual leave: about ' + Math.round(pr.payHrs).toLocaleString() + ' hours paid out when you retire at ' + retireAge + ' (≈ ' + val + ' at today\'s pay, more with raises) — from ' + Math.round(i.alNow).toLocaleString() + ' hours now, earning ' + alAccrualPerYear((i.yos || 0) + 1) + ' a year' + (pr.use > 0 ? ' and using ' + pr.use + ' (' + days(pr.use) + ' days)' : ' and using none') + '.';
+  if (pr.mustUse > 0.5) t += ' Another ' + Math.round(pr.mustUse) + ' hours earned in your final year can\'t be paid out — take them as about ' + days(pr.mustUse) + ' days off before you go, or lose them.';
+  if (pr.lostTotal > 0.5) t += ' Before that you\'d forfeit about ' + Math.round(pr.lostTotal) + ' hours over the ' + pr.cap + '-hour cap at the end of ' + pr.lost.map(l => l.year).join(', ') + ' — use them or lose them.';
+  return t;
 }
 // Planned TSP percentage change: share of this year's contributions made at the new rate (0 before, 1 after, part-way in the year it starts).
 function tspChgFrac(inp, year, t) {
@@ -1752,7 +1793,7 @@ function readInputs() {
     survivor: parseFloat($('survivor').value),
     horizon: Math.max(80, Math.min(105, numOr('horizon', 95))),
     suppOverride: num('suppOverride'),  // NaN → auto
-    empType: $('empType').value, sickHrs: numOr('sickHrs', 0), alHow: $('alHow').value, alHrsEntered: numOr('alHrs', 0),
+    empType: $('empType').value, sickHrs: numOr('sickHrs', 0), alHow: $('alHow').value === 'enter' ? 'enter' : 'project', alHrsEntered: numOr('alHrs', 0), alNow: numOr('alNow', 0), alUseDays: numOr('alUseDays', 0),
     taxOn: $('taxOn').checked,
     stateRate: numOr('stateRate', 0) / 100,
     rothPct: 0,   // (retired input — Roth balances are entered directly now)
@@ -1767,7 +1808,8 @@ function readInputs() {
   out.investAdd = out.invest.reduce((a, x) => a + x.add, 0);
   // Yearly take-home the working-year model runs on: what they entered, else our ballpark.
   out.takeHomeYr = (out.takeHome > 0 ? out.takeHome : Math.max(0, ballparkTakeHome(out))) * 12;
-  out.alHrs = alHours(out); out.alPayout = out.alHrs * out.salary / 2080;   // leave payout in today's dollars; grows with pay in the engine
+  out.alIllAge = Math.max(out.curAge + 1, Math.ceil(mraFor(out.curAge) - 1e-9));   // illustrative retirement age for the step-9 note; each plan uses its own
+  out.alHrs = alHours(out, out.alIllAge); out.alPayout = out.alHrs * out.salary / 2080;   // leave payout in today's dollars; grows with pay in the engine
   // Savings box left blank: use what the paycheck leaves after spending and loans (needs take-home + spending now).
   // Statement dollars with both USPS boxes blank: use the usual USPS formula (1% automatic + match on up to 5%) on the
   // contribution rate implied by their own dollars, as the help text promises.
@@ -1859,7 +1901,7 @@ function pensionInfo(inp, retireAge) {
   const suppYrs = yosR - (inp.boughtYrs || 0);                          // ...but the supplement uses civilian FERS years only
   const high3R = inp.high3 * Math.pow(1 + inp.salGrowth, Math.max(0, retireAge - inp.curAge));
   const mult = (retireAge >= 62 && yosR >= 20) ? 0.011 : 0.01;
-  const yosCalc = yosR + (inp.sickHrs || 0) / 2087;          // sick leave counts for the computation, not eligibility
+  const yosCalc = yosR + sickAt(inp, retireAge) / 2087;      // sick leave (today's balance + 104 hrs/yr until then) counts for the computation, not eligibility
   const gross = mult * high3R * yosCalc;
   const mra = mraFor(inp.curAge), mraYr = Math.ceil(mra - 1e-9);   // annual model: the first whole age at or past the MRA
   const eligible = (retireAge >= 62 && yosR >= 5) || (retireAge >= 60 && yosR >= 20) || (retireAge >= mraYr && yosR >= 30);
@@ -2110,7 +2152,7 @@ function simulate(inp, retireAge, claimAge, order) {
       // taxes — loop a few times until it settles (converges fast).
       // (spouse take-home is after-tax money and isn't taxed again here; a second pension is taxed unless marked tax-free)
       // annual-leave lump sum in the first retirement year (taxable, lands in other savings)
-      alLump = (!inp.retired && age === retireAge && inp.alPayout > 0) ? inp.alPayout * Math.pow(1 + inp.salGrowth, t) : 0;
+      alLump = (!inp.retired && age === retireAge) ? alHours(inp, retireAge) * inp.salary / 2080 * Math.pow(1 + inp.salGrowth, t) : 0;   // leave payout at that year's pay
       if (alLump > 0) putTaxb(alLump);
       let ordBase = supp + pension + (inp.pen2Tax ? pen2 : 0) + spPen + spInc + payoffTsp + taxInterest + alLump;
       // ---- Roth conversion (TSP → Roth IRA) this year? Only in retirement, only in the chosen window,
@@ -2952,8 +2994,8 @@ function renderAssumptions(cell) {
     PARTIAL_YEAR ? 'Your balances are as of today (' + TODAY_LABEL + '), so the ' + CUR_YEAR + ' row covers only the rest of this year — about ' + Math.max(1, Math.round(YEAR_LEFT * 100)) + '% of it. Growth and contributions already in this year\'s balances aren\'t counted again; full years start with ' + (CUR_YEAR + 1) + '.' : null,
     (!i.retired && cell.retireAge - i.curAge >= 25) ? 'This plan looks ' + (cell.retireAge - i.curAge) + ' years ahead. At that distance these numbers are a best-effort forecast, not a prediction — treat them as a compass for comparing habits and choices, re-check yearly, and know the assumptions here deliberately lean conservative (your Social Security estimate gets no growth between now and claiming, which understates it for a young planner).' : null,
     (i.boughtYrs > 0 && !p.retired) ? 'Bought-back service (' + i.boughtYrs + ' years, deposit paid) is added to your career years for eligibility and the pension formula, but not for the FERS supplement (civilian FERS years only).' : null,
-    (i.sickHrs > 0 && !p.retired) ? 'Unused sick leave (' + Math.round(i.sickHrs).toLocaleString() + ' hours ≈ ' + (i.sickHrs / 2087).toFixed(2) + ' years) is added to your service for the pension computation (not for eligibility).' : null,
-    (i.alPayout > 0 && !p.retired) ? 'Your unused annual leave (' + Math.round(i.alHrs).toLocaleString() + ' hours' + (parseInt(i.alHow, 10) > 0 ? ', the USPS maximum' : '') + ' ≈ ' + fmt$(i.alPayout) + ' at today\'s pay) is paid out as a taxable lump sum in the year you retire and lands in other savings.' : null,
+    (!p.retired && sickAt(i, cell.retireAge) > 0) ? 'Sick leave: about ' + Math.round(sickAt(i, cell.retireAge)).toLocaleString() + ' hours by ' + cell.retireAge + ' (' + Math.round(i.sickHrs).toLocaleString() + ' now + 104 a year) ≈ ' + (sickAt(i, cell.retireAge) / 2087).toFixed(2) + ' years added to your service for the pension computation (not for eligibility).' : null,
+    (!p.retired && (alHours(i, cell.retireAge) > 0 || (i.alHow !== 'enter' && i.alNow > 0))) ? alPlanNote(i, cell.retireAge) : null,
     p.deferred ? 'You leave USPS at ' + cell.retireAge + ', before immediate-pension age, so the FERS pension is deferred: frozen at separation at ' + (p.mult*100).toFixed(1) + '% × ' + fmt$(p.high3R) + ' (High-3 at separation) × ' + p.yosR.toFixed(1) + ' years = ' + fmt$(p.gross) + '/yr gross (' + fmt$(p.net) + '/yr after the survivor choice), starting at age ' + p.startAge + ' with COLAs only from 62. No FERS supplement, and unused sick leave doesn\'t count on a deferred pension. Savings carry you until ' + p.startAge + '.' + (p.startAge === 60 ? ' (With 20+ years you could instead wait until 62 for the 1.1% rate — about 10% more, for two fewer years of checks.)' : '') + (p.mraPlus10 ? ' You\'re past your minimum retirement age (' + mraLabel(p.mra) + ') with 10+ years, so an MRA+10 retirement — a reduced pension right away or a postponed one, with health insurance continuing — may be the better route; it isn\'t modeled here, so ask HR.' : '') :
     p.retired ? 'FERS pension as entered: ' + fmt$(p.net) + '/yr' + (p.suppEligible ? ' plus the supplement of ' + fmt$(p.suppMo) + '/mo until 62' : '') + '. COLA ' + (i.fersCola*100).toFixed(1) + '%/yr from here on (from 62 if you\'re younger).' :
     'FERS pension: ' + (p.mult*100).toFixed(1) + '% × ' + fmt$(p.high3R) + ' (High-3 at retirement) × ' + p.yosCalc.toFixed(1) +
@@ -3072,7 +3114,7 @@ const SAVE_IDS = ['curAge','poStart','empType','salary','takeHome','high3','spen
                   'spAge','spSS','spNow','spSSStart','spSS62','spSS70','spTakeHome','spRetireAge','sp401k','sp401kContrib','spRoth','spRothContrib','spRothStart','spPenMo','spPenWhen','spPenAge','spPenCola',
                   'pen2Mo','pen2When','pen2Age','pen2Cola',
                   'preRet','postRet','otherRet','inflation','ssCola','fersCola','salGrowth','survivor','horizon','suppOverride','stateRate',
-                  'drawOrder','fehbMo','partB','qcdYr','convMode','convBracket','convAmt','convWhen','convFrom','convTo','sickHrs','alHrs','alHow','partBCredit','boughtYrs','ownInsMo',
+                  'drawOrder','fehbMo','partB','qcdYr','convMode','convBracket','convAmt','convWhen','convFrom','convTo','sickHrs','alHrs','alHow','alNow','alUseDays','partBCredit','boughtYrs','ownInsMo',
                   'psbRcd','psbPlan','psbGross','psbRet','psbHealth','psbTsp','psbSick','psbAL','psbEligDate','psbService'];
 function saveForm() {
   const path = $('pathRetired').getAttribute('aria-pressed') === 'true' ? 'retired' : $('pathNotCareer').getAttribute('aria-pressed') === 'true' ? 'notcareer' : 'working';
@@ -3139,7 +3181,8 @@ function loadForm() {
   safe(() => { if (o.qcdInSpend !== undefined) $('qcdInSpend').checked = !!o.qcdInSpend; });
   safe(() => { $('rothMaxOn').checked = !!o.rothMaxOn; $('spRothMaxOn').checked = !!o.spRothMaxOn; syncRothMax(); });
   safe(() => { $('tspChgOn').checked = !!o.tspChgOn; syncTspChg(); });
-  safe(() => { const al = parseFloat(String(o.alPayout || '').replace(/,/g, '')), sal = numOr('salary', 0); if (al > 0 && sal > 0 && !(numOr('alHrs', 0) > 0)) $('alHrs').value = String(Math.round(al * 2080 / sal)); });   // older saves held dollars
+  safe(() => { const al = parseFloat(String(o.alPayout || '').replace(/,/g, '')), sal = numOr('salary', 0); if (al > 0 && sal > 0 && !(numOr('alHrs', 0) > 0)) { $('alHrs').value = String(Math.round(al * 2080 / sal)); $('alHow').value = 'enter'; } });   // older saves held dollars
+  safe(() => { if ($('alHow').value !== 'enter' && $('alHow').value !== 'project') $('alHow').value = numOr('alHrs', 0) > 0 && !(numOr('alNow', 0) > 0) ? 'enter' : 'project'; });   // older saves held a max choice
   safe(syncConv);
   setSaveStatus('Loaded ' + count + ' saved entries' + (o.savedAt ? ' from ' + new Date(o.savedAt).toLocaleString() : '') + '.');
 }
@@ -3229,7 +3272,7 @@ function syncOwnInsNote(inp) {
 const ASSUME_LABELS = { preRet: 'TSP growth while working', postRet: 'TSP growth once retired', otherRet: 'other savings growth', inflation: 'inflation',
   ssCola: 'Social Security COLA', fersCola: 'FERS COLA', salGrowth: 'pay raises', horizon: 'plan to age', borrowRate: 'borrowing rate',
   ownInsMo: 'own insurance', drawOrder: 'which savings first', survivor: 'survivor benefit', partB: 'Part B', convBracket: 'conversion bracket', convWhen: 'conversion years' };
-const FACT_IDS = ['fehbMo', 'partBCredit', 'sickHrs', 'convAmt', 'convFrom', 'convTo'];
+const FACT_IDS = ['fehbMo', 'partBCredit', 'sickHrs', 'alNow', 'alUseDays', 'convAmt', 'convFrom', 'convTo'];
 function sameAsDefault(id) {
   const el = $(id); if (!el) return true;
   const d = String(FORM_DEFAULTS[id] === undefined ? '' : FORM_DEFAULTS[id]).trim(), v = String(el.value).trim();
@@ -3247,30 +3290,29 @@ function assumeChanged() {   // assumptions that differ from the defaults, as sh
   } catch (e) { return []; }
 }
 // The annual leave "maximum" choices depend on your position (step 1): craft 440 (or the 520 union carryover), EAS 560.
-function syncAlOptions() {
-  const sel = $('alHow'), eas = $('empType').value === 'eas', cur = sel.value;
-  const want = eas ? [['enter', 'I\'ll enter the hours'], ['560', 'EAS maximum: 560 carried over + the hours earned in my last year']]
-                   : [['enter', 'I\'ll enter the hours'], ['440', 'Craft maximum: 440 carried over + the hours earned in my last year'], ['520', 'Same, with the 520-hour carryover (union agreements, 2022–2025)']];
-  const have = Array.from(sel.options).map(o => o.value).join(',');
-  if (have !== want.map(w => w[0]).join(',')) {
-    sel.innerHTML = want.map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join('');
-    sel.value = want.some(w => w[0] === cur) ? cur : (cur === 'enter' ? 'enter' : (eas ? '560' : '440'));   // a max choice follows you across positions
-  }
-}
 function syncAlNote(inp) {
-  const note = $('alNote'), box = $('alHrs'), cap = parseInt(inp.alHow, 10);
-  const field = box.closest('.field');
+  const note = $('alNote'), box = $('alHrs'), field = box.closest('.field');
+  ['sickHrs', 'alNow', 'alUseDays'].forEach(id => { $(id).closest('.field').style.display = inp.retired ? 'none' : ''; });
+  const head = document.querySelector('label[for="sickHrs"]').closest('.field').previousElementSibling; if (head) head.style.display = inp.retired ? 'none' : '';
   if (inp.retired) { field.style.display = 'none'; return; }
   field.style.display = '';
-  if (cap > 0) {
-    const earned = alAccrualPerYear((inp.yos || 0) + 1);
-    box.value = String(cap + earned); box.disabled = true;
-    note.style.display = '';
-    note.textContent = cap + ' carried over + ' + earned + ' earned in your last year = ' + (cap + earned) + ' hours ≈ ' + fmt$(inp.alPayout) + ' at today\'s pay (more by then, with raises). Assumes you retire at the end of a leave year with a full bank.';
-  } else {
-    box.disabled = false; note.style.display = inp.alHrs > 0 ? '' : 'none';
-    if (inp.alHrs > 0) note.textContent = Math.round(inp.alHrs).toLocaleString() + ' hours ≈ ' + fmt$(inp.alPayout) + ' at today\'s pay (more by then, with raises).';
+  if (inp.alHow === 'enter') {
+    box.disabled = false; note.style.display = inp.alHrsEntered > 0 ? '' : 'none';
+    if (inp.alHrsEntered > 0) note.textContent = Math.round(inp.alHrsEntered).toLocaleString() + ' hours ≈ ' + fmt$(inp.alPayout) + ' at today\'s pay (more by then, with raises).';
+    return;
   }
+  box.disabled = true;
+  if (!(inp.alNow > 0)) { box.value = ''; note.style.display = ''; note.textContent = 'Enter your annual leave balance above and we\'ll work this out — and say whether you need to take time off before you go.'; return; }
+  const pr = alProject(inp, inp.alIllAge), acc = alAccrualPerYear((inp.yos || 0) + 1), cap0 = alCap(inp, CUR_YEAR), parts = [];
+  box.value = String(Math.round(pr.payHrs));
+  const thisYr = pr.lost.find(l => l.year === CUR_YEAR);
+  parts.push(thisYr ? '⚠ End of this leave year (early January): about ' + Math.round(thisYr.hrs) + ' hours over the ' + cap0 + '-hour cap — take ' + days(thisYr.hrs) + ' day' + (days(thisYr.hrs) === 1 ? '' : 's') + ' off by then or lose them.'
+                    : 'End of this leave year: under the ' + cap0 + '-hour cap, nothing lost.');
+  const net = acc - pr.use;
+  if (pr.retYear > CUR_YEAR + 1) parts.push(net > 0 ? 'After that you earn ' + acc + ' hours a year and plan to use ' + pr.use + ', so once you\'re at the cap you\'d lose about ' + Math.round(net) + ' hours (' + days(net) + ' days) a year. Taking ' + Math.ceil(acc / 8) + ' days a year keeps all of it.'
+                                             : 'After that you plan to use at least what you earn (' + acc + ' hours a year), so nothing is lost at year end.');
+  parts.push('Retiring at ' + inp.alIllAge + ' (' + pr.retYear + '): about ' + Math.round(pr.payHrs) + ' hours paid out ≈ ' + fmt$(pr.payHrs * inp.salary / 2080) + ' at today\'s pay' + (pr.mustUse > 0.5 ? '; another ' + Math.round(pr.mustUse) + ' hours earned that year must be taken as about ' + days(pr.mustUse) + ' days off before you go, or lost' : '') + '. Each plan in the results uses its own retirement year.');
+  note.style.display = ''; note.textContent = parts.join(' ');
 }
 function formSig() { try { const o = collectForm(); delete o.demo; return JSON.stringify(o); } catch (e) { return ''; } }
 function orderBestFresh() { return ORDER_BEST && ORDER_BEST.sig === formSig() ? ORDER_BEST : null; }
@@ -3289,7 +3331,7 @@ function syncSourceTags() {
     { const ob = orderBestFresh(), cur = $('drawOrder').value === 'other' ? 'other' : 'tsp';
       if (ob) tag('drawOrder', ob.same ? 'calc' : ob.order === cur ? 'entered' : 'missing', ob.same ? 'either order works about the same for your plan' : ob.order === cur ? 'best for your plan ✓' : orderName(ob.order) + ' does better for your plan'); }
     tag('empType', sameAsDefault('empType') ? 'missing' : 'entered', sameAsDefault('empType') ? 'default — check this' : 'you chose');
-    const alMax = parseInt($('alHow').value, 10) > 0; tag('alHrs', alMax ? 'calc' : (numOr('alHrs', 0) > 0 ? 'entered' : 'missing'), alMax ? 'worked out for you' : (numOr('alHrs', 0) > 0 ? 'you entered' : 'not entered'));
+    { const ent = $('alHow').value === 'enter'; tag('alHrs', ent ? (numOr('alHrs', 0) > 0 ? 'entered' : 'missing') : 'calc', ent ? (numOr('alHrs', 0) > 0 ? 'you entered' : 'not entered') : 'worked out for you'); }
     tag('suppOverride', String($('suppOverride').value).trim() === '' ? 'calc' : 'entered', String($('suppOverride').value).trim() === '' ? 'estimated for you' : 'you entered');
     tag('rothIRA', 'calc', $('rothMaxOn').checked ? 'worked out for you' : '');
     tag('spRothContrib', 'calc', $('spRothMaxOn').checked ? 'worked out for you' : '');
@@ -3350,8 +3392,13 @@ function renderSummary() {
   if (inp.fehbOn) row('Health insurance in retirement', fmt$(inp.fehbMo) + '/mo now' + (inp.partB ? ' + Part B at 65 (or at retirement if later)' : ''));
   else if (!inp.retired) row('Health insurance in retirement', 'not included — your spending must cover the premiums (step 9)', true);
   if (!inp.retired) {
-    const blank = [['sickHrs', 'sick leave hours'], ['alHrs', 'annual leave hours']].filter(([id]) => numOr(id, 0) <= 0 && !(id === 'alHrs' && parseInt($('alHow').value, 10) > 0)).map(([, l]) => l);
+    const blank = [['sickHrs', 'sick leave hours'], ['alNow', 'annual leave hours'], ['alUseDays', 'days off a year']].filter(([id]) => numOr(id, 0) <= 0 && !(id !== 'sickHrs' && inp.alHow === 'enter' && inp.alHrsEntered > 0)).map(([, l]) => l);
     if (blank.length) row('Not entered (step 9)', blank.join(', ') + ' — the plan assumes none', true);
+    if (inp.alHow !== 'enter' && inp.alNow > 0) {
+      const pr = alProject(inp, inp.alIllAge);
+      if (pr.lostTotal > 0.5 || pr.mustUse > 0.5) row('Leave check', (pr.lostTotal > 0.5 ? 'you\'d forfeit about ' + Math.round(pr.lostTotal) + ' hours of annual leave before retiring' : '') + (pr.lostTotal > 0.5 && pr.mustUse > 0.5 ? ', and ' : '') + (pr.mustUse > 0.5 ? 'about ' + days(pr.mustUse) + ' days of final-year leave must be taken, not paid' : '') + ' — see step 9', true);
+      else row('Leave check', 'nothing lost on your current pace' + (pr.use > 0 ? ' (' + days(pr.use) + ' days off a year)' : ''));
+    }
   }
   if (inp.qcdYr > 0) row('Giving from TSP/IRA (70½+)', fmt$(inp.qcdYr) + '/yr, tax-free');
   if (inp.convMode !== 'none') row('Roth conversions', (inp.convMode === 'bracket' ? 'fill the ' + Math.round(inp.convBracket * 100) + '% bracket' : fmt$(inp.convAmt) + '/yr') + (inp.convWhen === 'gap' ? ', gap years' : ', ' + inp.convFrom + '–' + inp.convTo));
@@ -3366,7 +3413,6 @@ function renderSummary() {
   let checks = [];
   try { checks = ok(inp.salary) ? sanityChecks(inp) : []; } catch (e) {}
   syncOwnInsNote(inp);
-  syncAlOptions();
   syncAlNote(inp);
   syncSourceTags();
   $('sumChecks').innerHTML = livingComparison(inp) +
@@ -3409,7 +3455,8 @@ function applyForm(o) {    // mirror of loadForm, from an object
   if (o.qcdInSpend !== undefined) $('qcdInSpend').checked = !!o.qcdInSpend;
   $('rothMaxOn').checked = !!o.rothMaxOn; $('spRothMaxOn').checked = !!o.spRothMaxOn; syncRothMax();
   $('tspChgOn').checked = !!o.tspChgOn; syncTspChg();
-  { const al = parseFloat(String(o.alPayout || '').replace(/,/g, '')), sal = numOr('salary', 0); if (al > 0 && sal > 0 && !(numOr('alHrs', 0) > 0)) $('alHrs').value = String(Math.round(al * 2080 / sal)); }
+  { const al = parseFloat(String(o.alPayout || '').replace(/,/g, '')), sal = numOr('salary', 0); if (al > 0 && sal > 0 && !(numOr('alHrs', 0) > 0)) { $('alHrs').value = String(Math.round(al * 2080 / sal)); $('alHow').value = 'enter'; } }
+  if ($('alHow').value !== 'enter' && $('alHow').value !== 'project') $('alHow').value = numOr('alHrs', 0) > 0 && !(numOr('alNow', 0) > 0) ? 'enter' : 'project';
   setPath(o.path || 'working');
   DEMO_KIND = o.demo || null;
   syncSpouseSS(); syncPayoff(); syncGrowthNote(); syncTakeHomeHint(); syncSpendAnchor(); syncConv(); renderSummary();
@@ -3865,7 +3912,7 @@ $('psbApply').addEventListener('click', () => {
   if (health > 0) { $('fehbUnit').value = 'mo'; $('fehbMo').value = Math.round(health / 12).toLocaleString('en-US'); fire('fehbUnit'); fire('fehbMo'); done.push('health premium ' + fmt$(Math.round(health / 12)) + '/mo'); }
   if (!isNaN(tsp) && tsp >= 0) { $('tspPct').value = String(tsp); fire('tspPct'); done.push('TSP ' + tsp + '%'); }
   if (sick > 0) { $('sickHrs').value = Math.round(sick).toLocaleString('en-US'); fire('sickHrs'); done.push('sick leave ' + Math.round(sick).toLocaleString() + ' hrs (≈ ' + (sick / 2087).toFixed(2) + ' yrs toward the pension)'); }
-  if (al > 0 && numOr('salary', 0) > 0) { const hrs = Math.round(al * 2080 / numOr('salary', 0)); $('alHow').value = 'enter'; fire('alHow'); $('alHrs').value = String(hrs); fire('alHrs'); done.push('annual leave ' + hrs.toLocaleString() + ' hrs today (≈ ' + fmt$(Math.round(al)) + ') — see step 9 for the maximum at retirement'); }
+  if (al > 0 && numOr('salary', 0) > 0) { const hrs = Math.round(al * 2080 / numOr('salary', 0)); $('alHow').value = 'project'; fire('alHow'); $('alNow').value = String(hrs); fire('alNow'); done.push('annual leave ' + hrs.toLocaleString() + ' hrs today (≈ ' + fmt$(Math.round(al)) + ') — step 9 projects it to retirement'); }
   // cross-checks
   try {
     const inp = readInputs();
@@ -3910,8 +3957,8 @@ function syncGrowthNote() {
 })();
 function syncTspChg() { const on = $('tspChgOn').checked && $('tspChgOn').closest('label').style.display !== 'none'; $('tspChgFields').style.display = on ? '' : 'none'; }
 $('empType').addEventListener('change', renderSummary);
-$('alHow').addEventListener('change', () => { if (parseInt($('alHow').value, 10) <= 0 || isNaN(parseInt($('alHow').value, 10))) $('alHrs').value = ''; renderSummary(); });
-$('alHrs').addEventListener('input', renderSummary);
+$('alHow').addEventListener('change', () => { if ($('alHow').value === 'enter') { $('alHrs').disabled = false; $('alHrs').value = ''; } renderSummary(); });
+['alHrs', 'alNow', 'alUseDays', 'sickHrs'].forEach(id => $(id).addEventListener('input', renderSummary));
 $('tspChgOn').addEventListener('change', () => { syncTspChg(); if ($('tspChgOn').checked) $('tspChgPct').focus(); renderSummary(); });
 ['tspChgPct', 'tspChgMo', 'tspChgYr'].forEach(id => $(id).addEventListener(id === 'tspChgMo' ? 'change' : 'input', renderSummary));
 (function () {   // which period the tsp.gov return covers
@@ -4023,6 +4070,11 @@ function buildPrintReport() {
   if (i.rothBal > 0 || i.rothIRA > 0 || rothWindfallYears(i, 'me').length) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr while working' + (i.rothMaxOn ? ', the max' : '') + ')' : '') + (rothWindfallYears(i, 'me').length ? ' (funded by windfalls ' + rothWindfallYears(i, 'me').join(', ') + ')' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
   add('Other savings', fmt$(i.otherBal) + (i.otherContrib ? ' (+' + fmt$(i.otherContrib) + '/yr while working' + (i.saveDerived ? ', what take-home leaves after spending and loans' : '') + ')' : ''));
   i.invest.forEach(a => add(a.what, fmt$(a.bal) + (a.add ? ' (+' + fmt$(a.add) + '/yr while working)' : '') + ' at ' + (a.ret*100).toFixed(1) + '%/yr'));
+  if (!i.retired) {
+    const pr = i.alHow === 'enter' ? null : alProject(i, cell.retireAge);
+    add('Annual leave at retirement', Math.round(alHours(i, cell.retireAge)).toLocaleString() + ' hrs paid out' + (pr && pr.mustUse > 0.5 ? ' + ' + Math.round(pr.mustUse) + ' hrs to take as leave first' : '') + (pr && pr.lostTotal > 0.5 ? ' (about ' + Math.round(pr.lostTotal) + ' hrs forfeited before then on your pace)' : ''));
+    add('Sick leave at retirement', Math.round(sickAt(i, cell.retireAge)).toLocaleString() + ' hrs (' + (sickAt(i, cell.retireAge) / 2087).toFixed(2) + ' yrs toward the pension)');
+  }
   add('Withdrawal order', (SEL && SEL.order === 'other' ? 'Other savings first, then TSP' : 'TSP first, then other savings') + (ORDER_BEST ? (ORDER_BEST.same ? ' (either order about the same)' : ORDER_BEST.order === SEL.order ? ' (best for this plan)' : ' (' + orderName(ORDER_BEST.order) + ' would do better)') : ''));
   add('SS at 62 / 67 / 70 (monthly)', fmt$(i.ss62) + ' / ' + fmt$(i.ssFRA) + ' / ' + fmt$(i.ss70));
   add('Monthly spending (today’s $)', fmt$(i.spendMo) + ' → ' + fmt$(i.spend70s) + ' (70s) → ' + fmt$(i.spend80s) + ' (80s) → ' + fmt$(i.spend90s) + ' (90+)' + (i.taxOn ? ', before taxes' : ', incl. taxes'));
