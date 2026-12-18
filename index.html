@@ -323,6 +323,27 @@
 
   .scenario-title { font-size: 20px; font-weight: 600; margin: 4px 0 2px; }
   .scenario-sub { color: var(--ink-2); font-size: 15.5px; margin: 0 0 10px; }
+  /* plan in brief */
+  .brief { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 14px; }
+  .brief div { flex: 1 1 150px; border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 10px; background: var(--surface-2); min-width: 0; }
+  .brief span { display: block; font-size: 12.5px; color: var(--ink-2); }
+  .brief b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; margin-top: 2px; overflow-wrap: anywhere; }
+  .brief small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+  .brief .good b { color: var(--good); } .brief .short b { color: var(--critical); }
+  /* try a change */
+  .trybox { border: 1px solid var(--hairline); border-radius: 12px; padding: 12px 16px 6px; margin: 4px 0 16px; background: var(--surface); }
+  .trybox h3 { margin: 0 0 2px; font-size: 18px; }
+  .trybox .help { margin: 0 0 6px; }
+  .try-row { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 6px 16px; align-items: start; padding: 10px 0; border-top: 1px dotted var(--hairline); }
+  @media (max-width: 640px) { .try-row { grid-template-columns: 1fr; } }
+  .try-row .lbl { font-weight: 600; font-size: 15.5px; }
+  .try-row .ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+  .try-row .ctl .inputrow { width: 118px; } .try-row .ctl select { max-width: 100%; }
+  .try-row .ctl .unit { font-size: 14px; color: var(--ink-2); }
+  .try-row .res { font-size: 15.5px; color: var(--ink-2); padding-top: 2px; } .try-row .res b { color: var(--ink); }
+  .try-row label.stack { font-size: 13.5px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; margin-top: 6px; cursor: pointer; }
+  .try-all { margin: 10px 0 8px; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--surface-2); border-radius: 6px; font-size: 15.5px; }
+  .try-all .ghostbtn { margin-top: 8px; }
   .ordernote { background: var(--surface-2); border-left: 4px solid var(--accent); border-radius: 6px; padding: 8px 12px; }
   .ordernote:empty { display: none; }
   .spgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; margin: 8px 0; }
@@ -792,6 +813,24 @@
         <label for="spend90s">Age 90 and beyond</label>
         <div class="inputrow"><span class="prefix">$</span><input id="spend90s" type="text" inputmode="numeric" placeholder="same as before"></div>
       </div>
+      <div class="field" style="grid-column:1 / -1">
+        <h3 class="subhead" style="margin-top:6px">What "enough" means to you</h3>
+        <div class="help">Different people need the money at different times. Tell us the age that matters most and what you must still have in savings then, and every plan is judged by that — not by what's left at the very end. Leave the amount blank and plans are judged by whether the money lasts to the age in the assumptions (101 by default).</div>
+      </div>
+      <div class="field">
+        <label for="goalAge">The age that matters most</label>
+        <div class="inputrow"><input id="goalAge" type="text" inputmode="numeric" value="80"><span class="suffix">years old</span></div>
+        <div class="help">Often around 80: past it, hired help gets likelier and new income gets harder.</div>
+      </div>
+      <div class="field">
+        <label for="goalMin">Savings you must still have then (today's dollars)</label>
+        <div class="inputrow"><span class="prefix">$</span><input id="goalMin" type="text" inputmode="numeric" placeholder="e.g. 800,000"></div>
+        <div class="help">TSP plus other savings, in today's buying power. Results show the account figure for that year too.</div>
+      </div>
+      <div class="field">
+        <label for="goalGood">What you'd feel comfortable with (today's dollars, optional)</label>
+        <div class="inputrow"><span class="prefix">$</span><input id="goalGood" type="text" inputmode="numeric" placeholder="e.g. 1,000,000"></div>
+      </div>
     </div>
     <label class="spouse-toggle"><input type="checkbox" id="taxOn"><span>Take a rough stab at income taxes too</span></label>
     <div class="fields" id="taxFields" style="display:none">
@@ -1255,9 +1294,9 @@
 
     <section class="card">
       <h2>Pick your combination</h2>
-      <p class="cardsub">Each box tries one plan: retire at the age on the left, start Social Security at the age on top. The number is how long your money lasts. Yellow means <b>close call either way</b> — read those for margin and direction, not the exact edge. <b>Tap any box</b> to see its details below.</p>
+      <p class="cardsub" id="gridSub">Each box tries one plan: retire at the age on the left, start Social Security at the age on top. The number is how long your money lasts. Yellow means <b>close call either way</b> — read those for margin and direction, not the exact edge. <b>Tap any box</b> to see its details below.</p>
       <div class="gridwrap" id="gridwrap"></div>
-      <div class="gridlegend">
+      <div class="gridlegend" id="gridLegend">
         <span><span class="chip" style="background:var(--good-wash)"></span>✓ Lasts past <span id="legendHorizon">95</span> with a cushion</span>
         <span><span class="chip" style="background:var(--warning-wash)"></span>Close call — barely makes it, or runs out within a few years of <span id="legendHorizon2">95</span></span>
         <span><span class="chip" style="background:var(--serious-wash)"></span>Runs out in your 80s or early 90s</span>
@@ -1271,6 +1310,8 @@
       <h2>How this plan plays out</h2>
       <p class="scenario-title" id="scnTitle"></p>
       <p class="scenario-sub" id="scnSub"></p>
+      <div class="brief" id="briefBox"></div>
+      <div class="trybox" id="tryBox"></div>
       <p class="scenario-sub ordernote" id="orderNote"></p>
       <div class="scenario-sub ordernote" id="spStrip"></div>
       <div class="scenario-sub ordernote" id="rollNote"></div>
@@ -1762,6 +1803,7 @@ function readInputs() {
     spend70s: numOr('spend70s', num('spendMo')),
     spend80s: numOr('spend80s', numOr('spend70s', num('spendMo'))),
     spend90s: numOr('spend90s', numOr('spend80s', numOr('spend70s', num('spendMo')))),
+    goalAge: numOr('goalAge', 80), goalMin: numOr('goalMin', 0), goalGood: numOr('goalGood', 0),   // what "enough" means: savings (today's $) still there at goalAge
     debts: readDebts(),
     purchases: readPurchases(),
     borrowRate: numOr('borrowRate', 7) / 100,
@@ -2033,7 +2075,8 @@ function simulate(inp, retireAge, claimAge, order) {
         if (inp.hasSpouse && spouseAge >= 65) health += partBNet;
       }
     }
-    let spending = working ? 0 : spendBase * 12 * Math.pow(1 + inp.inflation, t) + debtPay + purch.cash + purch.pay + health;
+    const tryExtra = (!working && inp.tryTravel && age < retireAge + inp.tryTravel.years) ? inp.tryTravel.amt * Math.pow(1 + inp.inflation, t) : 0;   // "Try a change": travel budget in the first retired years
+    let spending = working ? 0 : spendBase * 12 * Math.pow(1 + inp.inflation, t) + debtPay + purch.cash + purch.pay + health + tryExtra;
     let qcd = 0;
 
     const wf = windfallIn(inp, year, age, spouseAge, working || spWorking), windfall = wf.total;
@@ -2275,6 +2318,13 @@ function buildGrid(inp) {
 }
 
 function bestCombo(grid) {
+  if (goalOn(INP)) {   // the earliest retirement age with a plan that clears the comfort line (else the minimum); within it, the most at the target age
+    const rank = c => { const g = goalInfo(c); return g.tier === 'good' ? 2 : g.tier === 'min' ? 1 : 0; };
+    const pick = cands => cands.reduce((b, c) => (!b || (c.ok && !b.ok) || (c.ok === b.ok && goalInfo(c).today > goalInfo(b).today)) ? c : b, null);
+    for (const want of [2, 1]) for (const row of grid.rows) { const cands = row.cols.filter(c => !c.na && rank(c) >= want); if (cands.length) return pick(cands); }
+    const all = []; for (const row of grid.rows) for (const c of row.cols) if (!c.na) all.push(c);
+    if (all.length) return pick(all);
+  }
   let best = null, firstOkRetire = null;
   for (const row of grid.rows) {
     for (const cell of row.cols) {
@@ -2298,6 +2348,8 @@ function bestCombo(grid) {
 // Traffic-light tiers. "Close call" (yellow) is deliberately wide: a pass with only a thin cushion
 // and a miss within a few years of the horizon are the same plan on either side of a line.
 function cellTier(cell) {
+  const g = goalInfo(cell);
+  if (g) { if (g.tier === 'good') return cell.ok ? 'ok' : 'warn'; if (g.tier === 'min') return 'warn'; return cell.lastsTo >= g.age ? 'serious' : 'crit'; }
   const spendYr = (INP.spendMo || 0) * 12;                       // today's dollars
   const cushionYrs = spendYr > 0 ? todayDollars(cell.endBal) / spendYr : 99;
   if (cell.ok) return cushionYrs >= 3 ? 'ok' : 'warn';
@@ -2326,11 +2378,12 @@ function renderGrid(grid) {
         b.classList.add('na'); b.textContent = '—'; b.title = cell.na;
         b.addEventListener('click', () => alert(cell.na));
       } else {
-        const tier = cellTier(cell);
+        const tier = cellTier(cell), g = goalInfo(cell);
         b.classList.add(tier);
         if (cell.deferred) b.classList.add('defer');
-        b.textContent = cell.ok ? (tier === 'ok' ? '✓ ' + INP.horizon + '+' : '✓ close') : String(cell.lastsTo);
-        b.title = (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge + ' (savings carry you; FERS pension starts at ' + cell.pen.startAge + (cell.pen.mraPlus10 ? '; you may also qualify for an MRA+10 retirement with health insurance continuing — not modeled here, ask HR' : '') + '), claim at ' : 'Retire at ' + cell.retireAge + ', claim at ') + cell.claimAge +
+        b.textContent = g ? fmtK(g.today) + (cell.ok ? '' : ' ·' + cell.lastsTo) : cell.ok ? (tier === 'ok' ? '✓ ' + INP.horizon + '+' : '✓ close') : String(cell.lastsTo);
+        if (g) b.title = (cell.deferred ? 'Stop working at USPS at ' : 'Retire at ') + cell.retireAge + ', Social Security at ' + cell.claimAge + ' — at ' + g.age + ': ' + fmt$(g.nominal) + ' (about ' + fmt$(g.today) + ' in today\'s dollars), ' + goalTierText(g) + (cell.ok ? '; money lasts past ' + INP.horizon : '; savings run out around ' + cell.lastsTo) + '.';
+        else b.title = (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge + ' (savings carry you; FERS pension starts at ' + cell.pen.startAge + (cell.pen.mraPlus10 ? '; you may also qualify for an MRA+10 retirement with health insurance continuing — not modeled here, ask HR' : '') + '), claim at ' : 'Retire at ' + cell.retireAge + ', claim at ') + cell.claimAge +
                   (cell.ok ? (tier === 'ok' ? ' — lasts past ' + INP.horizon + ' with a cushion' : ' — lasts past ' + INP.horizon + ', but with only a thin cushion (' + fmt$(todayDollars(cell.endBal)) + ' in today\'s dollars): a close call')
                            : (tier === 'warn' ? ' — runs out at ' + cell.lastsTo + ', within a few years of ' + INP.horizon + ': a close call' : ' — money runs out at ' + cell.lastsTo));
         b.addEventListener('click', () => selectScenario(cell));
@@ -2340,8 +2393,25 @@ function renderGrid(grid) {
     });
   }
   const wrap = $('gridwrap'); wrap.innerHTML = ''; wrap.appendChild(t);
+  syncGridText(goalOn(INP));
   const anyDef = grid.rows.some(r => r.cols.some(c => c.deferred));
   const dl = $('defLegend'); if (dl) dl.hidden = !anyDef;
+}
+
+// The grid caption and legend read differently when plans are judged against a target.
+const GRID_TEXT = {};
+function syncGridText(goal) {
+  const sub = $('gridSub'), leg = $('gridLegend');
+  if (!GRID_TEXT.sub) { GRID_TEXT.sub = sub.innerHTML; GRID_TEXT.leg = leg.innerHTML; }
+  if (!goal) { sub.innerHTML = GRID_TEXT.sub; leg.innerHTML = GRID_TEXT.leg; ['legendHorizon', 'legendHorizon2'].forEach(id => { const el = $(id); if (el) el.textContent = INP.horizon; }); return; }
+  const g = INP;
+  sub.innerHTML = 'Each box tries one plan: retire at the age on the left, start Social Security at the age on top. The number is what you\'d have in savings at <b>' + g.goalAge + '</b>, in today\'s dollars' + ' (a second number means the money later runs out at that age). <b>Tap any box</b> to see its details below.';
+  leg.innerHTML = '<span><span class="chip" style="background:var(--good-wash)"></span>' + (g.goalGood > g.goalMin ? 'At or above your ' + fmtK(g.goalGood) + ' comfort line' : 'Comfortably above your ' + fmtK(g.goalMin) + ' minimum') + ' at ' + g.goalAge + ', and the money lasts</span>' +
+    '<span><span class="chip" style="background:var(--warning-wash)"></span>Above your ' + fmtK(g.goalMin) + ' minimum' + (g.goalGood > g.goalMin ? ' but under the comfort line' : '') + ', or clears it but runs out later</span>' +
+    '<span><span class="chip" style="background:var(--serious-wash)"></span>Below your minimum at ' + g.goalAge + '</span>' +
+    '<span><span class="chip" style="background:var(--critical-wash)"></span>Runs out before ' + g.goalAge + '</span>' +
+    '<span><span class="chip" style="background:var(--surface-2);border:1px solid var(--hairline)"></span>— Not eligible / not advised</span>' +
+    '<span id="defLegend" hidden><span class="chip" style="background:var(--good-wash);background-image:repeating-linear-gradient(45deg,transparent 0 4px,var(--hairline) 4px 6px)"></span>Striped = stop working before the pension starts; savings carry you</span>';
 }
 
 // Rough monthly take-home from the pay figures: gross − employee TSP − FICA − federal (+state) income tax
@@ -2539,6 +2609,31 @@ function rothWindfallYears(inp, owner) { return [...new Set(inp.windfalls.filter
 // A future-dollar amount at the plan horizon, expressed in today's dollars (so "$300k at 101" isn't misread).
 function todayDollars(amt) { const yrs = INP.horizon - INP.curAge; return amt / Math.pow(1 + INP.inflation, yrs); }
 function endBalText(amt) { return fmt$(amt) + ' (about ' + fmt$(todayDollars(amt)) + ' in today\'s dollars)'; }
+// ---- "What enough means": how a plan stands at the age that matters (today's dollars), or null when no target is set ----
+const goalOn = inp => !!(inp && inp.goalMin > 0 && inp.goalAge > inp.curAge);
+function goalInfo(cell, inp) {
+  inp = inp || INP;
+  if (!goalOn(inp) || !cell || cell.na) return null;
+  const at = cell.rows.find(r => r.age === inp.goalAge) || cell.rows[cell.rows.length - 1];
+  const yrs = Math.max(0, inp.goalAge - inp.curAge), nominal = at ? at.total : 0, today = nominal / Math.pow(1 + inp.inflation, yrs);
+  let low = null;
+  for (const r of cell.rows) { if (r.working || r.age > inp.goalAge) continue; const td = r.total / Math.pow(1 + inp.inflation, r.t); if (!low || td < low.today) low = { age: r.age, today: td, nominal: r.total }; }
+  const good = inp.goalGood > inp.goalMin ? inp.goalGood : null;
+  const tier = (good ? today >= good : today >= inp.goalMin * 1.25) ? 'good' : today >= inp.goalMin ? 'min' : 'short';
+  return { age: inp.goalAge, nominal, today, low, tier, min: inp.goalMin, good };
+}
+function goalTierText(g) {   // short verdict words
+  if (g.tier === 'good') return g.good ? 'above your ' + fmtK(g.good) + ' comfort line' : 'comfortably above your ' + fmtK(g.min) + ' minimum';
+  if (g.tier === 'min') return 'above your ' + fmtK(g.min) + ' minimum' + (g.good ? ', under your ' + fmtK(g.good) + ' comfort line' : '');
+  return fmt$(g.min - g.today) + ' short of your ' + fmtK(g.min) + ' minimum';
+}
+function goalLeadHtml(best, g) {
+  const lasts = best.ok ? 'After that the money lasts past ' + INP.horizon + ' with about ' + fmt$(best.endBal) + ' left.' : 'After that, savings run out around age <b>' + best.lastsTo + '</b> — worth watching even with the target met.';
+  const who = INP.retired ? 'With your pension as it is' + (INP.ssNow > 0 ? ' and Social Security already started' : ', <b>starting Social Security at ' + best.claimAge + '</b>')
+    : (g.tier === 'short' ? 'Even the strongest combination — <b>' : 'The earliest plan that gets you there: <b>') + (best.deferred ? 'stop working at USPS at ' + best.retireAge : 'retire at ' + best.retireAge) + '</b>' + (best.deferred ? ' (savings carry you; the FERS pension starts at ' + best.pen.startAge + ')' : '') + ', <b>Social Security at ' + best.claimAge + '</b>' + (g.tier === 'short' ? ' —' : '.');
+  return '<p class="big">' + who + ' ' + (INP.retired || g.tier === 'short' ? 'that' : 'That') + ' gives you <b>' + fmt$(g.nominal) + ' at ' + g.age + '</b>, about <b>' + fmt$(g.today) + ' in today\'s dollars</b> — ' + goalTierText(g) + '.' +
+    (g.low && g.low.age < g.age ? ' The lowest point before then is about ' + fmt$(g.low.today) + ' (today\'s dollars) at ' + g.low.age + '.' : '') + ' ' + (g.tier === 'short' ? (best.ok ? 'The money does last past ' + INP.horizon + ', but not at the level you asked for.' : 'Savings run out around age ' + best.lastsTo + '.') : lasts) + '</p>';
+}
 // Knife-edge note: the earliest passing plan is one working year away from a failing one.
 // For young planners: a 30- or 40-year forecast is a compass, not a map — say so plainly,
 // then hand them one concrete, encouraging number to hold onto.
@@ -2564,26 +2659,27 @@ function knifeEdgeHtml(best) {
 
 function renderVerdict(best) {
   const v = $('verdict');
-  v.classList.toggle('bad', !best || !best.ok);
+  const g = best ? goalInfo(best) : null, pass = g ? g.tier !== 'short' : !!(best && best.ok);
+  v.classList.toggle('bad', !pass);
   const checks = sanityChecks(INP);
   const checkHtml = livingComparison(INP) + (checks.length
     ? '<div class="checks"><b>Worth a second look:</b><ul>' + checks.map(n => '<li>' + n + '</li>').join('') + '</ul></div>' : '');
-  if (best && best.ok) {
-    v.innerHTML = '<h2>Good news — the numbers can work. ✓</h2>' +
-      (INP.retired
+  if (best && pass) {
+    v.innerHTML = '<h2>Good news — the numbers can work. ✓</h2>' + (g ? goalLeadHtml(best, g) : '') +
+      (g ? '' : (INP.retired
         ? '<p class="big">With your pension as it is' + (INP.ssNow > 0 ? ' and Social Security already started' : ', <b>starting Social Security at ' + best.claimAge + '</b> works best') + '. Your money lasts past age '
         : '<p class="big">The earliest plan that holds up: <b>' + (best.deferred ? 'stop working at USPS at ' + best.retireAge + '</b> (savings carry you; the FERS pension starts at ' + best.pen.startAge + ')' : 'retire at ' + best.retireAge + '</b>') +
       ' and <b>start Social Security at ' + best.claimAge + '</b>. Your money lasts past age ') +
-      INP.horizon + ' with about <b>' + fmt$(best.endBal) + '</b> still in savings (about ' + fmt$(todayDollars(best.endBal)) + ' in today\'s dollars).</p>' + knifeEdgeHtml(best) + distanceNote(best) +
+      INP.horizon + ' with about <b>' + fmt$(best.endBal) + '</b> still in savings (about ' + fmt$(todayDollars(best.endBal)) + ' in today\'s dollars).</p>') + knifeEdgeHtml(best) + distanceNote(best) +
       '<p>That\'s not the only combination that works — green boxes below all pass. Tap around and see what feels right.</p>' +
       '<p>Curious how much your choices matter? Try a modest change to your spending, savings, or income above — a little less per month, a bit more into savings, a big purchase moved a year or two — and press the button again to see how the whole picture shifts.</p>' +
       deficitHtml(best) + rothImpactHtml(best) + (best.retireAge >= 63 ? hustleHtml(INP, earlierPlan(GRID, best), 'Want out a year sooner? Everyone has a side hustle these days:', false) : '') + checkHtml;
   } else if (best) {
     const preRet = best.lastsTo < best.retireAge;
-    v.innerHTML = '<h2>Not there yet — but here\'s the picture.</h2>' +
-      '<p class="big">Even the strongest combination (<b>' + (best.deferred ? 'stop USPS work at ' : 'retire at ') + best.retireAge + '</b>, <b>claim at ' + best.claimAge +
+    v.innerHTML = '<h2>Not there yet — but here\'s the picture.</h2>' + (g ? goalLeadHtml(best, g) : '') +
+      (g ? '' : '<p class="big">Even the strongest combination (<b>' + (best.deferred ? 'stop USPS work at ' : 'retire at ') + best.retireAge + '</b>, <b>claim at ' + best.claimAge +
       '</b>) sees savings run out around age <b>' + best.lastsTo + '</b>' +
-      (preRet ? ' — <b>before you even retire</b>. Your take-home doesn\'t cover today\'s spending, loan payments, and cash purchases, and other savings run dry making up the difference (nothing comes out of TSP before retirement).' : '.') + '</p>' +
+      (preRet ? ' — <b>before you even retire</b>. Your take-home doesn\'t cover today\'s spending, loan payments, and cash purchases, and other savings run dry making up the difference (nothing comes out of TSP before retirement).' : '.') + '</p>') +
       '<p>Levers that help most: work a little longer (every year adds pension, TSP, and Social Security), trim monthly spending, or double-check your Social Security numbers. Adjust above and press the button again.</p>' +
       deficitHtml(best) + rothImpactHtml(best) + (best.retireAge >= 63 ? hustleHtml(INP, cheapestFix(INP, GRID.rows.find(r => r.retireAge === best.retireAge)), 'Everyone has a side hustle these days —', true) : '') + checkHtml;
   } else {
@@ -2606,11 +2702,142 @@ function selectScenario(cell) {
   $('scnSub').textContent = cell.ok
     ? bits.join(' · ') + ' — lasts past ' + INP.horizon + ' with ' + endBalText(cell.endBal) + ' left.'
     : bits.join(' · ') + ' — savings run out around age ' + cell.lastsTo + '.';
+  renderBrief(cell); renderTry(cell);
   $('orderNote').innerHTML = orderComparison(cell);
   $('spStrip').innerHTML = spouseStrip(cell);
   $('rollNote').innerHTML = rolloverNotes(cell);
   drawBalance(cell); drawIncome(cell); renderTable(cell); renderAssumptions(cell); renderFBE(cell);
 }
+
+/* ================= plan in brief ================= */
+function firstRetiredIncomeMo(cell) {   // what comes in during the first full retired year, per month
+  const r = cell.rows.find(x => !x.working && !x.partial) || cell.rows.find(x => !x.working);
+  return r ? (r.pension + r.supp + r.mySS + r.spSS + r.spInc) / 12 : 0;
+}
+function renderBrief(cell) {
+  const i = INP, p = cell.pen, g = goalInfo(cell);
+  const lastW = [...cell.rows].reverse().find(r => r.working);
+  const k = (l, v, sub, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><span>' + l + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  const retYear = CUR_YEAR + (cell.retireAge - i.curAge), claimYear = CUR_YEAR + (cell.claimAge - i.curAge);
+  const taxes = i.taxOn ? cell.rows.reduce((a, r) => a + (r.tax || 0), 0) : 0;
+  $('briefBox').innerHTML =
+    (i.retired ? k('Status', 'Retired ' + i.retYear, 'age ' + i.curAge + ' today') : k(cell.deferred ? 'Leave USPS at' : 'Retire at', String(cell.retireAge), retYear + (cell.deferred ? ' · pension from ' + p.startAge : ''))) +
+    k('FERS pension', fmt$(Math.round(p.net / 12)) + '/mo', i.retired ? 'as entered' : (p.suppEligible ? '+ supplement ' + fmt$(p.suppMo) + '/mo to 62' : 'after survivor benefit')) +
+    k('Social Security', (i.retired && i.ssNow > 0 ? fmt$(i.ssNow) : fmt$(ssMonthlyAt(i, cell.claimAge))) + '/mo', i.retired && i.ssNow > 0 ? 'already started' : 'from ' + cell.claimAge + ' (' + claimYear + ')') +
+    k('Income, first retired year', fmt$(Math.round(firstRetiredIncomeMo(cell))) + '/mo', 'pension, supplement, Social Security, other income') +
+    (lastW ? k('Savings at retirement', fmt$(lastW.total), 'TSP ' + fmt$(lastW.tsp) + ' · other ' + fmt$(lastW.other)) : '') +
+    (g ? k('At ' + g.age, fmt$(g.nominal), 'about ' + fmt$(g.today) + ' today — ' + goalTierText(g), g.tier === 'short' ? 'short' : g.tier === 'good' ? 'good' : '') : '') +
+    (cell.ok ? k('Money lasts', 'past ' + i.horizon, 'about ' + fmt$(todayDollars(cell.endBal)) + ' left in today\'s dollars') : k('Money runs short', 'age ' + cell.lastsTo, 'see the year-by-year table')) +
+    (i.taxOn ? k('Lifetime income taxes', fmt$(taxes), 'estimated, all years') : '');
+}
+
+/* ================= try a change ================= */
+// One sentence per lever: what that change alone does to the selected plan. Ticked levers stack into one combined line.
+let TRY = null;   // { cell } the plan the levers are measured against
+function tryVariant(m) {   // m: { ret, claim, spend, inc, incUntil, travel, travelYrs, health }
+  const t = Object.assign({}, INP);
+  if (m.spend) ['spendMo', 'spend70s', 'spend80s', 'spend90s'].forEach(k => { t[k] = Math.max(0, (INP[k] || 0) + m.spend); });
+  if (m.inc > 0) { t.sideInc = (INP.sideInc || 0) + m.inc * 12; t.sideUntil = Math.max(INP.sideInc > 0 ? INP.sideUntil : 0, CUR_YEAR + (m.incUntil - INP.curAge)); }
+  if (m.travel > 0) t.tryTravel = { amt: m.travel, years: Math.max(1, m.travelYrs || 1) };
+  if (m.health === 'on') { t.fehbOn = true; if (!(t.fehbMo > 0)) t.fehbMo = 350; }
+  if (m.health === 'off') t.fehbOn = false;
+  return t;
+}
+function tryAges(m) {   // the ages a lever set asks for; retiring later than the claim age moves Social Security to retirement (the earnings test bites before 67)
+  const base = TRY.cell, r = base.retireAge + (m.ret || 0); let c = m.claim || base.claimAge, moved = false;
+  if (c < r && c < FRA) { c = Math.min(70, r); moved = true; }
+  return { r, c, moved };
+}
+function tryRun(m) {
+  const base = TRY.cell, { r, c, moved } = tryAges(m);
+  const row = GRID.rows.find(x => x.retireAge === r);
+  if (!row) return { na: 'The grid doesn\'t go to retiring at ' + r + '.' };
+  const gc = row.cols[GRID.claimAges.indexOf(c)];
+  if (!gc) return { na: 'Social Security can\'t start at ' + c + ' here.' };
+  if (gc.na) return { na: gc.na };
+  const alt = simulate(tryVariant(m), r, c, base.order); alt.retireAge = r; alt.claimAge = c; alt.claimMoved = moved;
+  return alt;
+}
+function tryText(alt, m) {
+  const base = TRY.cell;
+  if (alt.na) return '<b>Not available:</b> ' + alt.na;
+  const g0 = goalInfo(base), g1 = goalInfo(alt);
+  let t = '';
+  if (g1) {
+    const d = g1.today - g0.today;
+    t = 'Gives you <b>' + fmt$(g1.nominal) + ' at ' + g1.age + '</b>, about ' + fmt$(g1.today) + ' in today\'s dollars — <b>' + (Math.abs(d) < 500 ? 'about the same as' : fmt$(Math.abs(d)) + (d > 0 ? ' more than' : ' less than')) + ' your plan</b>; ' + goalTierText(g1) + '. ';
+  } else {
+    const d = todayDollars(alt.endBal) - todayDollars(base.endBal);
+    t = (alt.ok ? 'Leaves about <b>' + fmt$(todayDollars(alt.endBal)) + '</b> at ' + INP.horizon + ' in today\'s dollars' : 'Money runs out around <b>' + alt.lastsTo + '</b>') + (base.ok && alt.ok ? ' — <b>' + (Math.abs(d) < 500 ? 'about the same as' : fmt$(Math.abs(d)) + (d > 0 ? ' more than' : ' less than')) + ' your plan</b>' : '') + '. ';
+  }
+  if (g1) t += alt.ok ? 'Money lasts past ' + INP.horizon + '. ' : '<b>Runs out around ' + alt.lastsTo + '.</b> ';
+  if (alt.claimMoved) t += '(Social Security moved to ' + alt.claimAge + ' to match.) ';
+  if (m.ret) { const dp = alt.pen.net - base.pen.net; t += 'Pension ' + fmt$(Math.round(alt.pen.net / 12)) + '/mo (' + (dp >= 0 ? '+' : '−') + fmt$(Math.round(Math.abs(dp) / 12)) + '). '; }
+  if (m.claim && m.claim !== base.claimAge) { const d1 = ssMonthlyAt(INP, m.claim) - ssMonthlyAt(INP, base.claimAge); t += 'Social Security ' + fmt$(ssMonthlyAt(INP, m.claim)) + '/mo (' + (d1 >= 0 ? '+' : '−') + fmt$(Math.abs(d1)) + '). '; }
+  if (INP.taxOn) { const tx = x => x.rows.reduce((a, r) => a + (r.tax || 0), 0); const dt = tx(alt) - tx(base); if (Math.abs(dt) >= 1000) t += 'Lifetime taxes ' + (dt > 0 ? 'up ' : 'down ') + fmt$(Math.abs(dt)) + '. '; }
+  return t;
+}
+function renderTry(cell) {
+  TRY = { cell };
+  const box = $('tryBox'), i = INP;
+  if (i.retired) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  box.style.display = '';
+  const retOpts = [-3, -2, -1, 0, 1, 2, 3].filter(d => GRID.rows.some(r => r.retireAge === cell.retireAge + d)).map(d => '<option value="' + d + '"' + (d === 0 ? ' selected' : '') + '>' + (d === 0 ? 'As planned (' + cell.retireAge + ')' : (cell.retireAge + d) + ' — ' + Math.abs(d) + (Math.abs(d) === 1 ? ' year ' : ' years ') + (d < 0 ? 'earlier' : 'later')) + '</option>').join('');
+  const claimOpts = GRID.claimAges.map(c => '<option value="' + c + '"' + (c === cell.claimAge ? ' selected' : '') + '>' + (c === cell.claimAge ? 'As planned (' + c + ')' : c) + '</option>').join('');
+  const row = (id, lbl, ctl) => '<div class="try-row" data-row="' + id + '"><div><div class="lbl">' + lbl + '</div><div class="ctl">' + ctl + '</div><label class="stack"><input type="checkbox" class="try-stack" data-row="' + id + '"> add this to the combined result</label></div><div class="res" id="tryRes-' + id + '"></div></div>';
+  box.innerHTML = '<h3>Try a change</h3><p class="help">Each line changes one thing about this plan (retire at ' + cell.retireAge + ', Social Security at ' + cell.claimAge + ') and says plainly what it does — nothing above is changed. Tick the ones you want to see together.</p>' +
+    row('ret', 'Retire earlier or later', '<select id="tryRet">' + retOpts + '</select>') +
+    row('claim', 'Start Social Security at', '<select id="tryClaim">' + claimOpts + '</select>') +
+    row('spend', 'Spend more or less in retirement', '<div class="inputrow"><span class="prefix">$</span><input id="trySpend" type="text" inputmode="numeric" placeholder="±500"></div><span class="unit">a month (minus for less)</span>') +
+    row('inc', 'Extra income after retiring', '<div class="inputrow"><span class="prefix">$</span><input id="tryInc" type="text" inputmode="numeric" placeholder="1,000"></div><span class="unit">a month until age</span><div class="inputrow" style="width:72px"><input id="tryIncUntil" type="text" inputmode="numeric" value="' + Math.max(cell.retireAge + 5, 72) + '"></div>') +
+    row('travel', 'Travel or a big project', '<div class="inputrow"><span class="prefix">$</span><input id="tryTravel" type="text" inputmode="numeric" placeholder="10,000"></div><span class="unit">a year for</span><div class="inputrow" style="width:62px"><input id="tryTravelYrs" type="text" inputmode="numeric" value="10"></div><span class="unit">years from retirement</span>') +
+    row('health', 'Health insurance in retirement', '<select id="tryHealth"><option value="">As entered (' + (i.fehbOn ? 'kept' : 'not modeled') + ')</option><option value="on">Keep it (' + (i.fehbMo > 0 ? fmt$(i.fehbMo) : '$350') + '/mo + Part B)</option><option value="off">Drop it</option></select>') +
+    '<div class="try-all" id="tryAll" style="display:none"></div>';
+  box.querySelectorAll('input, select').forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', updateTry));
+  updateTry();
+}
+function tryMods() {   // the lever settings, each alone
+  const n = id => { const v = parseFloat(String($(id).value).replace(/[^0-9.\-]/g, '')); return isNaN(v) ? 0 : v; };
+  return {
+    ret: { ret: parseInt($('tryRet').value, 10) || 0 },
+    claim: { claim: parseInt($('tryClaim').value, 10) || TRY.cell.claimAge },
+    spend: { spend: n('trySpend') },
+    inc: { inc: Math.max(0, n('tryInc')), incUntil: Math.max(TRY.cell.retireAge + 1, n('tryIncUntil') || 72) },
+    travel: { travel: Math.max(0, n('tryTravel')), travelYrs: Math.max(1, n('tryTravelYrs') || 10) },
+    health: { health: $('tryHealth').value }
+  };
+}
+const tryActive = (id, m) => id === 'ret' ? m.ret !== 0 : id === 'claim' ? m.claim !== TRY.cell.claimAge : id === 'spend' ? m.spend !== 0 : id === 'inc' ? m.inc > 0 : id === 'travel' ? m.travel > 0 : m.health !== '';
+function updateTry() {
+  if (!TRY || !$('tryRet')) return;
+  const mods = tryMods(); let stacked = {}, nStack = 0, names = [];
+  for (const id of Object.keys(mods)) {
+    const m = mods[id], res = $('tryRes-' + id), on = tryActive(id, m);
+    res.innerHTML = on ? tryText(tryRun(m), m) : '<span style="color:var(--muted)">' + ({ ret: 'Pick a different age to see the effect.', claim: 'Pick a different age to see the effect.', spend: 'Enter an amount — 500 for more, -500 for less.', inc: 'Enter a monthly amount.', travel: 'Enter a yearly amount.', health: 'Choose keep or drop.' })[id] + '</span>';
+    const cb = document.querySelector('.try-stack[data-row="' + id + '"]');
+    if (cb && cb.checked && on) { Object.assign(stacked, m); nStack++; names.push({ ret: 'retirement age', claim: 'Social Security age', spend: 'spending', inc: 'extra income', travel: 'travel', health: 'health insurance' }[id]); }
+  }
+  const all = $('tryAll');
+  if (nStack >= 2) {
+    const alt = tryRun(stacked);
+    all.style.display = '';
+    all.innerHTML = '<b>All together</b> (' + names.join(', ') + '): ' + tryText(alt, stacked) +
+      (alt.na ? '' : '<div><button type="button" class="ghostbtn" id="tryAdopt">Make this my plan</button>' + (stacked.travel > 0 ? ' <span class="help" style="display:inline">(travel stays a what-if — add it as big purchases in step 6 to keep it)</span>' : '') + '</div>');
+  } else { all.style.display = 'none'; all.innerHTML = ''; }
+}
+document.addEventListener('click', e => {
+  if (!e.target || e.target.id !== 'tryAdopt' || !TRY) return;
+  const m = {}; const mods = tryMods();
+  Object.keys(mods).forEach(id => { const cb = document.querySelector('.try-stack[data-row="' + id + '"]'); if (cb && cb.checked && tryActive(id, mods[id])) Object.assign(m, mods[id]); });
+  const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); };
+  if (m.spend) ['spendMo', 'spend70s', 'spend80s', 'spend90s'].forEach(k => { if (k === 'spendMo' || String($(k).value).trim() !== '') set(k, String(Math.max(0, Math.round((INP[k] || 0) + m.spend)))); });
+  if (m.inc > 0) { set('sideInc', String(Math.round((INP.sideInc || 0) + m.inc * 12))); set('sideUntil', String(Math.max(INP.sideInc > 0 ? INP.sideUntil : 0, CUR_YEAR + (m.incUntil - INP.curAge)))); }
+  if (m.health === 'on') { $('fehbOn').checked = true; $('fehbOn').dispatchEvent(new Event('change', { bubbles: true })); if (!(numOr('fehbMo', 0) > 0)) set('fehbMo', '350'); }
+  if (m.health === 'off') { $('fehbOn').checked = false; $('fehbOn').dispatchEvent(new Event('change', { bubbles: true })); }
+  const { r, c } = tryAges(m);
+  $('goBtn').click();
+  setTimeout(() => { const row = GRID && GRID.rows.find(x => x.retireAge === r); const cell = row && row.cols[GRID.claimAges.indexOf(c)]; if (cell && !cell.na) selectScenario(cell); }, 50);
+});
 
 // OPM's Federal Ballpark Estimator: what to compare, and why the "will it last" answers legitimately differ.
 function renderFBE(cell) {
@@ -3105,7 +3332,7 @@ const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ss
                    'debtHomeBal','debtHomeMo','debtCarBal','debtCarMo','debtOtherBal','debtOtherMo','poAmt'];
 MONEY_IDS.forEach(id => $(id).addEventListener('blur', e => fmtField(e.target)));
 
-const SAVE_IDS = ['curAge','poStart','empType','salary','takeHome','high3','spendNow','tspBal','tspPct','tspChgPct','tspChgMo','tspChgYr','tspMineYr','tspAutoYr','tspMatchYr','tspRetPct','tspRetPeriod','tspFunds','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
+const SAVE_IDS = ['curAge','poStart','empType','salary','takeHome','high3','spendNow','tspBal','tspPct','tspChgPct','tspChgMo','tspChgYr','tspMineYr','goalAge','goalMin','goalGood','tspAutoYr','tspMatchYr','tspRetPct','tspRetPeriod','tspFunds','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
                   'spend70s','spend80s','spend90s',
                   'debtHomeBal','debtHomeMo','debtHomeYear','debtCarBal','debtCarMo','debtCarYear','debtOtherBal','debtOtherMo','debtOtherYear',
                   'p1What','p1Amt','p1Year','p1How','p2What','p2Amt','p2Year','p2How',
@@ -3270,9 +3497,9 @@ function syncOwnInsNote(inp) {
 }
 /* ---- where each box's value comes from: default / you changed this / not entered / worked out for you ---- */
 const ASSUME_LABELS = { preRet: 'TSP growth while working', postRet: 'TSP growth once retired', otherRet: 'other savings growth', inflation: 'inflation',
-  ssCola: 'Social Security COLA', fersCola: 'FERS COLA', salGrowth: 'pay raises', horizon: 'plan to age', borrowRate: 'borrowing rate',
+  ssCola: 'Social Security COLA', fersCola: 'FERS COLA', salGrowth: 'pay raises', horizon: 'plan to age', borrowRate: 'borrowing rate', goalAge: 'target age',
   ownInsMo: 'own insurance', drawOrder: 'which savings first', survivor: 'survivor benefit', partB: 'Part B', convBracket: 'conversion bracket', convWhen: 'conversion years' };
-const FACT_IDS = ['fehbMo', 'partBCredit', 'sickHrs', 'alNow', 'alUseDays', 'convAmt', 'convFrom', 'convTo'];
+const FACT_IDS = ['fehbMo', 'partBCredit', 'sickHrs', 'alNow', 'alUseDays', 'convAmt', 'convFrom', 'convTo', 'goalMin', 'goalGood'];
 function sameAsDefault(id) {
   const el = $(id); if (!el) return true;
   const d = String(FORM_DEFAULTS[id] === undefined ? '' : FORM_DEFAULTS[id]).trim(), v = String(el.value).trim();
@@ -3407,6 +3634,7 @@ function renderSummary() {
   const changed = assumeChanged();
   { const ob = orderBestFresh(), cur = inp.drawOrder, ran = ORDER_BEST !== null;
     row('Which savings first', orderName(cur) + (ob ? (ob.same ? ' — either order comes out about the same for your plan' : ob.order === cur ? ' — best for your plan' : ' — <b>' + orderName(ob.order) + ' does better</b> for your plan (see the results, or switch in step 9)') : ran ? ' — run the plan again to see which order is best for these numbers' : ' — run the plan to see which order is best for you'), !!(ob && !ob.same && ob.order !== cur)); }
+  row('Your target', goalOn(inp) ? fmt$(inp.goalMin) + (inp.goalGood > inp.goalMin ? '–' + fmt$(inp.goalGood) : '') + ' in savings at ' + inp.goalAge + ' (today\'s dollars) — plans are judged by this' : 'not set — plans are judged by the money lasting to ' + inp.horizon + ' (step 4)', !goalOn(inp));
   row('Assumptions in use', 'TSP ' + pct(inp.preRet) + ' working / ' + pct(inp.postRet) + ' retired, other savings ' + pct(inp.otherRet) + ', inflation ' + pct(inp.inflation) + ', COLA ' + pct(inp.ssCola) + ' SS / ' + pct(inp.fersCola) + ' FERS, raises ' + pct(inp.salGrowth) + ', to age ' + inp.horizon +
     (changed.length ? ' — <b>you changed:</b> ' + changed.join(', ') : ' — all defaults (see “Assumptions the plan uses” above)'));
   $('sumGrid').innerHTML = rows.join('');
@@ -3958,7 +4186,7 @@ function syncGrowthNote() {
 function syncTspChg() { const on = $('tspChgOn').checked && $('tspChgOn').closest('label').style.display !== 'none'; $('tspChgFields').style.display = on ? '' : 'none'; }
 $('empType').addEventListener('change', renderSummary);
 $('alHow').addEventListener('change', () => { if ($('alHow').value === 'enter') { $('alHrs').disabled = false; $('alHrs').value = ''; } renderSummary(); });
-['alHrs', 'alNow', 'alUseDays', 'sickHrs'].forEach(id => $(id).addEventListener('input', renderSummary));
+['alHrs', 'alNow', 'alUseDays', 'sickHrs', 'goalAge', 'goalMin', 'goalGood'].forEach(id => $(id).addEventListener('input', renderSummary));
 $('tspChgOn').addEventListener('change', () => { syncTspChg(); if ($('tspChgOn').checked) $('tspChgPct').focus(); renderSummary(); });
 ['tspChgPct', 'tspChgMo', 'tspChgYr'].forEach(id => $(id).addEventListener(id === 'tspChgMo' ? 'change' : 'input', renderSummary));
 (function () {   // which period the tsp.gov return covers
@@ -4035,7 +4263,7 @@ $('goBtn').addEventListener('click', () => {
   saveForm();
   INP = readInputs();
   GRID = buildGrid(INP);
-  $('legendHorizon').textContent = INP.horizon; $('legendHorizon2').textContent = INP.horizon;
+  ['legendHorizon', 'legendHorizon2'].forEach(id => { const el = $(id); if (el) el.textContent = INP.horizon; });   // the legend is rewritten when a target is set
   renderGrid(GRID);
   const best = bestCombo(GRID);
   renderVerdict(best);
@@ -4077,6 +4305,7 @@ function buildPrintReport() {
   }
   add('Withdrawal order', (SEL && SEL.order === 'other' ? 'Other savings first, then TSP' : 'TSP first, then other savings') + (ORDER_BEST ? (ORDER_BEST.same ? ' (either order about the same)' : ORDER_BEST.order === SEL.order ? ' (best for this plan)' : ' (' + orderName(ORDER_BEST.order) + ' would do better)') : ''));
   add('SS at 62 / 67 / 70 (monthly)', fmt$(i.ss62) + ' / ' + fmt$(i.ssFRA) + ' / ' + fmt$(i.ss70));
+  if (goalOn(i)) add('Your target', fmt$(i.goalMin) + (i.goalGood > i.goalMin ? '–' + fmt$(i.goalGood) : '') + ' in savings at ' + i.goalAge + ', today\'s dollars');
   add('Monthly spending (today’s $)', fmt$(i.spendMo) + ' → ' + fmt$(i.spend70s) + ' (70s) → ' + fmt$(i.spend80s) + ' (80s) → ' + fmt$(i.spend90s) + ' (90+)' + (i.taxOn ? ', before taxes' : ', incl. taxes'));
   const unesc = h => h.replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&');
   for (const d of i.debts) add(unesc(d.label) + ' debt', fmt$(d.bal) + ' at ' + fmt$(d.mo) + '/mo to ' + d.payoff);
@@ -4123,6 +4352,7 @@ function buildPrintReport() {
     kpi('FERS pension', fmt$(Math.round(p.net / 12)) + '/mo', i.retired ? 'as entered' : 'after survivor benefit' + (p.suppEligible ? ' · + supplement ' + fmt$(p.suppMo) + '/mo to 62' : '')) +
     kpi('Social Security', (i.retired && i.ssNow > 0 ? fmt$(i.ssNow) : fmt$(ssMonthlyAt(i, cell.claimAge))) + '/mo', i.retired && i.ssNow > 0 ? 'already started' : 'claiming at ' + cell.claimAge + ' (' + claimYear + ')') +
     (lastW ? kpi('Savings at retirement', fmt$(lastW.tsp + lastW.other), 'TSP ' + fmt$(lastW.tsp) + ' · other ' + fmt$(lastW.other)) : kpi('Savings today', fmt$(i.tspBal + i.otherBal + i.rothBal + (i.hasSpouse ? i.sp401k + i.spRoth : 0)), 'TSP, Roth and other')) +
+    (goalInfo(cell) ? kpi('At ' + goalInfo(cell).age, fmt$(goalInfo(cell).nominal), 'about ' + fmt$(goalInfo(cell).today) + ' today — ' + goalTierText(goalInfo(cell))) : '') +
     (cell.ok ? kpi('Money lasts', 'past ' + i.horizon, 'about ' + fmt$(todayDollars(cell.endBal)) + ' left in today\'s dollars') : kpi('Money runs short', 'age ' + cell.lastsTo, 'see the year-by-year table')) +
     '</div>';
   $('printReport').innerHTML =
