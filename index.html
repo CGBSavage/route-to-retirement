@@ -604,6 +604,14 @@
         <div class="help">Only time you've actually made (or will finish making) the deposit for — usually military service, paid through HRSSC (form SF-3108; about 3% of your military base pay, plus interest if you waited). It counts toward eligibility and the pension formula, but not toward the FERS supplement, which is based on civilian years only. If you receive military retired pay, ask HR — you normally have to waive it for the time to count.</div>
       </div>
       <div class="field work-only">
+        <label for="empType">Your position</label>
+        <select id="empType">
+          <option value="craft" selected>Craft — carrier, clerk, mail handler, rural carrier, maintenance, driver</option>
+          <option value="eas">EAS — supervisor, postmaster, manager, or other nonbargaining</option>
+        </select>
+        <div class="help">Same pension and TSP either way. It changes how much annual leave you can be paid for when you retire (step 9): craft employees carry over at most 440 hours and are paid their final year's leave only up to that cap; EAS carry over 560 and are paid all of it.</div>
+      </div>
+      <div class="field work-only">
         <label for="salary">Current annual pay (before taxes)</label>
         <div class="inputrow"><span class="prefix">$</span><input id="salary" type="text" inputmode="numeric" placeholder="68,000"></div>
         <div class="help">What you actually earn in a year, overtime included if it's steady — this is what your take-home and savings run on. (The pension itself uses basic pay only; see High-3.)</div>
@@ -1088,9 +1096,6 @@
         <label for="alHrs">Annual leave hours you'll have when you retire</label>
         <select id="alHow" aria-label="How to figure your annual leave at retirement">
           <option value="enter" selected>I'll enter the hours</option>
-          <option value="440">Craft maximum: 440 carried over + the hours earned in my last year</option>
-          <option value="520">Same, with the 520-hour carryover (union agreements, 2022–2025)</option>
-          <option value="560">EAS (supervisor / postmaster) maximum: 560 + my last year's hours</option>
         </select>
         <div class="inputrow" style="margin-top:6px"><input id="alHrs" type="text" inputmode="numeric" placeholder="hours"><span class="suffix">hrs</span></div>
         <div class="help" id="alNote" style="display:none"></div>
@@ -1747,7 +1752,7 @@ function readInputs() {
     survivor: parseFloat($('survivor').value),
     horizon: Math.max(80, Math.min(105, numOr('horizon', 95))),
     suppOverride: num('suppOverride'),  // NaN → auto
-    sickHrs: numOr('sickHrs', 0), alHow: $('alHow').value, alHrsEntered: numOr('alHrs', 0),
+    empType: $('empType').value, sickHrs: numOr('sickHrs', 0), alHow: $('alHow').value, alHrsEntered: numOr('alHrs', 0),
     taxOn: $('taxOn').checked,
     stateRate: numOr('stateRate', 0) / 100,
     rothPct: 0,   // (retired input — Roth balances are entered directly now)
@@ -3047,7 +3052,7 @@ const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ss
                    'debtHomeBal','debtHomeMo','debtCarBal','debtCarMo','debtOtherBal','debtOtherMo','poAmt'];
 MONEY_IDS.forEach(id => $(id).addEventListener('blur', e => fmtField(e.target)));
 
-const SAVE_IDS = ['curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspChgPct','tspChgMo','tspChgYr','tspMineYr','tspAutoYr','tspMatchYr','tspRetPct','tspRetPeriod','tspFunds','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
+const SAVE_IDS = ['curAge','poStart','empType','salary','takeHome','high3','spendNow','tspBal','tspPct','tspChgPct','tspChgMo','tspChgYr','tspMineYr','tspAutoYr','tspMatchYr','tspRetPct','tspRetPeriod','tspFunds','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
                   'spend70s','spend80s','spend90s',
                   'debtHomeBal','debtHomeMo','debtHomeYear','debtCarBal','debtCarMo','debtCarYear','debtOtherBal','debtOtherMo','debtOtherYear',
                   'p1What','p1Amt','p1Year','p1How','p2What','p2Amt','p2Year','p2How',
@@ -3230,6 +3235,17 @@ function assumeChanged() {   // assumptions that differ from the defaults, as sh
     });
   } catch (e) { return []; }
 }
+// The annual leave "maximum" choices depend on your position (step 1): craft 440 (or the 520 union carryover), EAS 560.
+function syncAlOptions() {
+  const sel = $('alHow'), eas = $('empType').value === 'eas', cur = sel.value;
+  const want = eas ? [['enter', 'I\'ll enter the hours'], ['560', 'EAS maximum: 560 carried over + the hours earned in my last year']]
+                   : [['enter', 'I\'ll enter the hours'], ['440', 'Craft maximum: 440 carried over + the hours earned in my last year'], ['520', 'Same, with the 520-hour carryover (union agreements, 2022–2025)']];
+  const have = Array.from(sel.options).map(o => o.value).join(',');
+  if (have !== want.map(w => w[0]).join(',')) {
+    sel.innerHTML = want.map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join('');
+    sel.value = want.some(w => w[0] === cur) ? cur : (cur === 'enter' ? 'enter' : (eas ? '560' : '440'));   // a max choice follows you across positions
+  }
+}
 function syncAlNote(inp) {
   const note = $('alNote'), box = $('alHrs'), cap = parseInt(inp.alHow, 10);
   const field = box.closest('.field');
@@ -3257,6 +3273,7 @@ function syncSourceTags() {
     Object.keys(ASSUME_LABELS).forEach(id => { if (!$(id)) return; const same = sameAsDefault(id); tag(id, same ? 'default' : 'changed', same ? 'default' : 'you changed this'); });
     FACT_IDS.forEach(id => { const el = $(id); if (!el) return; const v = String(el.value).trim(); const empty = v === '' || parseFloat(v.replace(/[^0-9.\-]/g, '')) === 0; tag(id, empty ? 'missing' : 'entered', empty ? 'not entered' : 'you entered'); });
     tag('qcdYr', numOr('qcdYr', 0) > 0 ? 'entered' : 'default', numOr('qcdYr', 0) > 0 ? 'you entered' : 'none — optional');
+    tag('empType', sameAsDefault('empType') ? 'missing' : 'entered', sameAsDefault('empType') ? 'default — check this' : 'you chose');
     const alMax = parseInt($('alHow').value, 10) > 0; tag('alHrs', alMax ? 'calc' : (numOr('alHrs', 0) > 0 ? 'entered' : 'missing'), alMax ? 'worked out for you' : (numOr('alHrs', 0) > 0 ? 'you entered' : 'not entered'));
     tag('suppOverride', String($('suppOverride').value).trim() === '' ? 'calc' : 'entered', String($('suppOverride').value).trim() === '' ? 'estimated for you' : 'you entered');
     tag('rothIRA', 'calc', $('rothMaxOn').checked ? 'worked out for you' : '');
@@ -3276,6 +3293,7 @@ function renderSummary() {
     row('FERS pension now', fmt$(inp.penNow) + '/mo' + (inp.suppNow > 0 ? ' + ' + fmt$(inp.suppNow) + '/mo supplement' : ''));
     if (inp.ssNow > 0) row('Social Security now', fmt$(inp.ssNow) + '/mo');
   }
+  if (!inp.retired) row('Position', inp.empType === 'eas' ? 'EAS (nonbargaining)' : 'Craft (bargaining unit)' + (sameAsDefault('empType') ? ' — our default, check it' : ''), sameAsDefault('empType'));
   const careerYr = CUR_YEAR - inp.yos;
   const yosOk = !isNaN(inp.yos) && inp.yos < 60 && inp.yos > -16;
   if (!inp.retired) {
@@ -3331,6 +3349,7 @@ function renderSummary() {
   let checks = [];
   try { checks = ok(inp.salary) ? sanityChecks(inp) : []; } catch (e) {}
   syncOwnInsNote(inp);
+  syncAlOptions();
   syncAlNote(inp);
   syncSourceTags();
   $('sumChecks').innerHTML = livingComparison(inp) +
@@ -3873,6 +3892,7 @@ function syncGrowthNote() {
   sel.value = String(Math.min(12, new Date().getMonth() + 2));
 })();
 function syncTspChg() { const on = $('tspChgOn').checked && $('tspChgOn').closest('label').style.display !== 'none'; $('tspChgFields').style.display = on ? '' : 'none'; }
+$('empType').addEventListener('change', renderSummary);
 $('alHow').addEventListener('change', () => { if (parseInt($('alHow').value, 10) <= 0 || isNaN(parseInt($('alHow').value, 10))) $('alHrs').value = ''; renderSummary(); });
 $('alHrs').addEventListener('input', renderSummary);
 $('tspChgOn').addEventListener('change', () => { syncTspChg(); if ($('tspChgOn').checked) $('tspChgPct').focus(); renderSummary(); });
@@ -3975,6 +3995,7 @@ function buildPrintReport() {
   add('Age today', i.curAge);
   if (i.retired) { add('Retired in', i.retYear); add('FERS pension now', fmt$(i.penNow) + '/mo' + (i.suppNow > 0 ? ' + supplement ' + fmt$(i.suppNow) + '/mo' : '')); if (i.ssNow > 0) add('Social Security now', fmt$(i.ssNow) + '/mo'); }
   if (!i.retired) add('Career USPS since', (CUR_YEAR - i.yos) + (i.yos > 0 ? ' (' + i.yos + ' yrs so far)' : ' (not career yet)') + (i.boughtYrs > 0 ? ' + ' + i.boughtYrs + ' yrs bought back' : ''));
+  if (!i.retired) add('Position', i.empType === 'eas' ? 'EAS (nonbargaining)' : 'Craft (bargaining unit)');
   if (!i.retired) add('Current annual pay', fmt$(i.salary) + (i.takeHome > 0 ? ' (take-home ' + fmt$(i.takeHome) + '/mo)' : ''));
   if (i.spendNow > 0) add('Spending now (while working)', fmt$(i.spendNow) + '/mo');
   add('High-3 average salary', fmt$(i.high3));
