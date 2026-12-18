@@ -1115,6 +1115,7 @@
       <div class="field fehb-dep" style="display:none">
         <label for="ownInsMo">If you leave USPS before pension age: your own insurance, per month</label>
         <div class="inputrow"><span class="prefix">$</span><input id="ownInsMo" type="text" inputmode="numeric" value="700"></div>
+        <div class="help" id="ownInsNote" style="display:none"></div>
         <div class="help">Only used in "stop working early" plans (striped boxes in the grid). Leaving before an immediate pension means FEHB/PSHB can't continue into retirement, so from then until Medicare at 65 the plan charges this instead (today's dollars, rising with medical inflation). $700/mo is a rough single-person marketplace figure — put in a real quote if you have one.</div>
       </div>
       <div class="field" style="grid-column:1 / -1">
@@ -3120,6 +3121,24 @@ function livingComparison(inp) {
 // month names, used by the windfall month selects
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
+// Under the own-insurance box: the age an immediate FERS pension (and continued FEHB/PSHB) begins for this
+// person, and what their premium share would be by then if they retire at that age instead of leaving early.
+function syncOwnInsNote(inp) {
+  const el = $('ownInsNote'); if (!el) return;
+  let html = '';
+  if (!inp.retired && inp.fehbOn && inp.curAge > 0) {
+    let penAge = null;
+    for (let r = inp.curAge; r <= 75; r++) if (pensionInfo(inp, r).eligible) { penAge = r; break; }
+    if (penAge !== null) {
+      const yrs = penAge - inp.curAge, premThen = inp.fehbMo * Math.pow(1 + inp.medInfl, yrs);
+      html = '<b>Your pension age is ' + penAge + '</b> (' + (CUR_YEAR + yrs) + (yrs === 0 ? ' — this year' : '') + '): the first age you can retire on an immediate FERS pension and keep FEHB/PSHB. ' +
+        (inp.fehbMo > 0
+          ? 'Retire at ' + penAge + ' or later and your share of the premium carries on instead — about <b>' + fmt$(Math.round(premThen)) + '/mo</b> by then' + (yrs > 0 ? ' (today\'s ' + fmt$(Math.round(inp.fehbMo)) + '/mo raised ' + (inp.medInfl * 100).toFixed(0) + '%/yr for ' + yrs + ' year' + (yrs === 1 ? '' : 's') + ')' : '') + ', versus the own-insurance figure above if you leave before ' + penAge + '.'
+          : 'Enter your share of the premium above and this will show what it would be by then.');
+    }
+  }
+  el.innerHTML = html; el.style.display = html ? '' : 'none';
+}
 function renderSummary() {
   let inp;
   try { inp = readInputs(); } catch (e) { return; }
@@ -3178,6 +3197,7 @@ function renderSummary() {
   $('sumGrid').innerHTML = rows.join('');
   let checks = [];
   try { checks = ok(inp.salary) ? sanityChecks(inp) : []; } catch (e) {}
+  syncOwnInsNote(inp);
   $('sumChecks').innerHTML = livingComparison(inp) +
     (checks.length ? '<div class="checks"><b>Worth a second look:</b><ul>' + checks.map(n => '<li>' + n + '</li>').join('') + '</ul></div>' : '');
 }
