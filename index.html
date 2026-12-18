@@ -1116,7 +1116,7 @@
         <label for="ownInsMo">If you leave USPS before pension age: your own insurance, per month</label>
         <div class="inputrow"><span class="prefix">$</span><input id="ownInsMo" type="text" inputmode="numeric" value="700"></div>
         <div class="help" id="ownInsNote" style="display:none"></div>
-        <div class="help">Only used in "stop working early" plans (striped boxes in the grid). Leaving before an immediate pension means FEHB/PSHB can't continue into retirement, so from then until Medicare at 65 the plan charges this instead (today's dollars, rising with medical inflation). $700/mo is a rough single-person marketplace figure — put in a real quote if you have one.</div>
+        <div class="help" id="ownInsHelp">Only used in "stop working early" plans (striped boxes in the grid). Leaving before an immediate pension means FEHB/PSHB can't continue into retirement, so from then until Medicare at 65 the plan charges this instead (today's dollars, rising with medical inflation). $700/mo is a rough single-person marketplace figure — put in a real quote if you have one.</div>
       </div>
       <div class="field" style="grid-column:1 / -1">
         <h3 class="subhead" style="margin-top:6px">Roth conversions &amp; IRA rollovers <button type="button" class="infobtn" data-info="rollover" aria-label="Where to find more information" title="Where to go for more">i</button></h3>
@@ -3125,19 +3125,26 @@ const MONTH_NAMES = ['January','February','March','April','May','June','July','A
 // person, and what their premium share would be by then if they retire at that age instead of leaving early.
 function syncOwnInsNote(inp) {
   const el = $('ownInsNote'); if (!el) return;
-  let html = '';
+  let html = '', already = false;
   if (!inp.retired && inp.fehbOn && inp.curAge > 0) {
     let penAge = null;
     for (let r = inp.curAge; r <= 75; r++) if (pensionInfo(inp, r).eligible) { penAge = r; break; }
-    if (penAge !== null) {
+    if (penAge !== null && penAge <= inp.curAge) {
+      // Already eligible: leaving early isn't on the table, so the own-insurance box doesn't apply — say so and hide it.
+      already = true;
+      html = '<b>Nothing to enter here.</b> At ' + inp.curAge + ' with ' + Math.round(pensionInfo(inp, inp.curAge).yosR) + ' years of service you already qualify for an immediate FERS pension, so FEHB/PSHB continues whenever you retire' +
+        (inp.fehbMo > 0 ? ' — your share stays about ' + fmt$(Math.round(inp.fehbMo)) + '/mo, rising ' + (inp.medInfl * 100).toFixed(0) + '%/yr.' : '.');
+    } else if (penAge !== null) {
       const yrs = penAge - inp.curAge, premThen = inp.fehbMo * Math.pow(1 + inp.medInfl, yrs);
-      html = '<b>Your pension age is ' + penAge + '</b> (' + (CUR_YEAR + yrs) + (yrs === 0 ? ' — this year' : '') + '): the first age you can retire on an immediate FERS pension and keep FEHB/PSHB. ' +
+      html = '<b>Your pension age is ' + penAge + '</b> (' + (CUR_YEAR + yrs) + '): the first age you can retire on an immediate FERS pension and keep FEHB/PSHB. ' +
         (inp.fehbMo > 0
           ? 'Retire at ' + penAge + ' or later and your share of the premium carries on instead — about <b>' + fmt$(Math.round(premThen)) + '/mo</b> by then' + (yrs > 0 ? ' (today\'s ' + fmt$(Math.round(inp.fehbMo)) + '/mo raised ' + (inp.medInfl * 100).toFixed(0) + '%/yr for ' + yrs + ' year' + (yrs === 1 ? '' : 's') + ')' : '') + ', versus the own-insurance figure above if you leave before ' + penAge + '.'
           : 'Enter your share of the premium above and this will show what it would be by then.');
     }
   }
   el.innerHTML = html; el.style.display = html ? '' : 'none';
+  // the box itself (label, input, long help) only matters while leaving early is still possible
+  [document.querySelector('label[for="ownInsMo"]'), $('ownInsMo').closest('.inputrow'), $('ownInsHelp')].forEach(e => { if (e) e.style.display = already ? 'none' : ''; });
 }
 function renderSummary() {
   let inp;
