@@ -380,9 +380,16 @@
   #reportView h2 { font-family: Charter, Georgia, serif; font-size: 16px; margin: 18px 0 6px; padding-bottom: 2px; border-bottom: 1.5px solid #999; color: #000; }
   #reportView p { margin: 4px 0; color: #000; }
   #reportView .pr-sub { color: #444; font-size: 12px; margin: 2px 0 14px; }
-  #reportView table { border-collapse: collapse; width: 100%; font-size: 11px; font-variant-numeric: tabular-nums; color: #000; }
-  #reportView th, #reportView td { border: 1px solid #666; padding: 3px 5px; text-align: right; color: #000; vertical-align: top; }
-  #reportView th { background: #eee; font-weight: 700; vertical-align: bottom; }
+  #reportView table { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; color: #000; }
+  #reportView th, #reportView td { border: 1px solid #444; padding: 4px 6px; text-align: right; color: #000; vertical-align: top; }
+  #reportView th { background: #e6e6e6; font-weight: 700; vertical-align: bottom; border-bottom: 2px solid #222; }
+  #reportView tbody tr:nth-child(even) td { background: #f5f5f5; }
+  #reportView td:first-child { font-weight: 600; white-space: nowrap; }
+  #reportView .pr-kpis { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 4px; }
+  #reportView .pr-kpis div { flex: 1 1 150px; border: 1px solid #444; border-radius: 6px; padding: 8px 10px; background: #f6f6f6; }
+  #reportView .pr-kpis span { display: block; font-size: 11px; color: #444; }
+  #reportView .pr-kpis b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  #reportView .pr-kpis small { color: #444; font-size: 11px; }
   #reportView tr.milestone td { text-align: left; font-weight: 700; background: #eee; }
   #reportView .saved { color: #0ca30c; font-weight: 600; }
   #reportView tr.short td, #reportView span.short { color: #b00020; font-weight: 600; }
@@ -411,9 +418,17 @@
     #printReport .pr-sub { color: #444; margin: 2px 0 14px; font-size: 12px; }
     #printReport h2 { font-size: 15px; margin: 16px 0 6px; padding-bottom: 2px; border-bottom: 1.5px solid #999; page-break-after: avoid; }
     #printReport p { margin: 4px 0; }
-    #printReport table { border-collapse: collapse; width: 100%; font-size: 10.5px; font-variant-numeric: tabular-nums; }
-    #printReport th, #printReport td { border: 1px solid #666; padding: 3px 5px; text-align: right; vertical-align: top; }
-    #printReport th { background: #eee; font-weight: 700; vertical-align: bottom; }
+    #printReport table { border-collapse: collapse; width: 100%; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+    #printReport th, #printReport td { border: 1px solid #444; padding: 4px 6px; text-align: right; vertical-align: top; }
+    #printReport th { background: #e6e6e6; font-weight: 700; vertical-align: bottom; border-bottom: 2px solid #222; }
+    #printReport .pr-kpis { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 4px; }
+    #printReport .pr-kpis div { flex: 1 1 150px; border: 1px solid #444; border-radius: 6px; padding: 8px 10px; background: #f6f6f6; break-inside: avoid; }
+    #printReport .pr-kpis span { display: block; font-size: 11px; color: #444; }
+    #printReport .pr-kpis b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    #printReport .pr-kpis small { color: #444; font-size: 11px; }
+    #printReport h2.pr-break { page-break-before: always; break-before: page; }
+    #printReport tbody tr:nth-child(even) td { background: #f5f5f5; }
+    #printReport td:first-child { font-weight: 600; white-space: nowrap; }
     #printReport thead { display: table-header-group; }
     #printReport th:first-child, #printReport td:first-child { text-align: left; }
     #printReport tr { page-break-inside: avoid; }
@@ -3779,9 +3794,21 @@ function buildPrintReport() {
 
   const last = cell.rows[cell.rows.length - 1];
   const planTag = (i.retired ? 'already retired' : (cell.deferred ? 'leaving USPS at ' + cell.retireAge + ' (pension from ' + cell.pen.startAge + ')' : 'retiring at ' + cell.retireAge)) + (i.retired && i.ssNow > 0 ? ', Social Security already started' : ', drawing Social Security at ' + cell.claimAge);
+  // At a glance: the handful of numbers a planner looks for first
+  const lastW = [...cell.rows].reverse().find(r => r.working);
+  const kpi = (l, v, sub) => '<div><span>' + esc(l) + '</span><b>' + esc(v) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
+  const kpis = '<div class="pr-kpis">' +
+    (i.retired ? kpi('Status', 'Retired ' + i.retYear, 'age ' + i.curAge + ' today')
+               : kpi(cell.deferred ? 'Leave USPS at' : 'Retire at', String(cell.retireAge), retYear + (cell.deferred ? ' · pension from ' + cell.pen.startAge : ''))) +
+    kpi('FERS pension', fmt$(Math.round(p.net / 12)) + '/mo', i.retired ? 'as entered' : 'after survivor benefit' + (p.suppEligible ? ' · + supplement ' + fmt$(p.suppMo) + '/mo to 62' : '')) +
+    kpi('Social Security', (i.retired && i.ssNow > 0 ? fmt$(i.ssNow) : fmt$(ssMonthlyAt(i, cell.claimAge))) + '/mo', i.retired && i.ssNow > 0 ? 'already started' : 'claiming at ' + cell.claimAge + ' (' + claimYear + ')') +
+    (lastW ? kpi('Savings at retirement', fmt$(lastW.tsp + lastW.other), 'TSP ' + fmt$(lastW.tsp) + ' · other ' + fmt$(lastW.other)) : kpi('Savings today', fmt$(i.tspBal + i.otherBal + i.rothBal + (i.hasSpouse ? i.sp401k + i.spRoth : 0)), 'TSP, Roth and other')) +
+    (cell.ok ? kpi('Money lasts', 'past ' + i.horizon, 'about ' + fmt$(todayDollars(cell.endBal)) + ' left in today\'s dollars') : kpi('Money runs short', 'age ' + cell.lastsTo, 'see the year-by-year table')) +
+    '</div>';
   $('printReport').innerHTML =
     '<h1>Route2Retirement — Planning Snapshot</h1>' +
     '<p class="pr-sub">Prepared ' + today + ' · self-reported figures · all amounts are future (nominal) dollars unless noted</p>' +
+    kpis +
     '<h2>How this plan plays out</h2>' +
     '<p><b>' + (i.retired ? 'Already retired (' + i.retYear + ')' + (i.ssNow > 0 ? ' · Social Security started' : ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') : (cell.deferred ? 'Stop working at USPS at ' + cell.retireAge + ' (' + retYear + '; FERS pension deferred to ' + cell.pen.startAge + ')' : 'Retire at ' + cell.retireAge + ' (' + retYear + ')') + ' · start Social Security at ' + cell.claimAge + ' (' + claimYear + ')') + '.</b> ' +
     (cell.ok ? 'Projected to last past age ' + i.horizon + ' with about ' + endBalText(cell.endBal) + ' remaining' +
@@ -3795,7 +3822,7 @@ function buildPrintReport() {
     '<h2>Information provided</h2><div class="pr-facts">' + facts.join('') + '</div>' +
     '<h2>Every combination tested (age money lasts to)</h2>' + grid +
     '<h2>Your savings over time — ' + planTag + '</h2>' + $('balChart').outerHTML.replace(/ id="balChart"/, '') +
-    '<h2>Year-by-year projection — ' + planTag + '</h2>' + $('yearTable').outerHTML.replace(/ id="yearTable"/, '') +
+    '<h2 class="pr-break">Year-by-year projection — ' + planTag + '</h2>' + $('yearTable').outerHTML.replace(/ id="yearTable"/, '') +
     ($('qcdTable') ? '<h2>Year by year: giving from the IRA vs. from checking</h2><p>Same gift each year either way (' + fmt$(i.qcdYr) + ' in today\'s dollars, rising with inflation). The gift itself is never taxed; the tax columns are the whole tax bill for the year — "from checking" means the money to pay for it came out of ordinary, taxable withdrawals first; "from the IRA" is a qualified charitable distribution that never touches the return.</p>' + $('qcdTable').outerHTML.replace(/ id="qcdTable"/, '') : '') +
     '<h2>What this plan assumes</h2><ul>' + [...document.querySelectorAll('#assumpList li')].map(li => '<li>' + esc(li.textContent) + '</li>').join('') + '</ul>' +
     '<h2>How this compares with OPM\'s Federal Ballpark Estimator (a good cross-check)</h2>' +
@@ -3803,23 +3830,25 @@ function buildPrintReport() {
     '<p class="pr-fine">Educational estimate produced with self-reported data — not financial, tax, or investment advice, and not affiliated with USPS, OPM, or SSA. Figures should be verified against an official FERS annuity estimate (HR/OPM), TSP statements, and SSA records. Taxes' + (i.taxOn ? ' are rough estimates' : ' are not modeled') + '; healthcare, survivor scenarios, and market volatility deserve professional review.</p>';
 }
 const REPORT_CSS = ':root{--series-1:#2a78d6;--series-2:#eb6834;--series-3:#1baf7a;--series-4:#eda100;--ink:#000;--ink-2:#333;--muted:#555;--grid:#ddd;--baseline:#999;--surface:#fff;--surface-2:#f3f3f3;--hairline:#bbb;--critical:#b00020;--good:#0ca30c;--warning:#fab219;--serious:#ec835a}' +
-  'body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#000;background:#fff;margin:24px auto;max-width:820px;font-size:13px;line-height:1.5;padding:0 12px}' +
+  'body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#000;background:#fff;margin:24px auto;max-width:1060px;font-size:13.5px;line-height:1.5;padding:0 12px}' +
   'h1{font-family:Georgia,serif;font-size:24px;margin:0}.pr-sub{color:#444;margin:2px 0 14px;font-size:12px}' +
   'h2{font-family:Georgia,serif;font-size:16px;margin:18px 0 6px;padding-bottom:2px;border-bottom:1.5px solid #999;page-break-after:avoid}' +
-  'p{margin:4px 0}table{border-collapse:collapse;width:100%;font-size:11px;font-variant-numeric:tabular-nums}' +
-  'th,td{border:1px solid #666;padding:3px 5px;text-align:right;vertical-align:top}th{background:#eee;font-weight:700;vertical-align:bottom}thead{display:table-header-group}th small{font-weight:400;color:#444}tr.short td{color:#b00020;font-weight:600}.saved{color:#0ca30c;font-weight:600;white-space:nowrap}span.short{color:#b00020;font-weight:600;white-space:nowrap}tr.milestone td{text-align:left;font-weight:700;background:#eee;border-top:2px solid #333}tr.work td{color:#444}.muted{color:#777}tr.conv td{background:#e8eef5}.convamt{color:#1f4e79}.convtax{color:#333;white-space:nowrap}th:first-child,td:first-child{text-align:left}tr{page-break-inside:avoid}' +
-  '@page{size:landscape;margin:12mm}' +
+  'p{margin:4px 0}table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}' +
+  'th,td{border:1px solid #444;padding:4px 6px;text-align:right;vertical-align:top}th{background:#e6e6e6;font-weight:700;vertical-align:bottom;border-bottom:2px solid #222}thead{display:table-header-group}tbody tr:nth-child(even) td{background:#f5f5f5}td:first-child{font-weight:600;white-space:nowrap}th small{font-weight:400;color:#444}tr.short td{color:#b00020;font-weight:600}.saved{color:#0ca30c;font-weight:600;white-space:nowrap}span.short{color:#b00020;font-weight:600;white-space:nowrap}tr.milestone td{text-align:left;font-weight:700;background:#eee;border-top:2px solid #333}tr.work td{color:#444}.muted{color:#777}tr.conv td{background:#e8eef5}.convamt{color:#1f4e79}.convtax{color:#333;white-space:nowrap}th:first-child,td:first-child{text-align:left}tr{page-break-inside:avoid}' +
+  '@page{size:landscape;margin:11mm}h2.pr-break{page-break-before:always;break-before:page}' +
+  '.pr-kpis{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}.pr-kpis div{flex:1 1 150px;border:1px solid #444;border-radius:6px;padding:8px 10px;background:#f6f6f6;break-inside:avoid}.pr-kpis span{display:block;font-size:11px;color:#444}.pr-kpis b{display:block;font-size:19px;font-variant-numeric:tabular-nums;margin-top:2px}.pr-kpis small{color:#444;font-size:11px}' +
   '.pr-facts{columns:2;column-gap:28px;font-size:12px}.pr-facts div{break-inside:avoid;padding:2px 0;display:flex;justify-content:space-between;gap:12px;border-bottom:1px dotted #ddd}' +
-  '.pr-facts b{font-variant-numeric:tabular-nums;white-space:nowrap}ul{font-size:11.5px;margin:4px 0;padding-left:18px}li{margin-bottom:2px}' +
+  '.pr-facts b{font-variant-numeric:tabular-nums;white-space:nowrap}ul{font-size:12px;margin:4px 0;padding-left:18px}li{margin-bottom:3px}' +
   'svg{width:100%;height:auto}.pr-fine{font-size:10.5px;color:#444;margin-top:12px;border-top:1px solid #999;padding-top:6px}' +
   '.toolbar{position:sticky;top:0;background:#fff;text-align:center;padding:10px 0;border-bottom:1px solid #ddd;margin-bottom:12px}' +
-  '.toolbar button{font-size:17px;padding:10px 20px;border-radius:8px;border:1.5px solid #1f4e79;background:#1f4e79;color:#fff;cursor:pointer}' +
+  '.toolbar button{font-size:17px;padding:10px 20px;border-radius:8px;border:1.5px solid #1f4e79;background:#1f4e79;color:#fff;cursor:pointer}.toolbar .tip{font-size:13px;color:#333;margin:6px 0 0}' +
   '@media print{.toolbar{display:none}body{margin:0;max-width:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
 
 function reportDocHTML(bodyHtml) {
   return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Route2Retirement — Report</title><style>' + REPORT_CSS + '</style></head><body>' +
-    '<div class="toolbar"><button onclick="window.print()">🖨️ Print / Save as PDF</button></div>' +
+    '<div class="toolbar"><button onclick="window.print()">🖨️ Print / Save as PDF</button>' +
+    '<p class="tip">This report is laid out for <b>landscape</b> pages. If the preview comes out tall and squeezed, pick Landscape in the print dialog (Safari doesn\'t take that setting from the page).</p></div>' +
     (bodyHtml || $('printReport').innerHTML) +
     '<' + 'script>setTimeout(function(){ try { window.print(); } catch (e) {} }, 500);<' + '/script></body></html>';
 }
