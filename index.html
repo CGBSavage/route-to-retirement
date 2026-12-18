@@ -636,6 +636,15 @@
       <div class="field">
         <label for="tspPct" id="tspPctLabel">How much of your pay goes into TSP</label>
         <div class="inputrow"><input id="tspPct" type="text" inputmode="decimal" value="5" class="has-suffix"><span class="suffix">%</span></div>
+        <label class="spouse-toggle" style="padding:8px 0 0"><input type="checkbox" id="tspChgOn"><span>I plan to change this percentage</span></label>
+        <div id="tspChgFields" style="display:none">
+          <div class="unitrow" style="margin-top:6px">
+            <div class="inputrow" style="flex:1 1 110px"><input id="tspChgPct" type="text" inputmode="decimal" placeholder="new %" class="has-suffix" aria-label="New TSP percentage"><span class="suffix">%</span></div>
+            <select id="tspChgMo" aria-label="Month of the change" style="flex:0 0 auto"></select>
+            <div class="inputrow" style="flex:0 1 110px"><input id="tspChgYr" type="text" inputmode="numeric" placeholder="year" aria-label="Year of the change"></div>
+          </div>
+          <div class="help" id="tspChgNote">New percentage, and the month and year it starts. From then on the plan uses it for your contributions and the USPS match, and your take-home changes to match.</div>
+        </div>
         <div class="help" id="tspPctHelp">USPS adds up to 5% more on top when you put in at least 5%. On your earnings statement the TSP line shows the percentage you chose (e.g. "TSP 10" = 10% of basic pay).</div>
       </div>
       <div class="field tsp-dollars">
@@ -1076,9 +1085,16 @@
         <div class="help">Counts toward the pension computation (2,087 hrs = 1 year), not toward eligibility. Filled from your benefits statement if you use it; we assume the balance you enter is what you'll have.</div>
       </div>
       <div class="field">
-        <label for="alPayout">Annual leave paid out at retirement (today's dollars)</label>
-        <div class="inputrow"><span class="prefix">$</span><input id="alPayout" type="text" inputmode="numeric" value="0"></div>
-        <div class="help">Unused annual leave is paid as a taxable lump sum when you leave; it lands in other savings that year.</div>
+        <label for="alHrs">Annual leave hours you'll have when you retire</label>
+        <select id="alHow" aria-label="How to figure your annual leave at retirement">
+          <option value="enter" selected>I'll enter the hours</option>
+          <option value="440">USPS maximum: 440 carried over + the hours earned in my last year</option>
+          <option value="520">Same, with the 520-hour carryover (union agreements, 2022–2025)</option>
+          <option value="560">EAS (supervisor / postmaster) maximum: 560 + my last year's hours</option>
+        </select>
+        <div class="inputrow" style="margin-top:6px"><input id="alHrs" type="text" inputmode="numeric" placeholder="hours"><span class="suffix">hrs</span></div>
+        <div class="help" id="alNote" style="display:none"></div>
+        <div class="help">Paid as a taxable lump sum when you leave, at your hourly pay then (yearly pay ÷ 2,080); it lands in other savings that year. Your pay stub shows today's balance, but the payout depends on the balance <b>when you retire</b>. Most people who retire at the end of a leave year with a full bank are paid the carryover maximum plus everything earned that year — 8 hours a pay period with 15+ years of service (208 a year), 6 with 3–15 years, 4 under 3. The 440-hour cap is the standing rule (ELM 512.321); union agreements raised it to 520 one year at a time through 2025. Retiring mid-year, the earned part is smaller — type your own hours instead.</div>
       </div>
       <div class="field">
         <label for="suppOverride">FERS supplement, monthly (optional)</label>
@@ -1346,11 +1362,40 @@ const agencyPct = emp => 0.01 + Math.min(emp, 0.03) + 0.5 * Math.max(0, Math.min
 // Yearly TSP money going in today: the dollar boxes from the TSP statement when filled in, else percentage × pay.
 const tspMineNow = inp => inp.tspDollars ? inp.tspMineYr : inp.salary * Math.min(inp.empPct, 1);
 const tspUspsNow = inp => inp.tspDollars ? inp.tspUspsYr : inp.salary * agencyPct(inp.empPct);
+// Annual leave at retirement: hours entered, or the USPS maximum (carryover cap + a final year's accrual at the rate for your service then).
+const alAccrualPerYear = yos => (yos >= 15 ? 8 : yos >= 3 ? 6 : 4) * 26;
+function alHours(inp) {
+  if (inp.retired) return 0;
+  const cap = parseInt(inp.alHow, 10);
+  if (!(cap > 0)) return Math.max(0, inp.alHrsEntered || 0);
+  return cap + alAccrualPerYear((inp.yos || 0) + 1);   // service by your last year: at least a year more than today
+}
+// Planned TSP percentage change: share of this year's contributions made at the new rate (0 before, 1 after, part-way in the year it starts).
+function tspChgFrac(inp, year, t) {
+  const c = inp.tspChg; if (!c || !(c.year > 0)) return 0;
+  if (year < c.year) return 0; if (year > c.year) return 1;
+  const f = (13 - c.mo) / 12;                                        // share of the calendar year from that month on
+  return (t === 0 && PARTIAL_YEAR) ? Math.min(1, f / YEAR_LEFT) : f;  // this year only the months left count
+}
+// Yearly TSP money going in for a given year of pay: your own and USPS's shares, before and after any planned change, blended.
+function tspInYear(inp, sal, t, year) {
+  const g = Math.pow(1 + inp.salGrowth, t), k = tspChgFrac(inp, year, t);
+  const oldOwn = inp.tspDollars ? inp.tspMineYr * g : sal * Math.min(inp.empPct, 1);
+  const oldUsps = inp.tspDollars ? inp.tspUspsYr * g : sal * agencyPct(inp.empPct);
+  if (k <= 0) return { own: oldOwn, usps: oldUsps, extraOwn: 0 };
+  const p = inp.tspChg.pct;
+  // statement dollars: scale your own share by the ratio of percentages (keeps it tied to your real basic pay); USPS from the formula on the same pay base
+  const payBase = inp.tspDollars && inp.empPct > 0 ? inp.tspMineYr * g / Math.min(inp.empPct, 1) : sal;
+  const newOwn = payBase * p, newUsps = payBase * agencyPct(p);
+  return { own: oldOwn * (1 - k) + newOwn * k, usps: oldUsps * (1 - k) + newUsps * k, extraOwn: (newOwn - oldOwn) * k };
+}
 // Growth rate the TSP uses while working: the person's own return from tsp.gov when entered, else the advanced-settings rate.
 const tspRetLabel = inp => inp.tspRetOwn ? ' (your own ' + inp.tspRetPeriod + ' return, as entered)' : '';
-const tspContribLabel = inp => inp.tspDollars
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const tspChgLabel = inp => inp.tspChg ? '; changing to ' + (inp.tspChg.pct * 100).toFixed(0) + '% (+ USPS ' + (agencyPct(inp.tspChg.pct) * 100).toFixed(1) + '%) from ' + MONTHS_SHORT[inp.tspChg.mo - 1] + ' ' + inp.tspChg.year : '';
+const tspContribLabel = inp => (inp.tspDollars
   ? 'you ' + fmt$(inp.tspMineYr) + '/yr + USPS ' + fmt$(inp.tspUspsYr) + '/yr (automatic 1% ' + fmt$(inp.tspAutoYr) + ' + match ' + fmt$(inp.tspMatchYr) + ') from your TSP statement, rising with pay raises'
-  : 'you ' + (inp.empPct*100).toFixed(0) + '% + USPS ' + (agencyPct(inp.empPct)*100).toFixed(1) + '%';
+  : 'you ' + (inp.empPct*100).toFixed(0) + '% + USPS ' + (agencyPct(inp.empPct)*100).toFixed(1) + '%') + tspChgLabel(inp);
 
 const CUR_YEAR = new Date().getFullYear();
 // Balances are entered as of today, part-way through the year — so only this share of the current year's growth,
@@ -1657,6 +1702,7 @@ function readInputs() {
     tspAutoYr: numOr('tspAutoYr', 0), tspMatchYr: numOr('tspMatchYr', 0), tspUspsYr: numOr('tspAutoYr', 0) + numOr('tspMatchYr', 0),
     tspRetOwn: tspBoxes && !isNaN(num('tspRetPct')), tspRetPeriod: $('tspRetPeriod').value === 'last12' ? 'last-12-month' : ($('tspRetPeriod').value || CUR_YEAR) + ' calendar-year',
     tspFunds: cleanLabel($('tspFunds').value, ''),
+    tspChg: !retired && $('tspChgOn').checked && !isNaN(num('tspChgPct')) && !isNaN(num('tspChgYr')) ? { pct: Math.min(1, Math.max(0, numOr('tspChgPct', 0) / 100)), mo: parseInt($('tspChgMo').value, 10) || 1, year: numOr('tspChgYr', 0) } : null,   // planned percentage change
     tspStart: numOr('tspStart', num('poStart') > CUR_YEAR ? num('poStart') : 0),   // year TSP contributions begin (blank = already, or career start if that's in the future)
     otherBal: numOr('otherBal', 0), otherContrib: numOr('saveMo', 0) * 12, saveEntered: !isNaN(num('saveMo')), invest: readInvest(),   // savings box is monthly; yearly inside
     rothBal: numOr('rothBal', 0), rothMaxOn: $('rothMaxOn').checked, rothIRA: $('rothMaxOn').checked ? rothMax(numOr('curAge', 0)) : numOr('rothIRA', 0),   // Roth IRA balance + yearly addition while working
@@ -1701,7 +1747,7 @@ function readInputs() {
     survivor: parseFloat($('survivor').value),
     horizon: Math.max(80, Math.min(105, numOr('horizon', 95))),
     suppOverride: num('suppOverride'),  // NaN → auto
-    sickHrs: numOr('sickHrs', 0), alPayout: numOr('alPayout', 0),
+    sickHrs: numOr('sickHrs', 0), alHow: $('alHow').value, alHrsEntered: numOr('alHrs', 0),
     taxOn: $('taxOn').checked,
     stateRate: numOr('stateRate', 0) / 100,
     rothPct: 0,   // (retired input — Roth balances are entered directly now)
@@ -1716,6 +1762,7 @@ function readInputs() {
   out.investAdd = out.invest.reduce((a, x) => a + x.add, 0);
   // Yearly take-home the working-year model runs on: what they entered, else our ballpark.
   out.takeHomeYr = (out.takeHome > 0 ? out.takeHome : Math.max(0, ballparkTakeHome(out))) * 12;
+  out.alHrs = alHours(out); out.alPayout = out.alHrs * out.salary / 2080;   // leave payout in today's dollars; grows with pay in the engine
   // Savings box left blank: use what the paycheck leaves after spending and loans (needs take-home + spending now).
   // Statement dollars with both USPS boxes blank: use the usual USPS formula (1% automatic + match on up to 5%) on the
   // contribution rate implied by their own dollars, as the help text promises.
@@ -1948,9 +1995,8 @@ function simulate(inp, retireAge, claimAge, order) {
     let tspIn = 0, tspGrow, tspWd = 0, spWd = 0, otherWd = 0, otherIn = 0, shortfall = 0, tax = 0, contribUsed = 0, drawdownUsed = 0, spRothSaved = 0, taxOrdBase = 0, conv = 0, alLump = 0;
     if (working) {
       const sal = inp.salary * Math.pow(1 + inp.salGrowth, t);
-      tspIn = (inp.tspStart > 0 && year < inp.tspStart) ? 0
-            : inp.tspDollars ? (inp.tspMineYr + inp.tspUspsYr) * Math.pow(1 + inp.salGrowth, t)   // statement dollars, rising with pay
-            : sal * (Math.min(inp.empPct, 1) + agencyPct(inp.empPct));
+      const tin = tspInYear(inp, sal, t, year);
+      tspIn = (inp.tspStart > 0 && year < inp.tspStart) ? 0 : tin.own + tin.usps;   // statement dollars rising with pay, or percentage × pay; a planned percentage change blends in
       tspGrow = tsp * inp.tspRet;
       tsp = tsp + tspIn + tspGrow;
       // How much can really go into savings this year: what they said, capped by what the
@@ -1960,7 +2006,8 @@ function simulate(inp, retireAge, claimAge, order) {
       // minus loan and purchase-loan payments, and minus today's spending when we know it.
       // A negative "left" means overspending — that comes out of other savings.
       let contrib = inp.saveYr, drawdown = 0;
-      const takeHome = inp.takeHomeYr * Math.pow(1 + inp.salGrowth, t);
+      // a planned TSP change moves pre-tax money: take-home drops (or rises) by the change less the tax it saves (or costs), roughly 22%
+      const takeHome = inp.takeHomeYr * Math.pow(1 + inp.salGrowth, t) - (inp.tspStart > 0 && year < inp.tspStart ? 0 : tin.extraOwn * 0.78);
       const spendNowYr = inp.spendNow > 0 ? inp.spendNow * 12 * Math.pow(1 + inp.inflation, t) : 0;
       // spouse's forced RMD (if they're 73+ while you still work) lands in taxable savings
       sp401k = sp401k + spGrow + spContrib - spRmd;
@@ -2890,7 +2937,7 @@ function renderAssumptions(cell) {
     (!i.retired && cell.retireAge - i.curAge >= 25) ? 'This plan looks ' + (cell.retireAge - i.curAge) + ' years ahead. At that distance these numbers are a best-effort forecast, not a prediction — treat them as a compass for comparing habits and choices, re-check yearly, and know the assumptions here deliberately lean conservative (your Social Security estimate gets no growth between now and claiming, which understates it for a young planner).' : null,
     (i.boughtYrs > 0 && !p.retired) ? 'Bought-back service (' + i.boughtYrs + ' years, deposit paid) is added to your career years for eligibility and the pension formula, but not for the FERS supplement (civilian FERS years only).' : null,
     (i.sickHrs > 0 && !p.retired) ? 'Unused sick leave (' + Math.round(i.sickHrs).toLocaleString() + ' hours ≈ ' + (i.sickHrs / 2087).toFixed(2) + ' years) is added to your service for the pension computation (not for eligibility).' : null,
-    (i.alPayout > 0 && !p.retired) ? 'Your unused annual leave (' + fmt$(i.alPayout) + ' today) is paid out as a taxable lump sum in the year you retire and lands in other savings.' : null,
+    (i.alPayout > 0 && !p.retired) ? 'Your unused annual leave (' + Math.round(i.alHrs).toLocaleString() + ' hours' + (parseInt(i.alHow, 10) > 0 ? ', the USPS maximum' : '') + ' ≈ ' + fmt$(i.alPayout) + ' at today\'s pay) is paid out as a taxable lump sum in the year you retire and lands in other savings.' : null,
     p.deferred ? 'You leave USPS at ' + cell.retireAge + ', before immediate-pension age, so the FERS pension is deferred: frozen at separation at ' + (p.mult*100).toFixed(1) + '% × ' + fmt$(p.high3R) + ' (High-3 at separation) × ' + p.yosR.toFixed(1) + ' years = ' + fmt$(p.gross) + '/yr gross (' + fmt$(p.net) + '/yr after the survivor choice), starting at age ' + p.startAge + ' with COLAs only from 62. No FERS supplement, and unused sick leave doesn\'t count on a deferred pension. Savings carry you until ' + p.startAge + '.' + (p.startAge === 60 ? ' (With 20+ years you could instead wait until 62 for the 1.1% rate — about 10% more, for two fewer years of checks.)' : '') + (p.mraPlus10 ? ' You\'re past your minimum retirement age (' + mraLabel(p.mra) + ') with 10+ years, so an MRA+10 retirement — a reduced pension right away or a postponed one, with health insurance continuing — may be the better route; it isn\'t modeled here, so ask HR.' : '') :
     p.retired ? 'FERS pension as entered: ' + fmt$(p.net) + '/yr' + (p.suppEligible ? ' plus the supplement of ' + fmt$(p.suppMo) + '/mo until 62' : '') + '. COLA ' + (i.fersCola*100).toFixed(1) + '%/yr from here on (from 62 if you\'re younger).' :
     'FERS pension: ' + (p.mult*100).toFixed(1) + '% × ' + fmt$(p.high3R) + ' (High-3 at retirement) × ' + p.yosCalc.toFixed(1) +
@@ -3000,7 +3047,7 @@ const MONEY_IDS = ['salary','takeHome','high3','spendNow','penNow','suppNow','ss
                    'debtHomeBal','debtHomeMo','debtCarBal','debtCarMo','debtOtherBal','debtOtherMo','poAmt'];
 MONEY_IDS.forEach(id => $(id).addEventListener('blur', e => fmtField(e.target)));
 
-const SAVE_IDS = ['curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspMineYr','tspAutoYr','tspMatchYr','tspRetPct','tspRetPeriod','tspFunds','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
+const SAVE_IDS = ['curAge','poStart','salary','takeHome','high3','spendNow','tspBal','tspPct','tspChgPct','tspChgMo','tspChgYr','tspMineYr','tspAutoYr','tspMatchYr','tspRetPct','tspRetPeriod','tspFunds','tspStart','rothIRA','rothBal','rothStart','otherBal','saveMo','ssFRA','ss62','ss70','spendMo',
                   'spend70s','spend80s','spend90s',
                   'debtHomeBal','debtHomeMo','debtHomeYear','debtCarBal','debtCarMo','debtCarYear','debtOtherBal','debtOtherMo','debtOtherYear',
                   'p1What','p1Amt','p1Year','p1How','p2What','p2Amt','p2Year','p2How',
@@ -3009,11 +3056,11 @@ const SAVE_IDS = ['curAge','poStart','salary','takeHome','high3','spendNow','tsp
                   'spAge','spSS','spNow','spSSStart','spSS62','spSS70','spTakeHome','spRetireAge','sp401k','sp401kContrib','spRoth','spRothContrib','spRothStart','spPenMo','spPenWhen','spPenAge','spPenCola',
                   'pen2Mo','pen2When','pen2Age','pen2Cola',
                   'preRet','postRet','otherRet','inflation','ssCola','fersCola','salGrowth','survivor','horizon','suppOverride','stateRate',
-                  'drawOrder','fehbMo','partB','qcdYr','convMode','convBracket','convAmt','convWhen','convFrom','convTo','sickHrs','alPayout','partBCredit','boughtYrs','ownInsMo',
+                  'drawOrder','fehbMo','partB','qcdYr','convMode','convBracket','convAmt','convWhen','convFrom','convTo','sickHrs','alHrs','alHow','partBCredit','boughtYrs','ownInsMo',
                   'psbRcd','psbPlan','psbGross','psbRet','psbHealth','psbTsp','psbSick','psbAL','psbEligDate','psbService'];
 function saveForm() {
   const path = $('pathRetired').getAttribute('aria-pressed') === 'true' ? 'retired' : $('pathNotCareer').getAttribute('aria-pressed') === 'true' ? 'notcareer' : 'working';
-  const o = { hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, rothMaxOn: $('rothMaxOn').checked, spRothMaxOn: $('spRothMaxOn').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
+  const o = { hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, rothMaxOn: $('rothMaxOn').checked, spRothMaxOn: $('spRothMaxOn').checked, tspChgOn: $('tspChgOn').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
   SAVE_IDS.forEach(id => o[id] = $(id).value);
   for (let n = 5; n <= purchRows; n++)
     ['What','Amt','Year','How'].forEach(s => o['p' + n + s] = $('p' + n + s).value);
@@ -3075,6 +3122,8 @@ function loadForm() {
   safe(() => { if (o.path) setPath(o.path); });
   safe(() => { if (o.qcdInSpend !== undefined) $('qcdInSpend').checked = !!o.qcdInSpend; });
   safe(() => { $('rothMaxOn').checked = !!o.rothMaxOn; $('spRothMaxOn').checked = !!o.spRothMaxOn; syncRothMax(); });
+  safe(() => { $('tspChgOn').checked = !!o.tspChgOn; syncTspChg(); });
+  safe(() => { const al = parseFloat(String(o.alPayout || '').replace(/,/g, '')), sal = numOr('salary', 0); if (al > 0 && sal > 0 && !(numOr('alHrs', 0) > 0)) $('alHrs').value = String(Math.round(al * 2080 / sal)); });   // older saves held dollars
   safe(syncConv);
   setSaveStatus('Loaded ' + count + ' saved entries' + (o.savedAt ? ' from ' + new Date(o.savedAt).toLocaleString() : '') + '.');
 }
@@ -3164,7 +3213,7 @@ function syncOwnInsNote(inp) {
 const ASSUME_LABELS = { preRet: 'TSP growth while working', postRet: 'TSP growth once retired', otherRet: 'other savings growth', inflation: 'inflation',
   ssCola: 'Social Security COLA', fersCola: 'FERS COLA', salGrowth: 'pay raises', horizon: 'plan to age', borrowRate: 'borrowing rate',
   ownInsMo: 'own insurance', drawOrder: 'which savings first', survivor: 'survivor benefit', partB: 'Part B', convBracket: 'conversion bracket', convWhen: 'conversion years' };
-const FACT_IDS = ['fehbMo', 'partBCredit', 'sickHrs', 'alPayout', 'convAmt', 'convFrom', 'convTo'];
+const FACT_IDS = ['fehbMo', 'partBCredit', 'sickHrs', 'convAmt', 'convFrom', 'convTo'];
 function sameAsDefault(id) {
   const el = $(id); if (!el) return true;
   const d = String(FORM_DEFAULTS[id] === undefined ? '' : FORM_DEFAULTS[id]).trim(), v = String(el.value).trim();
@@ -3181,6 +3230,21 @@ function assumeChanged() {   // assumptions that differ from the defaults, as sh
     });
   } catch (e) { return []; }
 }
+function syncAlNote(inp) {
+  const note = $('alNote'), box = $('alHrs'), cap = parseInt(inp.alHow, 10);
+  const field = box.closest('.field');
+  if (inp.retired) { field.style.display = 'none'; return; }
+  field.style.display = '';
+  if (cap > 0) {
+    const earned = alAccrualPerYear((inp.yos || 0) + 1);
+    box.value = String(cap + earned); box.disabled = true;
+    note.style.display = '';
+    note.textContent = cap + ' carried over + ' + earned + ' earned in your last year = ' + (cap + earned) + ' hours ≈ ' + fmt$(inp.alPayout) + ' at today\'s pay (more by then, with raises). Assumes you retire at the end of a leave year with a full bank.';
+  } else {
+    box.disabled = false; note.style.display = inp.alHrs > 0 ? '' : 'none';
+    if (inp.alHrs > 0) note.textContent = Math.round(inp.alHrs).toLocaleString() + ' hours ≈ ' + fmt$(inp.alPayout) + ' at today\'s pay (more by then, with raises).';
+  }
+}
 function syncSourceTags() {
   const tag = (id, cls, text) => {
     const lab = document.querySelector('label[for="' + id + '"]'); if (!lab) return;
@@ -3193,6 +3257,7 @@ function syncSourceTags() {
     Object.keys(ASSUME_LABELS).forEach(id => { if (!$(id)) return; const same = sameAsDefault(id); tag(id, same ? 'default' : 'changed', same ? 'default' : 'you changed this'); });
     FACT_IDS.forEach(id => { const el = $(id); if (!el) return; const v = String(el.value).trim(); const empty = v === '' || parseFloat(v.replace(/[^0-9.\-]/g, '')) === 0; tag(id, empty ? 'missing' : 'entered', empty ? 'not entered' : 'you entered'); });
     tag('qcdYr', numOr('qcdYr', 0) > 0 ? 'entered' : 'default', numOr('qcdYr', 0) > 0 ? 'you entered' : 'none — optional');
+    const alMax = parseInt($('alHow').value, 10) > 0; tag('alHrs', alMax ? 'calc' : (numOr('alHrs', 0) > 0 ? 'entered' : 'missing'), alMax ? 'worked out for you' : (numOr('alHrs', 0) > 0 ? 'you entered' : 'not entered'));
     tag('suppOverride', String($('suppOverride').value).trim() === '' ? 'calc' : 'entered', String($('suppOverride').value).trim() === '' ? 'estimated for you' : 'you entered');
     tag('rothIRA', 'calc', $('rothMaxOn').checked ? 'worked out for you' : '');
     tag('spRothContrib', 'calc', $('spRothMaxOn').checked ? 'worked out for you' : '');
@@ -3218,7 +3283,7 @@ function renderSummary() {
     row('Current pay', ok(inp.salary) ? fmt$(inp.salary) + '/yr' + (inp.takeHome > 0 ? ' · take-home ' + fmt$(inp.takeHome) + '/mo' : '') : need, !ok(inp.salary));
     row('High-3 salary', ok(inp.high3) ? fmt$(inp.high3) : need, !ok(inp.high3));
   }
-  row('TSP', fmt$(inp.tspBal) + (inp.retired ? '' : ' · ' + (inp.tspDollars ? fmt$(inp.tspMineYr) + '/yr you + ' + fmt$(inp.tspUspsYr) + ' USPS' : (inp.empPct*100).toFixed(0) + '% of pay + ' + (agencyPct(inp.empPct)*100).toFixed(1) + '% USPS') + (inp.tspRetOwn ? ' · your ' + (inp.tspRet*100).toFixed(1) + '% return' : '')));
+  row('TSP', fmt$(inp.tspBal) + (inp.retired ? '' : ' · ' + (inp.tspDollars ? fmt$(inp.tspMineYr) + '/yr you + ' + fmt$(inp.tspUspsYr) + ' USPS' : (inp.empPct*100).toFixed(0) + '% of pay + ' + (agencyPct(inp.empPct)*100).toFixed(1) + '% USPS') + tspChgLabel(inp) + (inp.tspRetOwn ? ' · your ' + (inp.tspRet*100).toFixed(1) + '% return' : '')));
   const left = paycheckLeft(inp);
   const planPay = inp.saveYrPay, eff = left === null ? planPay : Math.min(planPay, left);   // what pay has to cover (a gift-funded Roth isn't pay money)
   if (inp.tspStart > CUR_YEAR) row('TSP starts', inp.tspStart + ' (not contributing yet)');
@@ -3252,7 +3317,7 @@ function renderSummary() {
   if (inp.fehbOn) row('Health insurance in retirement', fmt$(inp.fehbMo) + '/mo now' + (inp.partB ? ' + Part B at 65 (or at retirement if later)' : ''));
   else if (!inp.retired) row('Health insurance in retirement', 'not included — your spending must cover the premiums (step 9)', true);
   if (!inp.retired) {
-    const blank = [['sickHrs', 'sick leave hours'], ['alPayout', 'annual leave payout']].filter(([id]) => numOr(id, 0) <= 0).map(([, l]) => l);
+    const blank = [['sickHrs', 'sick leave hours'], ['alHrs', 'annual leave hours']].filter(([id]) => numOr(id, 0) <= 0 && !(id === 'alHrs' && parseInt($('alHow').value, 10) > 0)).map(([, l]) => l);
     if (blank.length) row('Not entered (step 9)', blank.join(', ') + ' — the plan assumes none', true);
   }
   if (inp.qcdYr > 0) row('Giving from TSP/IRA (70½+)', fmt$(inp.qcdYr) + '/yr, tax-free');
@@ -3266,6 +3331,7 @@ function renderSummary() {
   let checks = [];
   try { checks = ok(inp.salary) ? sanityChecks(inp) : []; } catch (e) {}
   syncOwnInsNote(inp);
+  syncAlNote(inp);
   syncSourceTags();
   $('sumChecks').innerHTML = livingComparison(inp) +
     (checks.length ? '<div class="checks"><b>Worth a second look:</b><ul>' + checks.map(n => '<li>' + n + '</li>').join('') + '</ul></div>' : '');
@@ -3281,7 +3347,7 @@ window.addEventListener('pagehide', () => { try { saveForm(); } catch (e) {} });
 function collectForm() {   // same object saveForm writes, without touching storage
   const path = $('pathRetired').getAttribute('aria-pressed') === 'true' ? 'retired' : $('pathNotCareer').getAttribute('aria-pressed') === 'true' ? 'notcareer' : 'working';
   const o = { app: 'Route2Retirement', version: 1, saved: new Date().toISOString().slice(0, 10),
-    hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, rothMaxOn: $('rothMaxOn').checked, spRothMaxOn: $('spRothMaxOn').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
+    hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, rothMaxOn: $('rothMaxOn').checked, spRothMaxOn: $('spRothMaxOn').checked, tspChgOn: $('tspChgOn').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
   SAVE_IDS.forEach(id => o[id] = $(id).value);
   for (let n = 5; n <= purchRows; n++) ['What','Amt','Year','How'].forEach(s => o['p' + n + s] = $('p' + n + s).value);
   for (let n = 1; n <= debtRows; n++) ['What','Bal','Mo','Year'].forEach(s => o['d' + n + s] = $('d' + n + s).value);
@@ -3306,6 +3372,8 @@ function applyForm(o) {    // mirror of loadForm, from an object
   $('fehbOn').checked = !!o.fehbOn; document.querySelectorAll('.fehb-dep').forEach(d => d.style.display = o.fehbOn ? '' : 'none');
   if (o.qcdInSpend !== undefined) $('qcdInSpend').checked = !!o.qcdInSpend;
   $('rothMaxOn').checked = !!o.rothMaxOn; $('spRothMaxOn').checked = !!o.spRothMaxOn; syncRothMax();
+  $('tspChgOn').checked = !!o.tspChgOn; syncTspChg();
+  { const al = parseFloat(String(o.alPayout || '').replace(/,/g, '')), sal = numOr('salary', 0); if (al > 0 && sal > 0 && !(numOr('alHrs', 0) > 0)) $('alHrs').value = String(Math.round(al * 2080 / sal)); }
   setPath(o.path || 'working');
   DEMO_KIND = o.demo || null;
   syncSpouseSS(); syncPayoff(); syncGrowthNote(); syncTakeHomeHint(); syncSpendAnchor(); syncConv(); renderSummary();
@@ -3597,6 +3665,7 @@ function setPath(which) {
     ? 'Start at 5% from day one: USPS adds up to 5% more on top when you put in at least 5% — that\'s free money you\'d otherwise leave behind. Until then, the Roth IRA below is your savings engine.'
     : 'USPS adds up to 5% more on top when you put in at least 5%. On your earnings statement the TSP line shows the percentage you chose (e.g. "TSP 10" = 10% of basic pay).';
   const ts = document.querySelector('label[for="tspStart"]'); if (ts) ts.closest('.field').style.display = (retired || notCareer) ? 'none' : '';
+  const tc = $('tspChgOn').closest('label'); tc.style.display = (retired || notCareer) ? 'none' : ''; syncTspChg();
   document.querySelectorAll('.tsp-dollars').forEach(d => d.style.display = (retired || notCareer) ? 'none' : '');
   $('otherContribLabel').textContent = notCareer ? 'Besides the Roth IRA above, about how much goes into savings each month?' : 'Besides TSP and Roth IRA, about how much goes into savings each month?';
   $('retiredFields').hidden = !retired;
@@ -3760,7 +3829,7 @@ $('psbApply').addEventListener('click', () => {
   if (health > 0) { $('fehbUnit').value = 'mo'; $('fehbMo').value = Math.round(health / 12).toLocaleString('en-US'); fire('fehbUnit'); fire('fehbMo'); done.push('health premium ' + fmt$(Math.round(health / 12)) + '/mo'); }
   if (!isNaN(tsp) && tsp >= 0) { $('tspPct').value = String(tsp); fire('tspPct'); done.push('TSP ' + tsp + '%'); }
   if (sick > 0) { $('sickHrs').value = Math.round(sick).toLocaleString('en-US'); fire('sickHrs'); done.push('sick leave ' + Math.round(sick).toLocaleString() + ' hrs (≈ ' + (sick / 2087).toFixed(2) + ' yrs toward the pension)'); }
-  if (al > 0) { $('alPayout').value = Math.round(al).toLocaleString('en-US'); fire('alPayout'); done.push('annual-leave payout ' + fmt$(Math.round(al))); }
+  if (al > 0 && numOr('salary', 0) > 0) { const hrs = Math.round(al * 2080 / numOr('salary', 0)); $('alHow').value = 'enter'; fire('alHow'); $('alHrs').value = String(hrs); fire('alHrs'); done.push('annual leave ' + hrs.toLocaleString() + ' hrs today (≈ ' + fmt$(Math.round(al)) + ') — see step 9 for the maximum at retirement'); }
   // cross-checks
   try {
     const inp = readInputs();
@@ -3771,7 +3840,7 @@ $('psbApply').addEventListener('click', () => {
       if (firstAge !== null) { const y = CUR_YEAR + firstAge - inp.curAge; checks.push('first eligibility: statement ' + elig + ' vs. this tool ' + y + ' (age ' + firstAge + ')' + (Math.abs(elig - y) > 1 ? ' — <b>they differ; check age and career year</b>' : ' ✓')); }
     }
   } catch (e) {}
-  $('psbNote').innerHTML = (done.length ? 'Filled in: ' + done.join(' · ') + '.' : 'Enter at least the gross pay or the retirement computation date.') + (checks.length ? ' Cross-check — ' + checks.join('; ') + '.' : '') + ' Sick leave and the leave payout went into advanced settings for the plan to use.';
+  $('psbNote').innerHTML = (done.length ? 'Filled in: ' + done.join(' · ') + '.' : 'Enter at least the gross pay or the retirement computation date.') + (checks.length ? ' Cross-check — ' + checks.join('; ') + '.' : '') + ' Sick leave and the leave payout went into step 9 (More about you) for the plan to use.';
 });
 
 // "From your pay stub": one biweekly statement → annual pay, take-home, health premium, TSP %, basic pay for High-3
@@ -3787,7 +3856,7 @@ $('stubApply').addEventListener('click', () => {
     const basic = Math.round(tspAmt / (pct / 100) * 26);
     if (basic > 0 && basic < gross * 26 * 1.05) { $('high3').value = basic.toLocaleString('en-US'); fire('high3'); done.push('basic pay ≈ ' + fmt$(basic) + '/yr → used for High-3 (overtime doesn\'t count toward the pension)'); }
   }
-  $('stubNote').textContent = done.length ? 'Filled in: ' + done.join(' · ') + '. Adjust anything that isn\'t right (High-3 especially — your LiteBlue estimate is the real number). The health premium also went into advanced settings for the keep-insurance-into-retirement option.' : 'Enter at least the gross and net from the stub.';
+  $('stubNote').textContent = done.length ? 'Filled in: ' + done.join(' · ') + '. Adjust anything that isn\'t right (High-3 especially — your LiteBlue estimate is the real number). The health premium also went into step 9 (More about you) for the keep-insurance-into-retirement option.' : 'Enter at least the gross and net from the stub.';
 });
 
 // step-2 note that mirrors the growth rates in advanced settings
@@ -3798,6 +3867,16 @@ function syncGrowthNote() {
   if (!isNaN(own)) { $('gnPre').textContent = String(own); $('gnOwn').textContent = ' (your own return, from step 2)'; } else $('gnOwn').textContent = '';
 }
 ['preRet', 'postRet', 'otherRet', 'tspRetPct'].forEach(id => $(id).addEventListener('input', syncGrowthNote));
+(function () {   // month of a planned TSP percentage change
+  const sel = $('tspChgMo');
+  sel.innerHTML = MONTHS_SHORT.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('');
+  sel.value = String(Math.min(12, new Date().getMonth() + 2));
+})();
+function syncTspChg() { const on = $('tspChgOn').checked && $('tspChgOn').closest('label').style.display !== 'none'; $('tspChgFields').style.display = on ? '' : 'none'; }
+$('alHow').addEventListener('change', () => { if (parseInt($('alHow').value, 10) <= 0 || isNaN(parseInt($('alHow').value, 10))) $('alHrs').value = ''; renderSummary(); });
+$('alHrs').addEventListener('input', renderSummary);
+$('tspChgOn').addEventListener('change', () => { syncTspChg(); if ($('tspChgOn').checked) $('tspChgPct').focus(); renderSummary(); });
+['tspChgPct', 'tspChgMo', 'tspChgYr'].forEach(id => $(id).addEventListener(id === 'tspChgMo' ? 'change' : 'input', renderSummary));
 (function () {   // which period the tsp.gov return covers
   const sel = $('tspRetPeriod');
   sel.innerHTML = '<option value="' + CUR_YEAR + '">calendar year ' + CUR_YEAR + '</option><option value="last12">last 12 months</option><option value="' + (CUR_YEAR - 1) + '">calendar year ' + (CUR_YEAR - 1) + '</option>';
@@ -3845,6 +3924,10 @@ $('goBtn').addEventListener('click', () => {
   wfCheck('wf', wfRows, 'windfall'); if ($('hasSpouse').checked) wfCheck('spwf', spWfRows, 'their windfall');
   for (let n = 1; n <= purchRows; n++) {
     if (numOr('p' + n + 'Amt', 0) > 0) required.push(['p' + n + 'Year', 'the year for "' + (String($('p' + n + 'What').value).trim().slice(0, 40) || 'purchase ' + n) + '"', yearOk]);
+  }
+  if ($('tspChgOn').checked && $('pathRetired').getAttribute('aria-pressed') !== 'true' && $('tspChgOn').closest('label').style.display !== 'none') {
+    required.push(['tspChgPct', 'the new TSP percentage', v => v >= 0 && v <= 100]);
+    required.push(['tspChgYr', 'the year your TSP percentage changes', yearOk]);
   }
   if ($('poLoan').value !== '') {
     required.push(['poAmt', 'the loan payoff amount', v => v > 0]);
@@ -3896,7 +3979,7 @@ function buildPrintReport() {
   if (i.spendNow > 0) add('Spending now (while working)', fmt$(i.spendNow) + '/mo');
   add('High-3 average salary', fmt$(i.high3));
   add('TSP balance', fmt$(i.tspBal));
-  add('TSP contribution', i.tspDollars ? fmt$(i.tspMineYr) + '/yr you + ' + fmt$(i.tspAutoYr) + '/yr automatic 1% + ' + fmt$(i.tspMatchYr) + '/yr match (from your TSP statement, rising with pay)' : (i.empPct*100).toFixed(0) + '% + ' + (agencyPct(i.empPct)*100).toFixed(1) + '% USPS');
+  add('TSP contribution', (i.tspDollars ? fmt$(i.tspMineYr) + '/yr you + ' + fmt$(i.tspAutoYr) + '/yr automatic 1% + ' + fmt$(i.tspMatchYr) + '/yr match (from your TSP statement, rising with pay)' : (i.empPct*100).toFixed(0) + '% + ' + (agencyPct(i.empPct)*100).toFixed(1) + '% USPS') + tspChgLabel(i));
   if (i.tspStart > CUR_YEAR) add('TSP contributions start', i.tspStart);
   if (i.rothBal > 0 || i.rothIRA > 0 || rothWindfallYears(i, 'me').length) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr while working' + (i.rothMaxOn ? ', the max' : '') + ')' : '') + (rothWindfallYears(i, 'me').length ? ' (funded by windfalls ' + rothWindfallYears(i, 'me').join(', ') + ')' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
   add('Other savings', fmt$(i.otherBal) + (i.otherContrib ? ' (+' + fmt$(i.otherContrib) + '/yr while working' + (i.saveDerived ? ', what take-home leaves after spending and loans' : '') + ')' : ''));
