@@ -2344,7 +2344,7 @@ function simulate(inp, retireAge, claimAge, order) {
 let INP = null, GRID = null, SEL = null;
 let ORDER_BEST = null;   // after a run: { order, same, sig } — the better withdrawal order for the selected scenario, and the form it was judged on
 function judgeOrder(cell, alt) {   // 'cur' | 'alt' | 'same'
-  if (cell.ok && alt.ok) { const d = alt.endBal - cell.endBal; return Math.abs(d) < 1000 ? 'same' : d > 0 ? 'alt' : 'cur'; }
+  if (cell.ok && alt.ok) { const c = cmpPlans(alt, cell); return c.same ? 'same' : c.d > 0 ? 'alt' : 'cur'; }
   if (!cell.ok && alt.ok) return 'alt';
   if (cell.ok && !alt.ok) return 'cur';
   const d = alt.lastsTo - cell.lastsTo; return d > 0 ? 'alt' : d < 0 ? 'cur' : 'same';
@@ -2641,8 +2641,7 @@ function rothImpactHtml(best) {
         (wfIn > 0 ? ' The windfall years (' + rothWindfallYears(i, 'me').join(', ') + ') do fund it in full.' : '') + ' If you really are putting ' + fmt$(i.rothIRA) + ' a year in, the take-home pay (step 1) or spending-now (step 4) figure is off — the savings note above shows what the plan thinks is left each year.</p>';
     }
     let tail;
-    const diff = best.endBal - without.endBal;
-    if (best.ok && without.ok) tail = diff < 500 ? 'and at ' + i.horizon + ' the money comes out about the same either way (it mostly changes which account it sits in and what\'s taxed).' : 'and leaves about <b>' + fmt$(diff) + ' more</b> at ' + i.horizon + ' than skipping it.';
+    if (best.ok && without.ok) { const c = cmpPlans(best, without); tail = c.same ? 'and at ' + c.age + ' the money comes out about the same either way (it mostly changes which account it sits in and what\'s taxed).' : 'and ' + cmpPhrase(c, ' than skipping it') + '.'; }
     else if (best.ok && !without.ok) tail = '— and <b>without it this plan would run out around age ' + without.lastsTo + '</b>.';
     else tail = 'and stretches the money from age ' + without.lastsTo + ' to ' + best.lastsTo + '.';
     const nWork = best.rows.filter(r => r.working).length;   // working years still ahead, this one included
@@ -2676,6 +2675,22 @@ function todayDollars(amt) { const yrs = INP.horizon - INP.curAge; return amt / 
 function endBalText(amt) { return fmt$(amt) + ' (about ' + fmt$(todayDollars(amt)) + ' in today\'s dollars)'; }
 // ---- "What enough means": how a plan stands at the age that matters (today's dollars), or null when no target is set ----
 const goalOn = inp => !!(inp && inp.goalMin > 0 && inp.goalAge > inp.curAge);
+// Comparing two plans the way the verdict does: at your target age in today's dollars when a target is set, otherwise
+// at the horizon. It also says whether the gap matters — $40,000 out of several million is a rounding error, not a reason.
+function cmpPlans(a, b, inp) {
+  inp = inp || INP;
+  const ga = goalInfo(a, inp), gb = goalInfo(b, inp);
+  const age = ga ? ga.age : inp.horizon;
+  const va = ga ? ga.today : todayDollars(a.endBal), vb = gb ? gb.today : todayDollars(b.endBal);
+  const d = va - vb, pct = Math.abs(d) / Math.max(va, vb, 1);
+  return { age, d, va, vb, pct, same: Math.abs(d) < 500 || pct < 0.005, small: pct < 0.03 };
+}
+function cmpPctText(c) { return c.pct < 0.01 ? 'under 1%' : 'about ' + Math.round(c.pct * 100) + '%'; }
+// "leaves about $40,000 more at 80 in today's dollars than skipping it — under 1% of it, a nudge rather than a deciding factor"
+function cmpPhrase(c, than) {
+  if (c.same) return 'comes out about the same at ' + c.age + ' either way';
+  return 'leaves about <b>' + fmt$(Math.abs(c.d)) + (c.d > 0 ? ' more' : ' less') + '</b> at ' + c.age + ' in today\'s dollars' + (than || '') + (c.small ? ' — ' + cmpPctText(c) + ' of it, a nudge rather than a deciding factor' : '');
+}
 function goalInfo(cell, inp) {
   inp = inp || INP;
   if (!goalOn(inp) || !cell || cell.na) return null;
@@ -3007,7 +3022,7 @@ function rolloverNotes(cell) {
       const r75 = at(cell, 75), b75 = at(base, 75);
       const rmdBit = (r75 && b75) ? ' Required withdrawals at 75: about ' + fmt$(r75.tspWd) + ' vs. ' + fmt$(b75.tspWd) + ' without.' : '';
       const endBit = (cell.ok && base.ok)
-        ? ' Money at ' + i.horizon + ': ' + fmt$(todayDollars(cell.endBal)) + ' vs. ' + fmt$(todayDollars(base.endBal)) + ' without (today\'s dollars) — <b>' + (cell.endBal >= base.endBal ? fmt$(todayDollars(cell.endBal - base.endBal)) + ' ahead' : fmt$(todayDollars(base.endBal - cell.endBal)) + ' behind') + '</b>.'
+        ? (c => ' Money at ' + c.age + ': ' + fmt$(c.va) + ' vs. ' + fmt$(c.vb) + ' without (today\'s dollars) — <b>' + (c.same ? 'about the same' : fmt$(Math.abs(c.d)) + (c.d > 0 ? ' ahead' : ' behind')) + '</b>' + (!c.same && c.small ? ' (' + cmpPctText(c) + ' — not a deciding factor)' : '') + '.')(cmpPlans(cell, base))
         : (cell.ok !== base.ok ? (cell.ok ? ' <b>With the conversions this plan lasts; without them it runs out around ' + base.lastsTo + '.</b>' : ' <b>Careful: with the conversions this plan runs out around ' + cell.lastsTo + '; without them it lasts.</b>') : ' Runs out around ' + cell.lastsTo + ' either way.');
       out.push('<b>Roth conversions:</b> ' + fmt$(total) + ' moved from TSP to Roth over ' + (first === last ? first : first + '–' + last) + ' (' + convYrs.length + ' year' + (convYrs.length > 1 ? 's' : '') + (i.convMode === 'bracket' ? ', filling the ' + Math.round(i.convBracket * 100) + '% bracket' : '') + '). ' +
         (i.taxOn ? 'Lifetime taxes: ' + fmt$(totTax(cell)) + ' vs. ' + fmt$(totTax(base)) + ' without — ' + (totTax(cell) >= totTax(base) ? 'you pay ' + fmt$(totTax(cell) - totTax(base)) + ' more in total, but earlier and at a lower rate than those dollars would be taxed later.' : 'you pay ' + fmt$(totTax(base) - totTax(cell)) + ' less in total (paid earlier, at the low bracket, instead of on bigger required withdrawals later).') : '<b>Turn on the tax estimate in step 4</b> to see the tax side.') +
@@ -3023,7 +3038,7 @@ function rolloverNotes(cell) {
       const saved = totTax(base) - totTax(cell);
       const perYr = saved / qYrs.length;
       const endBit = (cell.ok && base.ok)
-        ? ' Money at ' + i.horizon + ': ' + fmt$(todayDollars(cell.endBal)) + ' vs. ' + fmt$(todayDollars(base.endBal)) + ' giving from checking (today\'s dollars).'
+        ? (c => ' Money at ' + c.age + ': ' + fmt$(c.va) + ' vs. ' + fmt$(c.vb) + ' giving from checking (today\'s dollars).')(cmpPlans(cell, base))
         : (cell.ok !== base.ok ? (cell.ok ? ' <b>Giving from the IRA, this plan lasts; giving the same amount from checking, it runs out around ' + base.lastsTo + '.</b>' : '') : '');
       out.push('<b>Giving from an IRA instead of from checking:</b> the same ' + fmt$(i.qcdYr) + '/yr of giving' + (i.qcdInSpend ? '' : ' (on top of spending)') + ', routed through a traditional IRA from 70½, saves about <b>' + fmt$(perYr) + ' a year in tax (' + fmt$(perYr / 12) + '/mo)</b> — ' + fmt$(saved) + ' over the plan — because the gift comes out of pre-tax money and never touches your return. That\'s money that stays in spending or savings.' + endBit + ' Requires rolling some TSP into a traditional IRA first (tax-free); see the ⓘ. The year-by-year comparison is just below.');
       $('qcdYrs').innerHTML = qcdYearTable(cell, base);
@@ -3090,10 +3105,10 @@ function orderComparison(cell) {
   const taxBit = INP.taxOn ? ' Lifetime taxes: ' + fmt$(totTax(cell)) + ' this way vs. ' + fmt$(totTax(alt)) + ' the other way.' : '';
   let verdict;
   if (cell.ok && alt.ok) {
-    const diff = alt.endBal - cell.endBal;
-    if (Math.abs(diff) < 1000) verdict = 'Drawing <b>' + oth + '</b> instead would come out about the same.';
-    else if (diff > 0) verdict = 'Drawing <b>' + oth + '</b> instead would leave about <b>' + fmt$(diff) + ' more</b> at ' + INP.horizon + '.';
-    else verdict = 'Drawing ' + oth + ' instead would leave about ' + fmt$(-diff) + ' <b>less</b> — your current order is the better one here.';
+    const c = cmpPlans(alt, cell);
+    if (c.same) verdict = 'Drawing <b>' + oth + '</b> instead would come out about the same at ' + c.age + '.';
+    else if (c.d > 0) verdict = 'Drawing <b>' + oth + '</b> instead ' + cmpPhrase(c, '') + '.';
+    else verdict = 'Drawing ' + oth + ' instead would leave about ' + fmt$(-c.d) + ' <b>less</b> at ' + c.age + ' in today\'s dollars — your current order is the better one here' + (c.small ? ', by ' + cmpPctText(c) : '') + '.';
   } else if (!cell.ok && alt.ok) {
     verdict = 'Drawing <b>' + oth + '</b> instead would make this plan last past ' + INP.horizon + '.';
   } else if (cell.ok && !alt.ok) {
