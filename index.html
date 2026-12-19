@@ -2662,6 +2662,21 @@ function goalTierText(g) {   // short verdict words
   if (g.tier === 'min') return 'above your ' + fmtK(g.min) + ' minimum' + (g.good ? ', under your ' + fmtK(g.good) + ' comfort line' : '');
   return fmt$(g.min - g.today) + ' short of your ' + fmtK(g.min) + ' minimum';
 }
+// One line on what the grid's colours mean for this run — built from the boxes actually drawn, so it never promises green that isn't there.
+function gridColourNote(g) {
+  const tiers = []; (GRID ? GRID.rows : []).forEach(r => r.cols.forEach(c => { if (!c.na) tiers.push(cellTier(c)); }));
+  const n = k => tiers.filter(t => t === k).length, nOk = n('ok'), nWarn = n('warn'), nSer = n('serious') + n('crit');
+  if (!g) {
+    if (nOk > 1) return 'That\'s not the only combination that works — <b>green</b> boxes below all pass. Tap around and see what feels right.';
+    if (nOk === 1) return 'It\'s the only <b>green</b> box — every other combination runs short or cuts it close. Tap around and see how close.';
+    return 'No box is green: the <b>gold</b> ones pass, but with a thin cushion. Tap around and see what feels right.';
+  }
+  const goodTxt = g.good ? 'your ' + fmtK(g.good) + ' comfort line' : 'comfortably past your ' + fmtK(g.min) + ' minimum';
+  const shortTxt = nSer ? '; the orange and red ones fall short of your ' + fmtK(g.min) + ' minimum at ' + g.age : '';
+  if (nOk > 0) return 'Below, <b>green</b> boxes reach ' + goodTxt + ' at ' + g.age + ' with money that lasts' + (nWarn ? '; <b>gold</b> ones clear your ' + fmtK(g.min) + ' minimum but not the comfort line, or clear it and run out later' : '') + shortTxt + '. Tap around and see what feels right.';
+  if (nWarn > 0) return 'No box is green — nothing reaches ' + goodTxt + ' at ' + g.age + '. The <b>gold</b> boxes clear your ' + fmtK(g.min) + ' minimum (' + nWarn + ' of them)' + shortTxt + '. Tap around and see what feels right.';
+  return 'No box clears your ' + fmtK(g.min) + ' minimum at ' + g.age + ' — tap any box to see how close it comes.';
+}
 function goalLeadHtml(best, g) {
   const lasts = best.ok ? 'After that the money lasts past ' + INP.horizon + ' with about ' + fmt$(best.endBal) + ' left.' : 'After that, savings run out around age <b>' + best.lastsTo + '</b> — worth watching even with the target met.';
   const who = INP.retired ? 'With your pension as it is' + (INP.ssNow > 0 ? ' and Social Security already started' : ', <b>starting Social Security at ' + best.claimAge + '</b>')
@@ -2700,13 +2715,13 @@ function renderVerdict(best) {
   const checkHtml = livingComparison(INP) + (checks.length
     ? '<div class="checks"><b>Worth a second look:</b><ul>' + checks.map(n => '<li>' + n + '</li>').join('') + '</ul></div>' : '');
   if (best && pass) {
-    v.innerHTML = '<h2>Good news — the numbers can work. ✓</h2>' + (g ? goalLeadHtml(best, g) : '') +
+    v.innerHTML = '<h2>' + (g && g.tier === 'min' ? 'Your minimum is covered — the comfort line isn\'t yet.' : 'Good news — the numbers can work. ✓') + '</h2>' + (g ? goalLeadHtml(best, g) : '') +
       (g ? '' : (INP.retired
         ? '<p class="big">With your pension as it is' + (INP.ssNow > 0 ? ' and Social Security already started' : ', <b>starting Social Security at ' + best.claimAge + '</b> works best') + '. Your money lasts past age '
         : '<p class="big">The earliest plan that holds up: <b>' + (best.deferred ? 'stop working at USPS at ' + best.retireAge + '</b> (savings carry you; the FERS pension starts at ' + best.pen.startAge + ')' : 'retire at ' + best.retireAge + '</b>') +
       ' and <b>start Social Security at ' + best.claimAge + '</b>. Your money lasts past age ') +
       INP.horizon + ' with about <b>' + fmt$(best.endBal) + '</b> still in savings (about ' + fmt$(todayDollars(best.endBal)) + ' in today\'s dollars).</p>') + knifeEdgeHtml(best) + distanceNote(best) +
-      '<p>That\'s not the only combination that works — green boxes below all pass. Tap around and see what feels right.</p>' +
+      '<p>' + gridColourNote(g) + '</p>' +
       '<p>Curious how much your choices matter? Try a modest change to your spending, savings, or income above — a little less per month, a bit more into savings, a big purchase moved a year or two — and press the button again to see how the whole picture shifts.</p>' +
       deficitHtml(best) + rothImpactHtml(best) + (best.retireAge >= 63 ? hustleHtml(INP, earlierPlan(GRID, best), 'Want out a year sooner? Everyone has a side hustle these days:', false) : '') + checkHtml;
   } else if (best) {
