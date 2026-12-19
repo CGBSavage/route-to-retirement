@@ -484,13 +484,117 @@
     #printReport svg { width: 100%; height: auto; }
     #printReport .pr-fine { font-size: 10px; color: #444; margin-top: 12px; border-top: 1px solid #999; padding-top: 6px; }
   }
+
+  /* ---------- game mode: the drive (opt-in via ?drive; with it off nothing below applies) ---------- */
+  #drive, #dvBack { display: none; }
+  html.drive:not(.peek) .wrap > * { display: none !important; }
+  html.drive:not(.peek) #drive { display: block; }
+  html.drive.peek #dvBack { display: inline-flex; }
+  @media print { #drive, #dvBack { display: none !important; } }
+  #drive { max-width: 560px; margin: 0 auto; padding: 0 0 48px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .dv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 14px 10px; }
+  .dv-head h1 { font-size: 26px; margin: 0; line-height: 1.1; }
+  .dv-head h1 small { display: block; font-family: system-ui, sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+  .dv-head a { font-size: 14.5px; white-space: nowrap; margin-top: 6px; }
+  .dv-stage { position: relative; background: #1f2740; overflow: hidden; border-radius: 16px; margin: 0 8px; box-shadow: var(--shadow); }
+  .dv-stage svg { display: block; width: 100%; height: auto; }
+  .dv-stop { cursor: pointer; }
+  .dv-stop:focus { outline: none; }
+  .dv-stop:hover .dv-sign, .dv-stop:focus-visible .dv-sign { filter: brightness(1.2); stroke: #ffe9b0; stroke-width: 2; }
+  .dv-tap { fill: transparent; }
+  .dv-van { transition: transform 1.15s ease-in-out; will-change: transform; }
+  .dv-float { position: absolute; left: 50%; transform: translateX(-50%); background: rgba(253,253,252,0.95); color: #16202b; border-radius: 14px; padding: 8px 14px 9px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,0.28); min-width: 62%; max-width: 90%; animation: dv-bob 4.5s ease-in-out infinite; }
+  .dv-float small { display: block; font-size: 13.5px; color: #4c5866; line-height: 1.3; }
+  .dv-float b { display: block; font-family: Charter, Georgia, serif; font-size: 27px; line-height: 1.15; margin: 1px 0; }
+  .dv-float.good b { color: #0a7f0a; } .dv-float.min b { color: #8a6500; } .dv-float.short b { color: #b3502e; }
+  .dv-panel { position: relative; margin: -16px 14px 0; background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 16px 14px; }
+  .dv-panel h2 { font-size: 22px; margin: 0 0 6px; }
+  .dv-panel h3 { font-size: 18px; margin: 14px 0 4px; }
+  .dv-panel p { margin: 6px 0; font-size: 16.5px; }
+  .dv-panel .help { font-size: 14.5px; color: var(--muted); line-height: 1.4; }
+  .dv-q label, .dv-mini label { display: block; font-weight: 600; font-size: 17.5px; margin: 4px 0 8px; }
+  .dv-prog { font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .dv-derived { font-size: 15px; color: var(--ink-2); background: var(--surface-2); border-left: 4px solid var(--accent); padding: 8px 10px; border-radius: 6px; margin-top: 10px; line-height: 1.4; }
+  .dv-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .dv-btn { font: 600 17px system-ui, sans-serif; padding: 12px 18px; border-radius: 10px; border: 1.5px solid var(--accent); background: var(--accent); color: var(--accent-ink); cursor: pointer; min-height: 48px; }
+  .dv-btn.ghost { background: none; color: var(--accent); }
+  .dv-btn.quiet { background: none; border-color: var(--hairline); color: var(--ink-2); }
+  .dv-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .dv-pills button { flex: 1 1 120px; font: 600 16px system-ui, sans-serif; padding: 12px 10px; border-radius: 10px; border: 1.5px solid var(--hairline); background: var(--surface-2); color: var(--ink); cursor: pointer; min-height: 48px; text-align: left; line-height: 1.3; }
+  .dv-pills button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+  .dv-nav { display: flex; gap: 6px; padding: 14px 8px 0; }
+  .dv-nav button { flex: 1; font: 600 13.5px system-ui, sans-serif; padding: 10px 3px; border-radius: 10px; border: 1.5px solid var(--hairline); background: var(--surface); color: var(--ink-2); cursor: pointer; min-height: 48px; position: relative; line-height: 1.2; }
+  .dv-nav button[aria-current="true"] { border-color: var(--accent); color: var(--accent); }
+  .dv-badge { position: absolute; top: -8px; right: -4px; background: #c9522b; color: #fff; font-size: 12px; min-width: 20px; height: 20px; border-radius: 10px; line-height: 20px; padding: 0 5px; }
+  .dv-card { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 12px; padding: 14px 0; border-top: 1px solid var(--hairline); }
+  .dv-card.first { border-top: 0; padding-top: 6px; }
+  .dv-who { font-size: 13.5px; color: var(--muted); font-weight: 600; margin: 0 0 3px !important; }
+  .dv-say { margin: 0 !important; }
+  .dv-card .dv-btns { margin-top: 10px; }
+  .dv-card .dv-btn { font-size: 15px; padding: 9px 14px; min-height: 44px; }
+  .dv-fine { font-size: 13.5px; color: var(--muted); padding: 16px 14px 0; margin: 0; line-height: 1.45; }
+  .dv-mini { display: grid; gap: 12px; margin-top: 8px; }
+  .dv-mini label { font-size: 15.5px; margin-bottom: 3px; }
+  .dv-rowbox { border: 1px solid var(--hairline); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+  .dv-rowbox .dv-rowhead { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 15px; color: var(--ink-2); }
+  .dv-rowbox .dv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dv-rowbox input[type="text"], .dv-rowbox select { font-size: 16px; padding: 9px 10px; }
+  .dv-rowbox .dv-prefix input { padding-left: 26px; }
+  .dv-rowbox .rowdel-dv { font: 600 14px system-ui, sans-serif; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--hairline); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+  .dv-check { display: flex; gap: 10px; align-items: center; font-size: 15.5px; font-weight: 600; }
+  .dv-check input { width: 22px; height: 22px; accent-color: var(--accent); }
+  #dvBack { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; align-items: center; gap: 8px; font: 600 16px system-ui, sans-serif; padding: 12px 18px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 20px rgba(0,0,0,0.3); cursor: pointer; }
+  html.bigtext .dv-panel, html.bigtext .dv-float, html.bigtext .dv-nav button, html.bigtext .dv-fine { font-size: 1.12em; }
+  .dv-pass { animation: dv-pass 24s linear infinite; }
+  .dv-pass.b { animation-duration: 37s; animation-delay: -15s; }
+  .dv-dillo { opacity: 0; }
+  .dv-stage.computing .dv-dillo { opacity: 1; animation: dv-cross 1.7s ease-in-out forwards; }
+  .dv-stage.computing .dv-dillo.x { animation-name: dv-walk; }
+  .dv-scene { animation: dv-in 0.45s ease-out; }
+  @keyframes dv-pass { 0% { transform: translateX(-100px); } 42% { transform: translateX(480px); } 100% { transform: translateX(480px); } }
+  @keyframes dv-cross { from { transform: translateY(0); } to { transform: translateY(-62px); } }
+  @keyframes dv-walk { from { transform: translateX(0); } to { transform: translateX(-130px); } }
+  @keyframes dv-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -5px); } }
+  @keyframes dv-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #drive *, #drive *::before, #drive *::after { animation: none !important; transition: none !important; } .dv-dillo { display: none; } }
 </style>
+<script>
+'use strict';
+// Game mode ("the drive"), 2026-12-19: ?drive turns it on and remembers it; ?classic turns it off and forgets it; nothing set =
+// classic, exactly as before. Set here, before the page body renders, so the classic content never flashes in drive mode.
+const DRIVE_KEY = 'r2rDrive';
+const DRIVE_ON = (function () {
+  const q = location.search || '';
+  let on;
+  if (/[?&]drive(?=&|=|$)/.test(q)) on = true; else if (/[?&]classic(?=&|=|$)/.test(q)) on = false;
+  try {
+    if (on === true) localStorage.setItem(DRIVE_KEY, 'on');
+    else if (on === false) localStorage.removeItem(DRIVE_KEY);
+    else on = localStorage.getItem(DRIVE_KEY) === 'on';
+  } catch (e) { on = on === true; }
+  if (on) document.documentElement.classList.add('drive');
+  return !!on;
+})();
+</script>
 
 <div class="infopop" id="infoPop" hidden role="dialog" aria-label="Where to go for more information">
   <div class="infopop-head"><b id="infoTitle"></b><button type="button" class="linkbtn" id="infoClose">Close</button></div>
   <div id="infoBody"></div>
   <p class="help" style="margin:8px 0 0">These links leave this site and open official pages in a new tab. Nothing you've typed here goes with you.</p>
 </div>
+<!-- Game mode ("the drive"): shown only with <html class="drive"> (see the mode switch in the head). A second view over the same
+     hidden classic form below — every question writes the classic input by id, so saving and the engine are untouched. -->
+<section id="drive" aria-label="Route2Retirement — the drive">
+  <div class="dv-head">
+    <h1>Route2Retirement<small>The drive · a county road to your plan</small></h1>
+    <a href="?classic" title="Switch back to the classic version of the planner">Classic version</a>
+  </div>
+  <div class="dv-stage" id="dvStage"></div>
+  <div class="dv-panel" id="dvPanel"></div>
+  <nav class="dv-nav" id="dvNav" aria-label="Stops along the road"></nav>
+  <p class="dv-fine">🔒 Same planner, same numbers, same engine — everything stays on this device and nothing is sent anywhere. Not affiliated with the U.S. Postal Service, OPM, or the Social Security Administration. An educational estimate, not financial advice. The people along the road are made up.</p>
+</section>
+<button type="button" id="dvBack">← Back to the drive</button>
 <div class="wrap">
   <header class="hero">
     <div class="brandline"><span class="stamp">For letter carriers &amp; USPS employees</span>
@@ -4677,6 +4781,575 @@ syncSpendAnchor();
 renderSummary();
 syncSpouseSS();
 syncPayoff();
+
+/* ================= game mode: the drive (2026-12-19) ================= */
+// Everything from here down is additive and runs only when DRIVE_ON (set in the head by ?drive / ?classic). The drive is a
+// second VIEW over the same hidden classic form: every question reads and writes the classic input by id and dispatches
+// input + change, so saveForm, syncAlNote, syncRothMax and the rest keep working untouched. Figures come from the existing
+// functions (readInputs, buildGrid, bestCombo, goalInfo, pensionInfo, alProject, tryVariant/tryRun/tryText, judgeOrder,
+// cmpPlans, rothImpactHtml) — no rule is re-implemented here. With the switch off, none of this runs.
+const DV = { at: 'po', place: 'road', q: {}, sel: null, inp: null, cell: null, best: null, cards: [], dismissed: [], missing: [], timer: null, stage: null };
+const DV_KEY = 'r2rDriveState';   // { at, sel: {ret, claim}, dismissed: [card ids] } — try/catch like everything else
+const DV_ORDER = ['po', 'bank', 'mail', 'look'];
+const DV_PLACES = {
+  po:   { name: 'Post office', x: 62,  y: 250, verb: 'Pick up the pay stub' },
+  bank: { name: 'Bank',        x: 168, y: 212, verb: 'Open the passbook' },
+  mail: { name: 'Mailbox',     x: 236, y: 178 },
+  look: { name: 'Overlook',    x: 300, y: 144 }
+};
+const DV_ROAD = 'M -12 264 Q 30 258 62 250 Q 120 234 168 212 Q 205 194 236 178 Q 272 158 300 144 Q 350 120 392 108';
+// The folks at the mailboxes — made up, boots and hats; they hand over the nudges.
+const DV_FOLKS = [
+  { name: 'Earl',    hat: '#d8b46a', shirt: '#6b8fb3', where: 'leaning on the mailbox post' },
+  { name: 'Darlene', hat: '#5a4634', shirt: '#b35a5a', where: 'from the pickup at the gate' },
+  { name: 'J.D.',    hat: '#d8b46a', shirt: '#7a8c5a', where: 'over the fence' },
+  { name: 'Rosa',    hat: '#5a4634', shirt: '#c98a3c', where: 'walking the dog down the road' },
+  { name: 'Wade',    hat: '#8a6f4e', shirt: '#4c6e8a', where: 'checking his own mail' },
+  { name: 'Lupe',    hat: '#d8b46a', shirt: '#8a5a8f', where: 'from the porch across the road' }
+];
+const DV_LABEL = { curAge: 'your age', poStart: 'the year you became a career USPS employee', salary: 'your pay for a year', ssFRA: 'your Social Security estimate at 67',
+  spendMo: 'your monthly spending in retirement', spendNow: 'what you spend in a month now, while working', high3: 'your High-3 salary', takeHome: 'your take-home pay',
+  tspBal: 'your TSP balance', alNow: 'the annual leave hours you\'ve earned so far', sickHrs: 'your sick leave hours', otherBal: 'your other savings',
+  saveMo: 'how much goes into savings each month', rothBal: 'your Roth IRA balance', rothIRA: 'how much you add to a Roth IRA each year' };
+// Boxes the mailbox can ask for that have no place of their own in round one (spending and Social Security come in round two).
+const DV_EXTRA = {
+  ssFRA:   { ask: 'Your Social Security estimate at 67, per month', prefix: '$', help: 'From your Statement at ssa.gov/myaccount. The plan fills in 62 and 70 from it.' },
+  spendMo: { ask: 'Monthly spending in retirement, until age 70', prefix: '$', help: 'What a typical month will cost once you retire, not counting loan payments.' },
+  spendNow: { ask: 'Monthly spending now, while working', prefix: '$', help: 'Not counting loan payments or money you put into savings.' },
+  high3:   { ask: 'High-3 average salary', prefix: '$', help: 'Basic pay only. Blank is fine — the plan grows your pay to retirement for you.' }
+};
+// "A number we'd like": blank-but-useful boxes, each tried at two plausible values; the ones that move the figure most are asked for.
+const DV_ASKS = [
+  { id: 'tspBal',   vals: () => [50000, 250000] },
+  { id: 'alNow',    vals: () => [160, 440] },
+  { id: 'sickHrs',  vals: () => [400, 1600], zeroIsBlank: true },
+  { id: 'takeHome', vals: i => { const b = ballparkTakeHome(i); return [b * 0.9, b * 1.1]; } },
+  { id: 'otherBal', vals: () => [5000, 60000] },
+  { id: 'saveMo',   vals: () => [100, 600], skipIf: i => i.saveDerived },
+  { id: 'rothBal',  vals: () => [10000, 80000], zeroIsBlank: true },
+  { id: 'rothIRA',  vals: i => [0, rothMax(i.curAge || 0)], zeroIsBlank: true, skipIf: i => i.rothMaxOn },
+  { id: 'spendNow', vals: i => [i.spendMo * 0.9, i.spendMo * 1.2] },
+  { id: 'high3',    vals: i => [i.salary * 0.85, i.salary] }
+];
+function dvQuestions(place) {   // one question at a time; each mirrors one classic box by id
+  if (place === 'po') return [
+    { id: 'curAge', ask: 'How old are you?', suffix: 'years', help: 'Everything else counts from here.' },
+    { id: 'poStart', ask: 'What year did you become a career USPS employee?', help: 'The career date on your SF-50 or in LiteBlue — time as a CCA, RCA or PSE before it doesn\'t count. Not career yet? Enter the year you expect to convert.' },
+    { id: 'empType', kind: 'select', ask: 'Craft or EAS?', opts: [{ v: 'craft', l: 'Craft — carrier, clerk, mail handler, rural carrier, maintenance, driver' }, { v: 'eas', l: 'EAS — supervisor, postmaster, manager, other nonbargaining' }], help: 'Same pension and TSP either way. It sets your annual leave cap: craft 440 hours (520 this leave year), EAS 560.' },
+    { id: 'salary', ask: 'Your pay for a year, before taxes', prefix: '$', help: 'What you actually earn in a year, steady overtime included.' },
+    { id: 'takeHome', ask: 'Take-home pay (optional)', prefix: '$', help: 'The net pay that lands in the bank — per month, or one paycheck.', unit: 'takeHomeUnit', unitOpts: [{ v: 'mo', l: 'per month' }, { v: 'pp', l: 'per paycheck (every 2 weeks)' }] },
+    { id: 'alNow', ask: 'Annual leave hours earned so far, from your pay stub', suffix: 'hrs', help: 'The earned figure, not the larger balance that includes leave advanced for the rest of the year — the plan adds the rest of this year itself.' },
+    { id: 'alStub', kind: 'date', ask: 'Pay date on that stub', help: 'So the pay periods that post after it are counted. Blank if it\'s your latest stub.' },
+    { id: 'alUseDays', ask: 'Days off you plan to take each year until you retire, roughly', suffix: 'days', help: 'Vacation and other annual leave you actually use, in 8-hour days. Blank means none.' },
+    { id: 'sickHrs', ask: 'Sick leave hours on your pay stub', suffix: 'hrs', help: 'Never lost — it adds to your pension service.' },
+    { id: 'tspBal', ask: 'TSP balance today', prefix: '$', help: 'At tsp.gov or on your quarterly statement.' },
+    { id: 'tspPct', ask: 'How much of your pay goes into TSP', suffix: '%', mode: 'decimal', help: 'The TSP line on your earnings statement. USPS adds up to 5% more when you put in at least 5%.' }
+  ];
+  if (place === 'bank') return [
+    { id: 'otherBal', ask: 'Other savings and investments', prefix: '$', help: 'Bank savings, CDs, brokerage accounts — everything that isn\'t TSP or a Roth IRA. 0 is fine.' },
+    { id: 'saveMo', ask: 'Besides TSP and Roth IRA, about how much goes into savings each month?', prefix: '$', help: 'An automatic transfer, for example. Not sure? Leave it blank.' },
+    { id: 'rothBal', ask: 'Roth IRA balance today', prefix: '$', help: '0 if you don\'t have one yet. A traditional IRA goes with your TSP balance instead.' },
+    { id: 'rothMaxOn', kind: 'toggle', ask: 'Put the maximum allowed into a Roth IRA each year?', help: 'The ' + YR.year + ' limit is ' + fmt$(YR.rothMax) + ' a year, ' + fmt$(YR.rothMax + YR.rothCatch) + ' at 50 and over — the plan raises it with inflation.' },
+    { id: 'rothIRA', ask: 'Roth IRA — how much you add each year', prefix: '$', when: () => !$('rothMaxOn').checked, help: 'Whatever pays for it — pay, gifts or savings. 0 if nothing yet.' },
+    { id: 'rothTopUp', kind: 'toggle', ask: 'In a year your pay doesn\'t stretch to that Roth amount, move the rest in from other savings?', help: 'Moved, not added — but its growth is never taxed, and you can take contributions back out any time.' },
+    { id: 'inv', kind: 'inv', ask: 'Accounts that grow at their own rate (optional)', help: 'A brokerage account, CDs, an annuity — each with the yearly growth you expect for it. Whatever you don\'t list grows at the plan\'s other-savings rate.' },
+    { id: 'wf', kind: 'wf', ask: 'Money you expect to receive once (optional)', help: 'An inheritance, a property sale, a bonus — with the month and year it arrives. Tick "Roth IRA first" to have it fund that year\'s Roth amount.' }
+  ];
+  return [];
+}
+function dvVisible(place) { return dvQuestions(place).filter(q => !q.when || q.when()); }
+function dvLoadState() { try { const o = JSON.parse(localStorage.getItem(DV_KEY) || '{}') || {}; if (o.at && DV_PLACES[o.at]) DV.at = o.at; if (o.sel && o.sel.ret) DV.sel = o.sel; if (Array.isArray(o.dismissed)) DV.dismissed = o.dismissed.filter(x => typeof x === 'string').slice(0, 200); } catch (e) {} }
+function dvSaveState() { try { localStorage.setItem(DV_KEY, JSON.stringify({ at: DV.at, sel: DV.sel, dismissed: DV.dismissed })); } catch (e) {} }
+function dvHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+const dvReduce = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---- writing to the classic form ---- */
+function dvSet(id, v) {   // write one classic box and tell the page about it, exactly as typing there would
+  const el = $(id); if (!el) return;
+  if (el.type === 'checkbox') el.checked = (v === true || v === '1' || v === 'true');
+  else el.value = v == null ? '' : String(v);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  dvQueue();
+}
+function dvWith(id, v, fn) {   // run fn with a classic box temporarily holding v — no events, nothing saved — then put it back
+  const el = $(id), old = el.value; el.value = v == null ? '' : String(v);
+  try { return fn(); } finally { el.value = old; }
+}
+function dvQueue() {   // recompute shortly after the last edit; an armadillo crosses while it thinks
+  if (DV.stage) DV.stage.classList.add('computing');
+  clearTimeout(DV.timer);
+  DV.timer = setTimeout(dvRun, 450);
+}
+function dvMissing() {   // the boxes the classic Go button insists on for someone still working (same list, same limits)
+  const req = [['curAge', v => v >= 18 && v <= 80], ['poStart', v => v >= 1950 && v <= CUR_YEAR + 15], ['salary', v => v > 0], ['ssFRA', v => v >= 0], ['spendMo', v => v > 0]];
+  return req.filter(([id, ok]) => { const v = num(id); return isNaN(v) || !ok(v); }).map(([id]) => id);
+}
+function dvRun() {   // the engine, exactly as the classic button runs it, minus the classic rendering
+  clearTimeout(DV.timer); DV.timer = null;
+  try { renderSummary(); } catch (e) {}   // keeps alNote, source tags and the saved copy current
+  DV.inp = null; DV.cell = DV.best = null; DV.missing = dvMissing();
+  try { DV.inp = readInputs(); } catch (e) { DV.inp = null; }
+  if (DV.inp && !DV.inp.retired && !DV.missing.length) {
+    try { INP = DV.inp; GRID = buildGrid(INP); DV.best = bestCombo(GRID); DV.cell = dvPickCell(); } catch (e) { DV.cell = DV.best = null; }
+  }
+  try { DV.cards = dvBuildCards(); } catch (e) { DV.cards = []; }
+  dvRefresh();
+  clearTimeout(DV.dilloTimer); DV.dilloTimer = setTimeout(() => { if (DV.stage) DV.stage.classList.remove('computing'); }, 1300);   // let the armadillo finish crossing
+}
+function dvPickCell() {   // the chosen road-sign ages when that box exists, else the plan's best
+  if (!GRID) return null;
+  if (DV.sel) { const row = GRID.rows.find(r => r.retireAge === DV.sel.ret), ci = GRID.claimAges.indexOf(DV.sel.claim); if (row && ci >= 0 && !row.cols[ci].na) return row.cols[ci]; }
+  return DV.best;
+}
+function dvSelNa() {   // why the chosen ages aren't available, if they aren't
+  if (!GRID || !DV.sel || !DV.cell) return '';
+  if (DV.cell.retireAge === DV.sel.ret && DV.cell.claimAge === DV.sel.claim) return '';
+  const row = GRID.rows.find(r => r.retireAge === DV.sel.ret), ci = GRID.claimAges.indexOf(DV.sel.claim);
+  return row && ci >= 0 && row.cols[ci].na ? row.cols[ci].na : 'That combination isn\'t in the plan.';
+}
+function dvAtGoal(c) { return goalInfo(c, Object.assign({}, INP, { goalMin: 1, goalGood: 0 })); }   // goalInfo's own arithmetic with no target to judge by
+const dvToday = c => { const g = goalInfo(c) || dvAtGoal(c); return g ? g.today : 0; };
+
+/* ---- the mailbox: up to three cards ---- */
+function dvSensitivity(cell) {
+  const out = [], base = INP;
+  for (const a of DV_ASKS) {
+    const el = $(a.id); if (!el) continue;
+    const raw = String(el.value).trim(), n = parseFloat(raw.replace(/[^0-9.\-]/g, ''));
+    const blank = raw === '' || (a.zeroIsBlank && n === 0);
+    if (!blank || (a.skipIf && a.skipIf(base))) continue;
+    let vals; try { vals = a.vals(base); } catch (e) { continue; }
+    if (!vals || isNaN(vals[0]) || isNaN(vals[1])) continue;
+    const at = v => dvToday(dvWith(a.id, Math.round(v), () => simulate(readInputs(), cell.retireAge, cell.claimAge, cell.order)));
+    let d; try { d = Math.abs(at(vals[0]) - at(vals[1])); } catch (e) { continue; }
+    if (d > 5000) out.push({ id: a.id, d });
+  }
+  return out.sort((x, y) => y.d - x.d);
+}
+function dvBetterWays(cell) {
+  const out = [], i = INP, rank = c => ({ ok: 3, warn: 2, serious: 1, crit: 0 })[cellTier(c)];
+  try {   // the other withdrawal order — the same judge the results note uses
+    const alt = simulate(i, cell.retireAge, cell.claimAge, cell.order === 'other' ? 'tsp' : 'other');
+    if (judgeOrder(cell, alt) === 'alt') {
+      const c = cmpPlans(alt, cell);
+      out.push({ id: 'order-' + alt.order, say: 'Spending <b>' + orderName(alt.order) + '</b> instead ' + ((!cell.ok && alt.ok) ? 'would make the money last past ' + i.horizon : cmpPhrase(c, '')) + '. Want to switch?', btn: 'Switch it', act: () => dvSet('drawOrder', alt.order) });
+    }
+  } catch (e) {}
+  try {   // Try-a-change levers that lift the plan a tier (the grid's own colour test)
+    TRY = { cell };
+    const levers = [
+      { m: { ret: 1 }, name: 'Working one more year, to ' + (cell.retireAge + 1) },
+      { m: { ret: -1 }, name: 'Retiring a year sooner, at ' + (cell.retireAge - 1) },
+      { m: { claim: 70 }, name: 'Starting Social Security at 70 instead', skip: cell.claimAge >= 70 },
+      { m: { claim: 67 }, name: 'Starting Social Security at 67 instead', skip: cell.claimAge === 67 },
+      { m: { spend: -200 }, name: 'Spending $200 a month less in retirement' },
+      { m: { spend: -500 }, name: 'Spending $500 a month less in retirement' },
+      { m: { inc: 500, incUntil: 72 }, name: 'An extra $500 a month of income until 72' },
+      { m: { health: 'on' }, name: 'Keeping your health insurance into retirement (about $350/mo plus Part B)', skip: i.fehbOn }
+    ];
+    const lifts = [], r0 = rank(cell), t0 = dvToday(cell);
+    for (const L of levers) {
+      if (L.skip) continue;
+      const alt = tryRun(L.m); if (alt.na) continue;
+      const up = rank(alt) - r0; if (up > 0) lifts.push({ L, alt, up, d: dvToday(alt) - t0 });
+    }
+    lifts.sort((a, b) => b.up - a.up || b.d - a.d).slice(0, 2).forEach(({ L, alt }) => {
+      const t = tryText(alt, L.m), key = Object.keys(L.m).map(k => k + '=' + L.m[k]).join(',');
+      out.push({ id: 'lever-' + key, say: L.name + ': ' + t.charAt(0).toLowerCase() + t.slice(1), btn: 'Make this my plan', act: () => dvAdopt(L.m, alt) });
+    });
+  } catch (e) {}
+  try {   // Roth top-up, when the Roth sentence is in its "pay only stretches to" branch
+    if (!i.retired && i.rothIRA > 0 && !i.rothTopUp && /only stretches/.test(rothImpactHtml(cell)))
+      out.push({ id: 'rothtopup', say: 'Your pay only stretches to part of the ' + fmt$(i.rothIRA) + ' a year you planned for the Roth IRA. Moving the rest in from other savings each year keeps the habit whole — moved, not added, but its growth is never taxed. Switch it on?', btn: 'Switch it on', act: () => dvSet('rothTopUp', '1') });
+  } catch (e) {}
+  try {   // the leave check, when days are owed
+    if (!i.retired && i.alNow > 0 && i.alHow !== 'enter') {
+      const pr = alProject(i, cell.retireAge), thisYr = pr.lost.find(l => l.year === CUR_YEAR), acc = alAccrualPerYear((i.yos || 0) + 1), net = acc - pr.use, later = pr.lost.filter(l => l.year > CUR_YEAR);
+      if (thisYr) { const d = daysUp(thisYr.hrs); out.push({ id: 'leave-' + CUR_YEAR, say: 'You\'re about ' + Math.round(thisYr.hrs) + ' hours over the ' + alCap(i, CUR_YEAR) + '-hour cap' + ppCountedText(i) + '. Take ' + d + ' day' + (d === 1 ? '' : 's') + ' off by ' + LEAVE_END_LABEL + ', when the leave year ends, or lose them — leave already scheduled counts.', btn: 'Got it', act: 'dismiss' }); }
+      else if (later.length && net > 0) { const d = Math.ceil(net / 8); out.push({ id: 'leave-cap', say: 'Once you\'re at the cap you\'d lose about ' + Math.round(net) + ' hours (' + days(net) + ' days) a year — you earn ' + acc + ' and plan to use ' + pr.use + '. About ' + d + ' more day' + (d === 1 ? '' : 's') + ' off a year keeps all of it.', btn: 'Set my days off', act: () => dvJump('po', 'alUseDays') }); }
+      else if (pr.mustUse > 0.5) out.push({ id: 'leave-final', say: 'In your final year about ' + Math.round(pr.mustUse) + ' hours can\'t be paid out — take them as about ' + days(pr.mustUse) + ' days off before you go.', btn: 'Got it', act: 'dismiss' });
+    }
+  } catch (e) {}
+  return out;
+}
+function dvAdopt(m, alt) {   // write a lever into the form the way the classic "Make this my plan" does, and point the road signs at it
+  if (m.spend) ['spendMo', 'spend70s', 'spend80s', 'spend90s'].forEach(k => { if (k === 'spendMo' || String($(k).value).trim() !== '') dvSet(k, String(Math.max(0, Math.round((INP[k] || 0) + m.spend)))); });
+  if (m.inc > 0) { dvSet('sideInc', String(Math.round((INP.sideInc || 0) + m.inc * 12))); dvSet('sideUntil', String(Math.max(INP.sideInc > 0 ? INP.sideUntil : 0, CUR_YEAR + (m.incUntil - INP.curAge)))); }
+  if (m.health === 'on') { dvSet('fehbOn', '1'); if (!(numOr('fehbMo', 0) > 0)) dvSet('fehbMo', '350'); }
+  if (m.health === 'off') dvSet('fehbOn', '');
+  DV.sel = { ret: alt.retireAge, claim: alt.claimAge }; dvSaveState();
+}
+function dvBuildCards() {
+  if (DV.inp && DV.inp.retired) return [];
+  let cards;
+  if (DV.missing.length || !DV.cell) cards = DV.missing.map(id => ({ id: 'need-' + id, required: true, field: id, say: 'Before the plan can run, it needs ' + DV_LABEL[id] + '.', btn: 'That\'s it', act: null }));
+  else {
+    const age = INP.goalAge, b = dvBetterWays(DV.cell);
+    const a = dvSensitivity(DV.cell).map(s => { const l = DV_LABEL[s.id] || s.id; return { id: 'ask-' + s.id, field: s.id, say: l.charAt(0).toUpperCase() + l.slice(1) + ' would help — it could move your figure at ' + age + ' by about ' + fmt$(Math.max(1000, Math.round(s.d / 1000) * 1000)) + ' one way or the other.', btn: 'That\'s it', act: null }; });
+    cards = b.concat(a);
+  }
+  cards = cards.filter(c => c.required || !DV.dismissed.includes(c.id)).slice(0, 3);
+  cards.forEach(c => { c.who = DV_FOLKS[dvHash(c.id) % DV_FOLKS.length]; });
+  return cards;
+}
+
+/* ---- drawing ---- */
+const DV_SKY = '<defs><linearGradient id="dvSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a4e"/><stop offset="0.42" stop-color="#5e4a7e"/><stop offset="0.72" stop-color="#d9825f"/><stop offset="1" stop-color="#f5d79e"/></linearGradient><linearGradient id="dvGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f7c49"/><stop offset="1" stop-color="#55603a"/></linearGradient></defs>';
+const dvOak = (x, y, s) => '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><rect x="-2" y="-6" width="4" height="12" fill="#3b2a1a"/><ellipse cx="0" cy="-14" rx="16" ry="10" fill="#3f5a33"/><ellipse cx="-6" cy="-18" rx="9" ry="7" fill="#4b6a3b"/><ellipse cx="7" cy="-17" rx="8" ry="6" fill="#4b6a3b"/></g>';
+const dvPecan = (x, y, s) => '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><path d="M-2 -8 L-2 -30 L-12 -46 M-2 -30 L10 -48 M-2 -30 L0 -54" stroke="#4a3421" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="-5" y="-8" width="8" height="20" rx="1" fill="#4a3421"/><ellipse cx="0" cy="-54" rx="32" ry="18" fill="#3f5a33"/><ellipse cx="-15" cy="-45" rx="18" ry="12" fill="#4b6a3b"/><ellipse cx="15" cy="-47" rx="17" ry="11" fill="#587a44"/><ellipse cx="2" cy="-63" rx="16" ry="9" fill="#587a44"/></g>';
+const dvDeer = (x, y, s) => '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" fill="#3a2c22"><rect x="0" y="0" width="16" height="8" rx="3"/><rect x="1" y="7" width="2" height="8"/><rect x="12" y="7" width="2" height="8"/><rect x="14" y="-5" width="4" height="7" rx="1.5"/><circle cx="17" cy="-6" r="2.4"/><path d="M15 -8 l-2 -4 M18 -8 l2 -4" stroke="#3a2c22" stroke-width="1" fill="none"/><rect x="-2" y="1" width="3" height="2"/></g>';
+const dvDilloSvg = () => '<g fill="#8d7b66"><ellipse cx="0" cy="0" rx="9" ry="5"/><path d="M-9 1 l-6 2" stroke="#8d7b66" stroke-width="2" fill="none"/><ellipse cx="9" cy="1" rx="4" ry="2.4"/><circle cx="12.5" cy="0" r="1" fill="#2b2320"/><rect x="-6" y="3" width="2" height="3"/><rect x="3" y="3" width="2" height="3"/><path d="M-5 -4 v8 M-1 -5 v10 M3 -4 v8" stroke="#6d5d4b" stroke-width="0.8" fill="none"/></g>';
+const dvPickupSvg = trailer => (trailer ? '<g transform="translate(-30,0)"><rect x="0" y="-2" width="24" height="7" fill="#6b6b70"/><circle cx="7" cy="6" r="2.4" fill="#222"/><circle cx="17" cy="6" r="2.4" fill="#222"/><rect x="24" y="1" width="6" height="1.5" fill="#444"/></g>' : '') +
+  '<path d="M0 0 h10 l4 -5 h8 v5 h4 v6 h-26 z" fill="' + (trailer ? '#4f6b8a' : '#8c3b2e') + '"/><rect x="11" y="-4" width="8" height="4" fill="#9fb6c9"/><circle cx="6" cy="6" r="2.6" fill="#222"/><circle cx="21" cy="6" r="2.6" fill="#222"/>';
+// The mail vehicle: plain white, right-hand drive (the driver sits by the front window on the side we see), no logos.
+const dvVanSvg = () => '<ellipse cx="0" cy="12" rx="23" ry="3" fill="rgba(0,0,0,0.28)"/>' +
+  '<path d="M-23 9 V-9 Q-23 -11 -21 -11 H6 L15 -3 H22 Q24 -3 24 -1 V9 Z" fill="#f6f6f2" stroke="#9c9c96" stroke-width="0.8"/>' +
+  '<path d="M-2 -8 H5 L12 -2 H-2 Z" fill="#8fb3d4"/><rect x="-20" y="-8" width="14" height="6" rx="1" fill="#8fb3d4"/>' +
+  '<circle cx="6" cy="-4.5" r="2.2" fill="#4a3728"/><rect x="-23" y="2.5" width="47" height="1.6" fill="#cfd0ca"/>' +
+  '<rect x="22" y="2" width="2.5" height="3" fill="#f2b233"/><rect x="-23.5" y="2" width="2" height="3" fill="#c9522b"/>' +
+  '<circle cx="-13" cy="9" r="4.6" fill="#2a2a2e"/><circle cx="-13" cy="9" r="2" fill="#bdbdb8"/><circle cx="14" cy="9" r="4.6" fill="#2a2a2e"/><circle cx="14" cy="9" r="2" fill="#bdbdb8"/>';
+const dvVanTransform = (p, flip) => 'translate(' + p.x + 'px,' + (p.y - 6) + 'px)' + (flip ? ' scaleX(-1)' : '');
+function dvFolkParts(f) {   // boots and a hat, 56×72
+  return '<ellipse cx="28" cy="69" rx="18" ry="2.5" fill="rgba(0,0,0,0.15)"/><rect x="18" y="40" width="8" height="22" fill="#3b4a6b"/><rect x="30" y="40" width="8" height="22" fill="#3b4a6b"/>' +
+    '<path d="M13 62 h13 v7 h-13 z" fill="#5a3a22"/><path d="M30 62 h13 v7 h-13 z" fill="#5a3a22"/><rect x="15" y="22" width="26" height="20" rx="4" fill="' + f.shirt + '"/>' +
+    '<rect x="25" y="26" width="6" height="12" fill="rgba(255,255,255,0.35)"/><circle cx="28" cy="15" r="7.5" fill="#d9a77a"/>' +
+    '<ellipse cx="28" cy="9" rx="15" ry="3.2" fill="' + f.hat + '"/><rect x="21" y="1" width="14" height="9" rx="3" fill="' + f.hat + '"/>';
+}
+const dvFolkSvg = f => '<svg viewBox="0 0 56 72" width="56" height="72" aria-hidden="true">' + dvFolkParts(f) + '</svg>';
+function dvRoadSvg() {
+  const P = DV_PLACES, at = P[DV.at], mail = DV.cards.length > 0;
+  const stop = k => {
+    const p = P[k], x = p.x, y = p.y, w = k === 'po' ? 84 : k === 'look' ? 74 : 64;
+    return '<g class="dv-stop" data-place="' + k + '" role="button" tabindex="0" aria-label="Drive to the ' + p.name.toLowerCase() + '">' +
+      '<rect class="dv-tap" x="' + (x - 48) + '" y="' + (y - 82) + '" width="100" height="80"/>' +
+      '<rect x="' + (x - 1.5) + '" y="' + (y - 60) + '" width="3" height="46" fill="#4a3421"/>' +
+      '<rect class="dv-sign" x="' + (x - w / 2) + '" y="' + (y - 76) + '" width="' + w + '" height="21" rx="2" fill="#7a4f2b" stroke="#3b2412" stroke-width="1"/>' +
+      '<text x="' + x + '" y="' + (y - 61) + '" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="0.5" fill="#f7ead0" font-family="system-ui, sans-serif">' + p.name.toUpperCase() + '</text>' +
+      '<rect x="' + (x + 27) + '" y="' + (y - 36) + '" width="2.5" height="24" fill="#4a3421"/>' +
+      '<rect x="' + (x + 19) + '" y="' + (y - 46) + '" width="19" height="11" rx="4" fill="#9a9ea6" stroke="#5d6169" stroke-width="0.8"/>' +
+      (k === 'mail' && mail ? '<rect x="' + (x + 37) + '" y="' + (y - 53) + '" width="2.5" height="13" fill="#c9522b"/><rect x="' + (x + 37) + '" y="' + (y - 53) + '" width="8" height="4" fill="#c9522b"/>'
+                             : '<rect x="' + (x + 37) + '" y="' + (y - 42) + '" width="8" height="2.5" fill="#c9522b"/>') +
+      '</g>';
+  };
+  return '<svg viewBox="0 0 375 300" width="375" height="300" role="img" aria-label="A county road at dusk with four stops: the post office, the bank, your mailbox and the overlook">' + DV_SKY +
+    '<rect width="375" height="180" fill="url(#dvSky)"/><circle cx="292" cy="136" r="17" fill="#fbe3a6" opacity="0.9"/>' +
+    '<path d="M0 154 Q 50 124 118 144 T 250 130 T 375 148 L375 182 L0 182 Z" fill="#3a4766"/>' +
+    '<path d="M0 164 Q 80 140 150 162 T 300 152 T 375 162 L375 190 L0 190 Z" fill="#4a6346"/>' +
+    '<path d="M46 172 L52 122 L58 172" fill="none" stroke="#2c2a2a" stroke-width="1.5"/><line x1="48" y1="156" x2="56" y2="156" stroke="#2c2a2a"/><circle cx="52" cy="120" r="9" fill="none" stroke="#2c2a2a" stroke-width="1.2"/><path d="M52 111 V129 M43 120 H61 M45.6 113.6 L58.4 126.4 M58.4 113.6 L45.6 126.4" stroke="#2c2a2a" stroke-width="1"/>' +
+    '<rect y="174" width="375" height="126" fill="url(#dvGround)"/><rect x="0" y="178" width="375" height="5" fill="#5a5561"/>' +
+    '<g transform="translate(0,174)"><g class="dv-pass">' + dvPickupSvg(false) + '</g></g><g transform="translate(0,174)"><g class="dv-pass b">' + dvPickupSvg(true) + '</g></g>' +
+    dvOak(22, 204, 1) + dvOak(132, 198, 0.7) + dvOak(214, 300, 1.4) + dvOak(362, 200, 0.8) + dvPecan(346, 112, 1) +
+    '<path d="' + DV_ROAD + '" fill="none" stroke="#a8936b" stroke-width="40" stroke-linecap="round"/><path d="' + DV_ROAD + '" fill="none" stroke="#50505a" stroke-width="30" stroke-linecap="round"/><path d="' + DV_ROAD + '" fill="none" stroke="#efdfb0" stroke-width="2" stroke-dasharray="10 14" opacity="0.8"/>' +
+    '<path d="M0 290 L120 268 L200 248" stroke="#6b5a40" stroke-width="1.2" fill="none"/>' + [0, 30, 60, 90, 120, 150, 180].map(x => '<rect x="' + x + '" y="' + (286 - x * 0.2) + '" width="3" height="10" fill="#5a4630"/>').join('') +
+    dvDeer(284, 262, 1) + dvDeer(312, 272, 0.8) +
+    DV_ORDER.map(stop).join('') +
+    '<g transform="translate(' + (at.x + 54) + ',' + (at.y + 30) + ')"><g class="dv-dillo">' + dvDilloSvg() + '</g></g>' +
+    '<g id="dvVan" class="dv-van" style="transform:' + dvVanTransform(at, false) + '">' + dvVanSvg() + '</g></svg>';
+}
+function dvPoSvg() {
+  let boxes = '';
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) boxes += '<rect x="' + (234 + c * 20) + '" y="' + (34 + r * 17) + '" width="17" height="14" rx="1.5" fill="#c9a24f" stroke="#7a5a1e" stroke-width="0.6"/><circle cx="' + (242.5 + c * 20) + '" cy="' + (41 + r * 17) + '" r="2.4" fill="#5b4a2a"/>';
+  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="Inside a small-town post office: a counter with a pay stub on it, a wall of brass boxes, a window onto the hills at dusk">' + DV_SKY +
+    '<rect width="375" height="240" fill="#e8dcc4"/><rect width="375" height="9" fill="#b9a98a"/>' +
+    '<rect x="22" y="30" width="100" height="84" fill="url(#dvSky)"/><path d="M22 92 Q 50 70 80 86 T 122 82 V114 H22 Z" fill="#4a6346"/>' + dvOak(100, 112, 0.5) +
+    '<rect x="22" y="30" width="100" height="84" fill="none" stroke="#6b4a2e" stroke-width="5"/><line x1="72" y1="30" x2="72" y2="114" stroke="#6b4a2e" stroke-width="3"/><line x1="22" y1="72" x2="122" y2="72" stroke="#6b4a2e" stroke-width="3"/>' +
+    '<rect x="136" y="28" width="92" height="26" rx="3" fill="#2f3b4a"/><text x="182" y="46" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#f1e7cf" font-family="system-ui, sans-serif">POST OFFICE</text>' +
+    '<rect x="228" y="26" width="126" height="98" fill="#7a5a30"/>' + boxes +
+    '<rect x="0" y="152" width="375" height="88" fill="#6e4521"/><rect x="0" y="150" width="375" height="16" fill="#8b5a2b"/><rect x="0" y="150" width="375" height="3" fill="#b57a44"/>' +
+    '<rect x="40" y="139" width="34" height="10" rx="2" fill="#333"/><rect x="44" y="134" width="26" height="6" fill="#555"/><circle cx="306" cy="144" r="7" fill="#c9a24f"/><rect x="302" y="134" width="8" height="4" fill="#8a6a1e"/>' +
+    '<g class="dv-stop" data-act="start" role="button" tabindex="0" aria-label="Pick up the pay stub"><rect class="dv-tap" x="112" y="86" width="150" height="60"/>' +
+    '<g transform="rotate(-7 190 124)"><rect class="dv-sign" x="150" y="106" width="82" height="38" fill="#fbf8ee" stroke="#c8bfa8"/><text x="156" y="115" font-size="6" font-weight="700" fill="#5b6470" font-family="system-ui, sans-serif">EARNINGS STATEMENT</text>' +
+    '<path d="M156 121 H224 M156 127 H212 M156 133 H224 M156 139 H200" stroke="#9aa3ad" stroke-width="1.2"/></g></g>' +
+    '<g transform="translate(330,230)"><g class="dv-dillo x">' + dvDilloSvg() + '</g></g></svg>';
+}
+function dvBankSvg() {
+  const bars = Array.from({ length: 7 }, (_, k) => '<line x1="' + (246 + k * 15) + '" y1="38" x2="' + (246 + k * 15) + '" y2="138" stroke="#c9a24f" stroke-width="2"/>').join('');
+  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="Inside a small-town bank: a vault door, a teller window with brass bars, and a passbook on the marble counter">' +
+    '<rect width="375" height="240" fill="#dfe6e3"/><rect width="375" height="9" fill="#9fb0ab"/><rect x="0" y="112" width="375" height="40" fill="#8c7355"/><rect x="0" y="112" width="375" height="3" fill="#b89a73"/>' +
+    '<circle cx="74" cy="84" r="44" fill="#6b7280" stroke="#3f4650" stroke-width="7"/><circle cx="74" cy="84" r="30" fill="#8a94a0" stroke="#3f4650" stroke-width="3"/><path d="M74 54 V114 M44 84 H104 M53 63 L95 105 M95 63 L53 105" stroke="#3f4650" stroke-width="4" stroke-linecap="round"/><circle cx="74" cy="84" r="7" fill="#3f4650"/>' +
+    '<rect x="238" y="34" width="106" height="106" fill="#2b3340"/>' + bars + '<rect x="238" y="120" width="106" height="6" fill="#c9a24f"/>' +
+    '<rect x="150" y="26" width="78" height="26" rx="3" fill="#1f4e3b"/><text x="189" y="44" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="3" fill="#f1e7cf" font-family="system-ui, sans-serif">BANK</text>' +
+    '<circle cx="189" cy="78" r="14" fill="#f5f1e6" stroke="#5b5650" stroke-width="2"/><path d="M189 78 V68 M189 78 L196 82" stroke="#333" stroke-width="1.5" fill="none"/>' +
+    '<rect x="0" y="152" width="375" height="88" fill="#a09585"/><rect x="0" y="150" width="375" height="14" fill="#d4cec2"/><rect x="0" y="150" width="375" height="3" fill="#ece8df"/><path d="M40 170 V232 M190 170 V232 M335 170 V232" stroke="#8c8172" stroke-width="2"/>' +
+    '<g class="dv-stop" data-act="start" role="button" tabindex="0" aria-label="Open the passbook"><rect class="dv-tap" x="120" y="86" width="130" height="60"/>' +
+    '<g transform="rotate(5 188 124)"><rect class="dv-sign" x="160" y="106" width="56" height="36" rx="2" fill="#2f5d3a" stroke="#1d3a24"/><text x="188" y="128" text-anchor="middle" font-size="6.5" font-weight="700" letter-spacing="1" fill="#e8d59a" font-family="system-ui, sans-serif">PASSBOOK</text></g>' +
+    '<rect x="222" y="116" width="30" height="3" rx="1.5" fill="#3b3b3b" transform="rotate(-20 237 117)"/></g>' +
+    '<g transform="translate(330,230)"><g class="dv-dillo x">' + dvDilloSvg() + '</g></g></svg>';
+}
+function dvLookSvg() {
+  const i = DV.inp, c = DV.cell;
+  const ret = c ? String(c.retireAge) : '—', claim = c ? String(c.claimAge) : '—';
+  const goalAge = i ? i.goalAge : 80, min = i && i.goalMin > 0 ? fmtK(i.goalMin) : '—', good = i && i.goalGood > i.goalMin ? fmtK(i.goalGood) : '';
+  const sign = (x, w, l1, l2, label) => '<g class="dv-stop" data-act="ages" role="button" tabindex="0" aria-label="' + label + '"><rect class="dv-tap" x="' + (x - w / 2 - 4) + '" y="96" width="' + (w + 8) + '" height="98"/><rect x="' + (x - 1.5) + '" y="140" width="3" height="54" fill="#6b6b70"/>' +
+    '<rect class="dv-sign" x="' + (x - w / 2) + '" y="100" width="' + w + '" height="42" rx="3" fill="#1f6b3a" stroke="#f4f4f1" stroke-width="2"/><text x="' + x + '" y="116" text-anchor="middle" font-size="8.5" font-weight="700" letter-spacing="0.5" fill="#f4f4f1" font-family="system-ui, sans-serif">' + l1 + '</text><text x="' + x + '" y="135" text-anchor="middle" font-size="16" font-weight="700" fill="#f4f4f1" font-family="system-ui, sans-serif">' + l2 + '</text></g>';
+  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="An overlook at dusk under a big pecan tree, with a bench and two road signs">' + DV_SKY +
+    '<rect width="375" height="240" fill="url(#dvSky)"/><circle cx="110" cy="112" r="16" fill="#fbe3a6" opacity="0.9"/>' +
+    '<path d="M0 132 Q 60 104 130 124 T 260 112 T 375 128 V160 H0 Z" fill="#3a4766"/><path d="M0 146 Q 90 122 170 144 T 375 140 V176 H0 Z" fill="#4a6346"/>' +
+    '<path d="M0 158 Q 120 150 200 160 T 375 156 V168 Q 200 172 0 166 Z" fill="#9db7c9" opacity="0.5"/><rect y="166" width="375" height="74" fill="url(#dvGround)"/>' +
+    '<rect y="192" width="375" height="14" fill="#a89a7c"/><path d="M0 199 H375 M30 192 V206 M80 192 V206 M140 192 V206 M200 192 V206 M260 192 V206 M320 192 V206" stroke="#7d6f55" stroke-width="1.2"/>' +
+    dvPecan(318, 196, 1.35) +
+    sign(50, 76, 'RETIRE', 'AT ' + esc(ret), 'Choose the retirement age') + sign(140, 92, 'SOCIAL SECURITY', 'AT ' + esc(claim), 'Choose the Social Security age') +
+    '<g class="dv-stop" data-act="bench" role="button" tabindex="0" aria-label="Carve your targets into the bench"><rect class="dv-tap" x="186" y="146" width="150" height="60"/>' +
+    '<rect x="198" y="180" width="4" height="22" fill="#4a3421"/><rect x="320" y="180" width="4" height="22" fill="#4a3421"/><rect class="dv-sign" x="192" y="172" width="140" height="9" rx="2" fill="#8b5a2b"/><rect class="dv-sign" x="192" y="150" width="140" height="13" rx="2" fill="#8b5a2b"/>' +
+    '<text x="262" y="159.5" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing="0.8" fill="#3b2412" font-family="Charter, Georgia, serif">AT ' + esc(String(goalAge)) + ' · AT LEAST ' + esc(min) + (good ? ' · COMFORT ' + esc(good) : '') + '</text></g>' +
+    '<g transform="translate(350,232)"><g class="dv-dillo x">' + dvDilloSvg() + '</g></g></svg>';
+}
+function dvMailSvg() {
+  const up = DV.cards.length > 0, who = DV.cards[0] && DV.cards[0].who;
+  return '<svg viewBox="0 0 375 200" width="375" height="200" role="img" aria-label="Your mailbox by the gate on the ranch road' + (up ? ', flag up' : '') + '">' + DV_SKY +
+    '<rect width="375" height="134" fill="url(#dvSky)"/><path d="M0 118 Q 70 90 140 112 T 280 100 T 375 114 V140 H0 Z" fill="#3a4766"/><path d="M0 132 Q 90 112 180 128 T 375 126 V150 H0 Z" fill="#4a6346"/><rect y="130" width="375" height="70" fill="url(#dvGround)"/>' +
+    '<path d="M0 184 Q 180 162 375 180 V200 H0 Z" fill="#a8936b"/>' +
+    '<rect x="30" y="100" width="5" height="70" fill="#5b5b5b"/><rect x="130" y="104" width="5" height="66" fill="#5b5b5b"/><path d="M35 110 H130 M35 125 H130 M35 140 H130 M35 155 H130 M35 110 L130 155" stroke="#7a7a7a" stroke-width="2.5" fill="none"/>' +
+    dvOak(355, 150, 0.9) + dvDeer(14, 150, 0.7) +
+    '<rect x="222" y="118" width="6" height="56" fill="#4a3421"/><rect x="196" y="92" width="58" height="30" rx="13" fill="#9a9ea6" stroke="#5d6169" stroke-width="1.2"/><rect x="196" y="92" width="6" height="30" rx="2" fill="#6d7178"/><rect x="248" y="104" width="7" height="4" fill="#5d6169"/>' +
+    (up ? '<rect x="252" y="76" width="3" height="28" fill="#c9522b"/><rect x="252" y="76" width="10" height="6" fill="#c9522b"/>' : '<rect x="252" y="98" width="12" height="3" fill="#c9522b"/>') +
+    (who ? '<g transform="translate(284,96) scale(1.1)">' + dvFolkParts(who) + '</g>' : '') +
+    '<g transform="translate(340,192)"><g class="dv-dillo x">' + dvDilloSvg() + '</g></g></svg>';
+}
+
+/* ---- the centre figure each place drives ---- */
+function dvFloatHtml(place) {
+  const i = DV.inp, c = DV.cell;
+  if (place === 'po') {
+    if (!i || i.retired || !(i.curAge > 0) || isNaN(i.yos) || !(i.salary > 0)) return '<small>Your FERS pension</small><b>—</b><small>fill in the pay stub and this fills in</small>';
+    const r = c ? c.retireAge : i.alIllAge, p = pensionInfo(i, r);
+    if (p.eligible) return '<small>Your FERS pension if you retire at ' + r + '</small><b>' + fmt$(Math.round(p.net / 12)) + '/mo</b><small>' + (p.suppEligible ? '+ supplement ' + fmt$(p.suppMo) + '/mo until 62' : 'after the survivor benefit') + (p.mult === 0.011 ? ' · 1.1% rate ✓' : '') + '</small>';
+    if (p.deferred) return '<small>Leave USPS at ' + r + ' — pension from ' + p.startAge + '</small><b>' + fmt$(Math.round(p.net / 12)) + '/mo</b><small>frozen at separation, no supplement</small>';
+    return '<small>At ' + r + ' you wouldn\'t yet qualify</small><b>—</b><small>needs 62 with 5 years, 60 with 20, or your MRA with 30</small>';
+  }
+  if (place === 'bank') {
+    if (!c) { const tot = i ? (i.tspBal || 0) + (i.rothBal || 0) + (i.otherBal || 0) + (i.invest || []).reduce((a, x) => a + (x.bal || 0), 0) : 0; return '<small>Your savings today</small><b>' + fmt$(tot) + '</b><small>what you retire with shows once the plan can run</small>'; }
+    const lastW = [...c.rows].reverse().find(r => r.working);
+    if (!lastW) return '<small>Your savings</small><b>' + fmt$(c.rows[0].total) + '</b><small>no working years left in this plan</small>';
+    return '<small>Savings you retire with at ' + c.retireAge + '</small><b>' + fmt$(lastW.total) + '</b><small>TSP ' + fmt$(lastW.tsp) + ' · other ' + fmt$(lastW.other) + (lastW.roth > 0 ? ' (Roth ' + fmt$(lastW.roth) + ')' : '') + '</small>';
+  }
+  if (place === 'look') {
+    if (!c) return '<small>At ' + (i ? i.goalAge : 80) + ', in today\'s dollars</small><b>—</b><small>' + (DV.missing.length ? 'the plan needs a few numbers first — see the mailbox' : 'no combination qualifies yet') + '</small>';
+    const g = goalInfo(c), a = g || dvAtGoal(c);
+    return '<small>At ' + a.age + ', in today\'s dollars</small><b>' + fmt$(a.today) + '</b><small>' + fmt$(a.nominal) + ' in ' + (CUR_YEAR + a.age - i.curAge) + ' · ' + (g ? goalTierText(g) : 'carve a minimum into the bench to judge it') + (c.ok ? '' : ' · runs out around ' + c.lastsTo) + '</small>';
+  }
+  return '';
+}
+function dvStatusText() {
+  if (DV.inp && DV.inp.retired) return 'The drive is built for people still working at USPS. Already retired? The classic version covers you — the link is at the top.';
+  if (DV.missing.length) return 'The plan can\'t run yet — it still needs ' + DV.missing.map(id => DV_LABEL[id]).join(', ') + '. The mailbox has the questions.';
+  if (!DV.cell) return 'No combination qualifies yet — check your age and career year at the post office.';
+  const c = DV.cell, g = goalInfo(c);
+  return 'Right now the plan says: ' + (c.deferred ? 'leave USPS at ' : 'retire at ') + c.retireAge + ', Social Security at ' + c.claimAge +
+    (g ? ' — about ' + fmt$(g.today) + ' at ' + g.age + ' in today\'s dollars, ' + goalTierText(g) : (c.ok ? ' — the money lasts past ' + INP.horizon : ' — the money runs out around ' + c.lastsTo)) + '.';
+}
+
+/* ---- the panel under the scene ---- */
+function dvCtl(id, q) {   // one classic box, mirrored (q gives the wording and the prefix/suffix)
+  const el = $(id); if (!el) return '';
+  const pre = q.prefix ? '<span class="prefix">' + q.prefix + '</span>' : '', suf = q.suffix ? '<span class="suffix">' + q.suffix + '</span>' : '';
+  return '<div class="inputrow' + (q.prefix ? ' dv-prefix' : '') + '">' + pre + '<input id="' + (q.domId || 'dvq-' + id) + '" data-mirror="' + id + '" type="text" inputmode="' + (q.mode || 'numeric') + '" value="' + esc(el.value) + '" placeholder="' + esc(el.placeholder || '') + '"' + (q.suffix ? ' class="has-suffix"' : '') + (el.disabled ? ' disabled' : '') + ' aria-label="' + esc(q.ask || id) + '">' + suf + '</div>';
+}
+function dvPills(opts, cur, mirror) { return '<div class="dv-pills" data-mirror="' + mirror + '" role="group">' + opts.map(o => '<button type="button" data-v="' + esc(o.v) + '" aria-pressed="' + (String(cur) === String(o.v) ? 'true' : 'false') + '">' + o.l + '</button>').join('') + '</div>'; }
+function dvAnswered(q) {
+  if (q.kind === 'toggle') return $(q.id).checked;
+  if (q.kind === 'select') return true;
+  if (q.kind === 'inv') return invRows > 0;
+  if (q.kind === 'wf') return wfRows > 0;
+  const v = String($(q.id).value).trim(); return v !== '' && !(['sickHrs', 'rothBal', 'rothIRA'].includes(q.id) && parseFloat(v.replace(/[^0-9.]/g, '')) === 0);
+}
+function dvDerived(q) {   // what the plan worked out from an answer, in a line
+  const i = DV.inp; if (!i) return '';
+  try {
+    if (['alNow', 'alStub', 'alUseDays'].includes(q.id)) { const n = $('alNote'); return (i.alNow > 0 && n && n.style.display !== 'none') ? n.textContent : ''; }
+    if (q.id === 'poStart' && !isNaN(i.yos) && i.yos > 0) return 'About ' + Math.round(i.yos) + ' years of career service so far — worked out from the year.';
+    if (q.id === 'takeHome' && !(i.takeHome > 0) && i.salary > 0) return 'Blank is fine — the plan\'s own ballpark from your pay is about ' + fmt$(Math.round(ballparkTakeHome(i))) + ' a month.';
+    if (q.id === 'tspPct' && i.salary > 0 && !i.tspDollars) return 'USPS adds about ' + (agencyPct(i.empPct) * 100).toFixed(1).replace(/\.0$/, '') + '% of pay on top — worked out for you.';
+    if (q.id === 'saveMo') return i.saveDerived ? 'Left blank, so the plan uses what your pay leaves after spending and loans: about ' + fmt$(Math.round(i.otherContrib / 12)) + ' a month.' : (!i.saveEntered ? 'Blank counts as nothing extra going in until take-home pay and spending now are both entered.' : '');
+    if (q.id === 'rothMaxOn' && $('rothMaxOn').checked) return 'That\'s ' + fmt$(rothMax(i.curAge || 0)) + ' this year at your age, rising with the IRS limit — filled in for you.';
+    if (q.id === 'sickHrs' && i.sickHrs > 0) return 'With 104 more hours a year until you retire, that adds to your pension computation (2,087 hours = 1 year).';
+  } catch (e) {}
+  return '';
+}
+function dvInvHtml() {
+  let html = '<div class="dv-mini">';
+  for (let n = 1; n <= invRows; n++) html += '<div class="dv-rowbox"><div class="dv-rowhead"><span>Account ' + n + '</span></div>' +
+    '<input type="text" data-mirror="inv' + n + 'What" value="' + esc($('inv' + n + 'What').value) + '" placeholder="What it is (e.g. brokerage account)" aria-label="Account ' + n + ' — what">' +
+    '<div class="dv-two">' + dvCtl('inv' + n + 'Bal', { prefix: '$', ask: 'Balance today' }) + dvCtl('inv' + n + 'Add', { prefix: '$', ask: 'Added per year while working' }) + '</div>' +
+    dvCtl('inv' + n + 'Ret', { suffix: '% a year', mode: 'decimal', ask: 'Growth per year' }) + '<span class="help">balance today · added per year while working · growth per year</span></div>';
+  html += '</div>' + (invRows < INV_MAX ? '<div class="dv-btns" style="margin-top:8px"><button type="button" class="dv-btn ghost" data-act="addInv">＋ Add an account</button></div>' : '');
+  return html;
+}
+function dvWfHtml() {
+  let html = '<div class="dv-mini">';
+  for (let n = 1; n <= wfRows; n++) {
+    const mo = parseInt($('wf' + n + 'Mo').value, 10) || 1;
+    html += '<div class="dv-rowbox"><div class="dv-rowhead"><span>Windfall ' + n + '</span><button type="button" class="rowdel-dv" data-act="rmWf" data-n="' + n + '">✕ Remove</button></div>' +
+      '<input type="text" maxlength="40" data-mirror="wf' + n + 'What" value="' + esc($('wf' + n + 'What').value) + '" placeholder="What it is (e.g. inheritance)" aria-label="Windfall ' + n + ' — what">' +
+      '<div class="dv-two">' + dvCtl('wf' + n + 'Amt', { prefix: '$', ask: 'Amount' }) + dvCtl('wf' + n + 'Year', { ask: 'Year it arrives' }) + '</div>' +
+      '<select data-mirror="wf' + n + 'Mo" aria-label="Month it arrives">' + MONTH_NAMES.map((m, k) => '<option value="' + (k + 1) + '"' + (k + 1 === mo ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' +
+      '<label class="dv-check"><input type="checkbox" data-mirror="wf' + n + 'Roth"' + ($('wf' + n + 'Roth').checked ? ' checked' : '') + '> Roth IRA first</label></div>';
+  }
+  html += '</div>' + (wfRows < WF_MAX ? '<div class="dv-btns" style="margin-top:8px"><button type="button" class="dv-btn ghost" data-act="addWf">＋ Add a windfall</button></div>' : '');
+  return html;
+}
+function dvQuestionHtml(place) {
+  const qs = dvVisible(place), k = DV.q[place], p = DV_PLACES[place];
+  const roadBtn = '<button type="button" class="dv-btn ghost" data-act="road">Back to the road</button>';
+  if (k === undefined || k < 0) {
+    const filled = qs.filter(dvAnswered).length;
+    const intro = place === 'po' ? 'The pay stub on the counter has most of what the plan needs about your job: pay, leave and TSP. One question at a time — blank is fine for anything you don\'t have handy.'
+                                 : 'The passbook covers what you\'ve put by: other savings, your Roth IRA, any accounts with their own growth, and money you expect to come in once.';
+    return '<h2>' + p.name + '</h2><p>' + intro + '</p><p class="help">' + filled + ' of ' + qs.length + ' filled in' + (filled ? ' — your saved entries carry over.' : '.') + '</p><div class="dv-btns"><button type="button" class="dv-btn" data-act="start">' + p.verb + '</button>' + roadBtn + '</div>';
+  }
+  if (k >= qs.length) return '<h2>' + p.name + '</h2><p>That\'s the lot here — the plan has been run again with what you entered.</p><p class="help">' + dvStatusText() + '</p><div class="dv-btns"><button type="button" class="dv-btn" data-act="road">Back to the road</button><button type="button" class="dv-btn ghost" data-act="start">Go over them again</button></div>';
+  const q = qs[k], el = $(q.id);
+  let ctl;
+  if (q.kind === 'toggle') ctl = dvPills([{ v: '1', l: 'Yes' }, { v: '', l: 'No' }], el.checked ? '1' : '', q.id);
+  else if (q.kind === 'select') ctl = dvPills(q.opts, el.value, q.id);
+  else if (q.kind === 'inv') ctl = dvInvHtml();
+  else if (q.kind === 'wf') ctl = dvWfHtml();
+  else if (q.kind === 'date') ctl = '<input type="date" id="dvq" data-mirror="' + q.id + '" value="' + esc(el.value) + '">';
+  else ctl = dvCtl(q.id, Object.assign({ domId: 'dvq' }, q)) + (q.unit ? dvPills(q.unitOpts, $(q.unit).value, q.unit) : '');
+  const der = dvDerived(q);
+  return '<div class="dv-q"><div class="dv-prog">' + p.name + ' · ' + (k + 1) + ' of ' + qs.length + '</div><label' + (q.kind === 'inv' || q.kind === 'wf' || q.kind === 'toggle' || q.kind === 'select' ? '' : ' for="dvq"') + '>' + q.ask + '</label>' + ctl +
+    (q.help ? '<p class="help">' + q.help + '</p>' : '') + '<div class="dv-derived" id="dvDerived"' + (der ? '' : ' hidden') + '>' + esc(der) + '</div>' +
+    '<div class="dv-btns">' + (k > 0 ? '<button type="button" class="dv-btn ghost" data-act="back">Back</button>' : roadBtn) + '<button type="button" class="dv-btn" data-act="next">' + (k === qs.length - 1 ? 'Done' : 'Next') + '</button></div></div>';
+}
+function dvLookHtml() {
+  const i = DV.inp, c = DV.cell;
+  let html = '<h2>The overlook</h2><p id="dvLookStatus">' + (c ? 'From up here you can see where the plan stands at ' + i.goalAge + '. ' : '') + dvStatusText() + '</p>';
+  html += '<h3 id="dvBenchHead">Carved into the bench — what "enough" means to you</h3><p class="help">Both amounts in today\'s dollars. Leave the minimum blank and plans are judged on the money lasting instead.</p><div class="dv-mini">' +
+    '<div><label for="dvq-goalAge">The age that matters most</label>' + dvCtl('goalAge', { suffix: 'years old', ask: 'The age that matters most' }) + '</div>' +
+    '<div><label for="dvq-goalMin">Savings you must still have then</label>' + dvCtl('goalMin', { prefix: '$', ask: 'Savings you must still have then' }) + '</div>' +
+    '<div><label for="dvq-goalGood">What you\'d feel comfortable with (optional)</label>' + dvCtl('goalGood', { prefix: '$', ask: 'What you\'d feel comfortable with' }) + '</div></div>';
+  if (GRID && c) {
+    const ages = GRID.rows.filter(r => r.cols.some(x => !x.na)).map(r => r.retireAge), na = dvSelNa();
+    html += '<h3 id="dvSignsHead">Two road signs</h3><p class="help">Pick the ages to look at. The figures everywhere on the drive follow this choice.</p><div class="dv-mini dv-two" style="grid-template-columns:1fr 1fr">' +
+      '<div><label for="dvRet">Retire at</label><select id="dvRet">' + ages.map(a => '<option value="' + a + '"' + (a === c.retireAge ? ' selected' : '') + '>' + a + (DV.best && a === DV.best.retireAge ? ' (plan\'s pick)' : '') + '</option>').join('') + '</select></div>' +
+      '<div><label for="dvClaim">Social Security at</label><select id="dvClaim">' + GRID.claimAges.map(a => '<option value="' + a + '"' + (a === c.claimAge ? ' selected' : '') + '>' + a + '</option>').join('') + '</select></div></div>' +
+      (na ? '<p class="help">The ages you picked aren\'t available — ' + esc(na) + ' Showing the plan\'s pick instead.</p>' : '');
+  }
+  html += '<div class="dv-btns">' + (c ? '<button type="button" class="dv-btn" data-act="peek">See the full plan</button>' : '') + '<button type="button" class="dv-btn ghost" data-act="road">Back to the road</button></div>';
+  return html;
+}
+function dvMailHtml() {
+  const cards = DV.cards, roadBtn = '<button type="button" class="dv-btn ghost" data-act="road">Back to the road</button>';
+  let html = '<h2>Your mailbox</h2>';
+  if (DV.inp && DV.inp.retired) return html + '<p>' + dvStatusText() + '</p><div class="dv-btns">' + roadBtn + '</div>';
+  if (!cards.length) return html + '<p>No mail today — the plan has what it needs, and nothing it tried came out clearly better. Change something and the folks down the road will take another look.</p><div class="dv-btns">' + roadBtn + '</div>';
+  html += '<p class="help">' + (DV.missing.length ? 'The plan can\'t run yet — the folks down the road brought the questions it still needs.' : 'The folks along the road have had a look at your plan. Plain words, no pressure — "Not now" puts a card away for good.') + '</p>';
+  cards.forEach((c, k) => {
+    const f = c.field ? (dvQuestions('po').concat(dvQuestions('bank')).find(q => q.id === c.field) || DV_EXTRA[c.field] || { ask: c.field }) : null;
+    html += '<div class="dv-card' + (k === 0 ? ' first' : '') + '">' + dvFolkSvg(c.who) + '<div><p class="dv-who">' + c.who.name + ', ' + c.who.where + ':</p><p class="dv-say">' + c.say + '</p>' +
+      (f ? '<div style="margin-top:8px">' + dvCtl(c.field, Object.assign({}, f, { domId: 'dvcard-' + c.field })) + (f.help ? '<p class="help">' + f.help + '</p>' : '') + '</div>' : '') +
+      '<div class="dv-btns"><button type="button" class="dv-btn" data-act="card" data-i="' + k + '">' + c.btn + '</button>' + (c.required ? '' : '<button type="button" class="dv-btn quiet" data-act="dismiss" data-id="' + esc(c.id) + '">Not now</button>') + '</div></div></div>';
+  });
+  return html + '<div class="dv-btns">' + roadBtn + '</div>';
+}
+function dvRoadHtml() {
+  const p = DV_PLACES[DV.at], n = DV.cards.length;
+  return '<h2>The road</h2><p>You\'re pulled in at the <b>' + p.name.toLowerCase() + '</b>. Tap a sign to drive to a stop, or swipe the road.</p><p class="help">' + dvStatusText() + '</p>' +
+    (n ? '<p>📬 <b>The flag\'s up</b> — ' + n + ' piece' + (n === 1 ? '' : 's') + ' of mail in your box.</p>' : '<p class="help">No mail waiting.</p>');
+}
+function dvNavHtml() {
+  return [['road', 'Road'], ['po', 'Post office'], ['bank', 'Bank'], ['mail', 'Mailbox'], ['look', 'Overlook']].map(([k, l]) =>
+    '<button type="button" data-nav="' + k + '" aria-current="' + (DV.place === k ? 'true' : 'false') + '">' + l + (k === 'mail' && DV.cards.length ? '<span class="dv-badge" aria-label="' + DV.cards.length + ' pieces of mail">' + DV.cards.length + '</span>' : '') + '</button>').join('');
+}
+function dvRenderPanel(focus) {
+  const place = DV.place;
+  $('dvPanel').innerHTML = place === 'road' ? dvRoadHtml() : place === 'look' ? dvLookHtml() : place === 'mail' ? dvMailHtml() : dvQuestionHtml(place);
+  if (focus) { const el = $('dvq'); if (el && !el.disabled) { try { el.focus({ preventScroll: true }); } catch (e) {} } }
+}
+function dvRender() {
+  const st = DV.stage, place = DV.place;
+  st.innerHTML = '<div class="dv-scene">' + (place === 'road' ? dvRoadSvg() : place === 'po' ? dvPoSvg() : place === 'bank' ? dvBankSvg() : place === 'look' ? dvLookSvg() : dvMailSvg()) + '</div>' +
+    (place === 'po' || place === 'bank' || place === 'look' ? '<div class="dv-float" id="dvFloat" style="top:' + (place === 'look' ? '3%' : '63%') + '">' + dvFloatHtml(place) + '</div>' : '');
+  dvFloatTier();
+  dvRenderPanel(false);
+  $('dvNav').innerHTML = dvNavHtml();
+}
+function dvFloatTier() { const f = $('dvFloat'); if (!f) return; const g = DV.place === 'look' && DV.cell ? goalInfo(DV.cell) : null; f.className = 'dv-float' + (g ? ' ' + g.tier : ''); }
+function dvRefresh() {   // after a recompute: figures, notes and badges change; whatever has focus stays put
+  const place = DV.place, active = document.activeElement, typing = active && $('dvPanel').contains(active);
+  if (place === 'look' || place === 'mail' || place === 'road') { const sc = DV.stage.querySelector('.dv-scene'); if (sc) sc.innerHTML = place === 'look' ? dvLookSvg() : place === 'mail' ? dvMailSvg() : dvRoadSvg(); }
+  const f = $('dvFloat'); if (f) { f.innerHTML = dvFloatHtml(place); dvFloatTier(); }
+  if (place === 'po' || place === 'bank') {
+    const qs = dvVisible(place), k = DV.q[place], d = $('dvDerived');
+    if (d && k >= 0 && k < qs.length) { const t = dvDerived(qs[k]); d.hidden = !t; d.textContent = t; }
+    else if (!typing) dvRenderPanel(false);
+  } else if (place === 'look') { if (typing) { const s = $('dvLookStatus'); if (s) s.textContent = (DV.cell ? 'From up here you can see where the plan stands at ' + DV.inp.goalAge + '. ' : '') + dvStatusText(); } else dvRenderPanel(false); }
+  else if (!typing) dvRenderPanel(false);
+  $('dvNav').innerHTML = dvNavHtml();
+}
+function dvShow(place) { DV.place = place; if (place !== 'po' && place !== 'bank') { /* leaving a place resets its flow to the intro next time */ } dvRender(); try { window.scrollTo({ top: 0, behavior: dvReduce() ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, 0); } }
+function dvDrive(place) {   // from the road: the van drives to the stop, then we pull in
+  const from = DV_PLACES[DV.at], to = DV_PLACES[place], van = $('dvVan');
+  const wasAt = DV.at; DV.at = place; dvSaveState();
+  if (DV.place !== 'road' || !van || wasAt === place || dvReduce()) { dvShow(place); return; }
+  van.style.transform = dvVanTransform(to, to.x < from.x);
+  DV.driving = true;
+  setTimeout(() => { DV.driving = false; if (DV.at === place && DV.place === 'road') dvShow(place); }, 1250);
+}
+function dvJump(place, id) { const k = dvVisible(place).findIndex(q => q.id === id); DV.q[place] = k >= 0 ? k : 0; DV.at = place; dvSaveState(); dvShow(place); dvRenderPanel(true); }
+function dvPeek() {   // "See the full plan": the classic results for the chosen ages, with a way back
+  if (!DV.cell) return;
+  const want = { r: DV.cell.retireAge, c: DV.cell.claimAge };
+  $('goBtn').click();
+  const row = GRID && GRID.rows.find(x => x.retireAge === want.r), cell = row && row.cols[GRID.claimAges.indexOf(want.c)];
+  if (cell && !cell.na) { try { selectScenario(cell); } catch (e) {} }
+  document.documentElement.classList.add('peek');
+  setTimeout(() => { try { $('results').scrollIntoView({ behavior: dvReduce() ? 'auto' : 'smooth', block: 'start' }); } catch (e) {} }, 80);
+}
+function dvAct(act, btn) {
+  const place = DV.place;
+  if (act === 'start') { DV.q[place] = 0; dvRenderPanel(true); }
+  else if (act === 'next') { const qs = dvVisible(place); DV.q[place] = Math.min(qs.length, (DV.q[place] || 0) + 1); dvRenderPanel(true); if (DV.q[place] >= qs.length) dvRun(); }
+  else if (act === 'back') { DV.q[place] = Math.max(0, (DV.q[place] || 0) - 1); dvRenderPanel(true); }
+  else if (act === 'road') { if (place === 'po' || place === 'bank') DV.q[place] = -1; dvShow('road'); }
+  else if (act === 'peek') dvPeek();
+  else if (act === 'ages') { const s = $('dvRet'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus(); } else { const h = $('dvBenchHead'); if (h) h.scrollIntoView({ block: 'start' }); } }
+  else if (act === 'bench') { const b = $('dvq-goalMin'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } }
+  else if (act === 'addInv') { addInvRow(); dvRenderPanel(false); const el = $('dvq-inv' + invRows + 'Bal'); if (el) el.focus(); }
+  else if (act === 'addWf') { addWfRow(); dvRenderPanel(false); const el = $('dvq-wf' + wfRows + 'Amt'); if (el) el.focus(); }
+  else if (act === 'rmWf') { removeWfRow('wf', parseInt(btn.dataset.n, 10)); dvRenderPanel(false); dvQueue(); }
+  else if (act === 'dismiss') { const id = btn.dataset.id; if (id && !DV.dismissed.includes(id)) DV.dismissed.push(id); dvSaveState(); DV.cards = dvBuildCards(); dvRefresh(); dvRenderPanel(false); }
+  else if (act === 'card') {
+    const c = DV.cards[parseInt(btn.dataset.i, 10)]; if (!c) return;
+    if (c.act === 'dismiss') { if (!DV.dismissed.includes(c.id)) DV.dismissed.push(c.id); dvSaveState(); }
+    else if (typeof c.act === 'function') c.act();
+    dvRun(); dvRenderPanel(false);
+  }
+}
+function dvInit() {
+  if (!DRIVE_ON) return;
+  dvLoadState();
+  DV.stage = $('dvStage');
+  document.title = 'Route2Retirement — the drive';
+  const root = $('drive');
+  root.addEventListener('click', e => {
+    const stop = e.target.closest('.dv-stop');
+    if (stop) { if (stop.dataset.place) dvDrive(stop.dataset.place); else if (stop.dataset.act) dvAct(stop.dataset.act, stop); return; }
+    const pill = e.target.closest('.dv-pills button');
+    if (pill) { dvSet(pill.parentNode.dataset.mirror, pill.dataset.v); dvRenderPanel(false); return; }
+    const nav = e.target.closest('[data-nav]');
+    if (nav) { const k = nav.dataset.nav; if (k === 'road') dvShow('road'); else if (DV.place === 'road') dvDrive(k); else { DV.at = k; dvSaveState(); dvShow(k); } return; }
+    const b = e.target.closest('[data-act]');
+    if (b) dvAct(b.dataset.act, b);
+  });
+  root.addEventListener('keydown', e => { const s = e.target.closest && e.target.closest('.dv-stop'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); s.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });   // SVG groups have no click()
+  root.addEventListener('input', e => { const m = e.target.dataset && e.target.dataset.mirror; if (m && e.target.type !== 'checkbox' && e.target.tagName !== 'SELECT') dvSet(m, e.target.value); });
+  root.addEventListener('change', e => {
+    const t = e.target, m = t.dataset && t.dataset.mirror;
+    if (m) { if (t.type === 'checkbox') dvSet(m, t.checked ? '1' : ''); else dvSet(m, t.value); return; }
+    if (t.id === 'dvRet' || t.id === 'dvClaim') { DV.sel = { ret: parseInt($('dvRet').value, 10), claim: parseInt($('dvClaim').value, 10) }; dvSaveState(); DV.cell = dvPickCell(); DV.cards = dvBuildCards(); dvRefresh(); dvRenderPanel(false); }
+  });
+  root.addEventListener('focusout', e => { const t = e.target, m = t.dataset && t.dataset.mirror; if (m && t.type === 'text' && (MONEY_IDS.includes(m) || /Amt$|Bal$|Add$|goalMin|goalGood|otherBal|tspBal/.test(m))) { fmtField(t); if ($(m) && $(m).value !== t.value) dvSet(m, t.value); } });
+  let sx = null;
+  DV.stage.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  DV.stage.addEventListener('touchend', e => { if (sx === null || DV.place !== 'road' || DV.driving) { sx = null; return; } const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) < 50) return; const k = DV_ORDER.indexOf(DV.at) + (dx < 0 ? 1 : -1); if (k >= 0 && k < DV_ORDER.length) dvDrive(DV_ORDER[k]); }, { passive: true });
+  $('dvBack').addEventListener('click', () => { document.documentElement.classList.remove('peek'); window.scrollTo(0, 0); dvRun(); dvRender(); });
+  $('goBtn').addEventListener('click', () => { if (document.documentElement.classList.contains('peek')) return; setTimeout(dvRun, 0); });   // a classic run (demo, adopt) refreshes the drive too
+  dvRun();
+  dvShow('road');
+}
+dvInit();
 </script>
 
 </html>
