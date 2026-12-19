@@ -724,7 +724,8 @@
         <label for="rothIRA">Roth IRA — how much you add each year</label>
         <div class="inputrow"><span class="prefix">$</span><input id="rothIRA" type="text" inputmode="numeric" value="0"></div>
         <label class="spouse-toggle" style="padding:8px 0 0;font-size:16px"><input type="checkbox" id="rothMaxOn"><span>Put in the maximum allowed each year (<span data-yr="rothMax">$7,500</span>, <span data-yr="rothMax50">$8,600</span> at 50+ — the plan raises it with inflation)</span></label>
-        <div class="help" id="rothHelp">If a gift or other windfall pays for it in some years, tick <b>Roth IRA first</b> on that windfall in step 7 — those years this amount comes out of the gift instead of your pay, and the rest of the gift goes to savings. The <span data-yr="year">2027</span> IRS limit is <span data-yr="rothMax">$7,500</span> a year (<span data-yr="rothMax50">$8,600</span> at 50+). A common approach: set it up as an automatic monthly transfer and forget it — it builds the way TSP does, without thinking about it. Not in TSP yet? Start here. Nearing retirement? Still worth it: you've already paid tax on what you put in, and everything it earns comes out tax-free later.</div>
+        <label class="spouse-toggle" style="padding:8px 0 0;font-size:16px"><input type="checkbox" id="rothTopUp"><span>In a year your pay doesn't stretch to it, move the rest in from other savings (while you're working; covers your spouse's Roth too)</span></label>
+        <div class="help" id="rothHelp">Moving savings into the Roth doesn't add to what you have — it moves money from an account whose growth is taxed into one whose growth never is, and you can take contributions back out any time. It needs a paycheck in the household that year, so it stops when yours does, and in a year you're already dipping into savings to live the plan leaves the money where it is. If a gift or other windfall pays for it in some years, tick <b>Roth IRA first</b> on that windfall in step 7 — those years this amount comes out of the gift instead of your pay, and the rest of the gift goes to savings. The <span data-yr="year">2027</span> IRS limit is <span data-yr="rothMax">$7,500</span> a year (<span data-yr="rothMax50">$8,600</span> at 50+). A common approach: set it up as an automatic monthly transfer and forget it — it builds the way TSP does, without thinking about it. Not in TSP yet? Start here. Nearing retirement? Still worth it: you've already paid tax on what you put in, and everything it earns comes out tax-free later.</div>
       </div>
       <div class="field">
         <label for="rothStart">Year you first put money in a Roth IRA</label>
@@ -1836,7 +1837,7 @@ function readInputs() {
     tspChg: !retired && $('tspChgOn').checked && !isNaN(num('tspChgPct')) && !isNaN(num('tspChgYr')) ? { pct: Math.min(1, Math.max(0, numOr('tspChgPct', 0) / 100)), mo: parseInt($('tspChgMo').value, 10) || 1, year: numOr('tspChgYr', 0) } : null,   // planned percentage change
     tspStart: numOr('tspStart', num('poStart') > CUR_YEAR ? num('poStart') : 0),   // year TSP contributions begin (blank = already, or career start if that's in the future)
     otherBal: numOr('otherBal', 0), otherContrib: numOr('saveMo', 0) * 12, saveEntered: !isNaN(num('saveMo')), invest: readInvest(),   // savings box is monthly; yearly inside
-    rothBal: numOr('rothBal', 0), rothMaxOn: $('rothMaxOn').checked, rothIRA: $('rothMaxOn').checked ? rothMax(numOr('curAge', 0)) : numOr('rothIRA', 0),   // Roth IRA balance + yearly addition while working
+    rothBal: numOr('rothBal', 0), rothMaxOn: $('rothMaxOn').checked, rothTopUp: $('rothTopUp').checked, rothIRA: $('rothMaxOn').checked ? rothMax(numOr('curAge', 0)) : numOr('rothIRA', 0),   // Roth IRA balance + yearly addition while working
     rothStart: numOr('rothStart', CUR_YEAR),               // first contribution year → 5-year rule
     ssFRA: num('ssFRA'),
     ss62: numOr('ss62', num('ssFRA') * 0.70),
@@ -2126,7 +2127,7 @@ function simulate(inp, retireAge, claimAge, order) {
     const wf = windfallIn(inp, year, age, spouseAge, working || spWorking), windfall = wf.total;
 
     let payoffOut = 0;
-    let rothPayIn = 0, rothWfIn = 0;   // this year's Roth IRA money: from pay, and from a "Roth first" windfall
+    let rothPayIn = 0, rothWfIn = 0, rothSavIn = 0;   // this year's Roth IRA money: from pay, from a "Roth first" windfall, and moved in from taxable savings
     let tspIn = 0, tspGrow, tspWd = 0, spWd = 0, otherWd = 0, otherIn = 0, shortfall = 0, tax = 0, contribUsed = 0, drawdownUsed = 0, spRothSaved = 0, taxOrdBase = 0, conv = 0, alLump = 0;
     if (working) {
       const sal = inp.salary * Math.pow(1 + inp.salGrowth, t);
@@ -2162,8 +2163,16 @@ function simulate(inp, retireAge, claimAge, order) {
       const adds = buckets.map(b => { const a = Math.min(restPart, b.add); restPart -= a; return a; });
       adds[0] += restPart;
       growTaxb(adds); putTaxb(wf.tax);
-      rothMine = rothMine * (1 + inp.otherRet) + rothMe + wf.rothMe;
-      rothSp = rothSp * (1 + inp.otherRet) + rothTheirs + wf.rothSp;
+      // Option in step 2: when pay falls short of the Roth amount, move the rest in from taxable savings (not in a
+      // year the household is already drawing on savings to live — that money would come straight back out).
+      let rothTopMe = 0, rothTopSp = 0;
+      if (inp.rothTopUp && drawdown === 0) {
+        const gapMe = Math.max(0, planMe - wf.rothMeRaw - rothMe), gapSp = inp.hasSpouse ? Math.max(0, planSp - wf.rothSpRaw - rothTheirs) : 0;
+        if (gapMe > 0) rothTopMe = takeTaxb(gapMe);
+        if (gapSp > 0) rothTopSp = takeTaxb(gapSp);
+      }
+      rothMine = rothMine * (1 + inp.otherRet) + rothMe + wf.rothMe + rothTopMe;
+      rothSp = rothSp * (1 + inp.otherRet) + rothTheirs + wf.rothSp + rothTopSp;
       roth = rothMine + rothSp;
       // Nothing ever comes out of TSP before retirement. Overspending, cash purchases, and
       // early payoffs while working all come from other savings only. If other savings can't
@@ -2171,7 +2180,7 @@ function simulate(inp, retireAge, claimAge, order) {
       let uncovered = 0;
       if (drawdown > 0) { const got = takeOther(drawdown); uncovered += drawdown - got; drawdown = got; }
       otherIn = contrib + windfall - drawdown;
-      contribUsed = contrib; drawdownUsed = drawdown; rothPayIn = rothMe; rothWfIn = wf.rothMe;
+      contribUsed = contrib; drawdownUsed = drawdown; rothPayIn = rothMe; rothWfIn = wf.rothMe; rothSavIn = rothTopMe;
       if (payoffDue) payoffOut = takeOther(payoffDue);
       if (purch.cash > 0) uncovered += purch.cash - takeOther(purch.cash);
       shortfall = uncovered;
@@ -2315,13 +2324,13 @@ function simulate(inp, retireAge, claimAge, order) {
                 mySS, spSS, spInc: spInc + spWork + alLump, sideInc: spInc, spWork,
                 tspWd: tspWd + spWd, ownTspWd: tspWd, spWd, otherWd, spending, tax, debtPay, debtLeft, payoffOut, windfall, shortfall,
                 saved: working ? 0 : otherIn + spRothSaved + alLump,   // retired-year surplus reinvested (incl. spouse Roth, leave payout)
-                contribUsed, drawdown: drawdownUsed, rothIn: rothPayIn, rothWf: rothWfIn,   // working-year savings actually credited / pulled out (after the paycheck cap)
+                contribUsed, drawdown: drawdownUsed, rothIn: rothPayIn, rothWf: rothWfIn, rothSav: rothSavIn,   // working-year savings actually credited / pulled out (after the paycheck cap)
                 purchCash: purch.cash, purchPay: purch.pay, health, qcd, conv, alLump, taxOrd: taxOrdBase + tspWd + spWd, t,
                 tsp: tsp + sp401k, ownTsp: tsp, sp401k, other, roth, rothMine, rothSp, taxb, buckets: buckets.map(b => b.bal),
                 total: tsp + sp401k + other, netWorth: tsp + sp401k + other - debtLeft });
     if (snap) {   // this row's cash flows cover only the rest of the year too (one-off amounts stay whole)
       const r = rows[rows.length - 1], f = YEAR_LEFT;
-      ['supp','pension','fersPen','pen2','spPen','mySS','spSS','sideInc','spWork','tspWd','ownTspWd','spWd','otherWd','spending','tax','debtPay','shortfall','contribUsed','drawdown','purchPay','health','qcd','conv','taxOrd'].forEach(k => r[k] *= f);
+      ['supp','pension','fersPen','pen2','spPen','mySS','spSS','sideInc','spWork','tspWd','ownTspWd','spWd','otherWd','spending','tax','debtPay','shortfall','contribUsed','drawdown','rothIn','rothWf','rothSav','purchPay','health','qcd','conv','taxOrd'].forEach(k => r[k] *= f);
       r.spInc = r.sideInc + r.spWork + r.alLump;
       r.saved = working ? 0 : (otherIn + spRothSaved) * f + alLump;
     }
@@ -2623,11 +2632,11 @@ function rothImpactHtml(best) {
     const atRet = lastW(best.rows), atRetW = lastW(without.rows);
     const rothAtRet = atRet ? atRet.rothMine : i.rothBal, rothW = atRetW ? atRetW.rothMine : i.rothBal;
     // What pay actually managed to put in, year by year (the engine caps savings at what's left after spending).
-    const wrows = best.rows.filter(r => r.working), payIn = wrows.reduce((a, r) => a + (r.rothIn || 0), 0), wfIn = wrows.reduce((a, r) => a + (r.rothWf || 0), 0);
+    const wrows = best.rows.filter(r => r.working), payIn = wrows.reduce((a, r) => a + (r.rothIn || 0), 0), wfIn = wrows.reduce((a, r) => a + (r.rothWf || 0), 0), savIn = wrows.reduce((a, r) => a + (r.rothSav || 0), 0);
     if (!wrows.length) return '';   // retiring this year: no working years left to talk about
-    const payYears = wrows.filter(r => !(r.rothWf > 0)).length, plannedPay = i.rothIRA * payYears;
-    if (plannedPay > 0 && payIn < 0.5 * plannedPay) {
-      const perYr = payYears ? payIn / payYears : 0;
+    const payRows = wrows.filter(r => !(r.rothWf > 0)), payYears = payRows.length, payYearsF = payRows.reduce((a, r) => a + (r.partial ? YEAR_LEFT : 1), 0), plannedPay = i.rothIRA * payYearsF;   // this year's row only covers what's left of it
+    if (plannedPay > 0 && payIn + savIn < 0.5 * plannedPay) {
+      const perYr = payYearsF ? payIn / payYearsF : 0;
       return '<p class="hustle">🌱 <b>Your Roth IRA habit:</b> you planned ' + fmt$(i.rothIRA) + ' a year, but after spending your pay only stretches to about <b>' + fmt$(Math.round(perYr)) + ' a year</b> of it over your ' + payYears + ' working year' + (payYears === 1 ? '' : 's') + (wfIn > 0 ? ' not covered by a windfall' : '') + ' — so it adds only about ' + fmt$(Math.max(0, rothAtRet - rothW)) + ' of tax-free money by ' + best.retireAge + '.' +
         (wfIn > 0 ? ' The windfall years (' + rothWindfallYears(i, 'me').join(', ') + ') do fund it in full.' : '') + ' If you really are putting ' + fmt$(i.rothIRA) + ' a year in, the take-home pay (step 1) or spending-now (step 4) figure is off — the savings note above shows what the plan thinks is left each year.</p>';
     }
@@ -2638,9 +2647,10 @@ function rothImpactHtml(best) {
     else tail = 'and stretches the money from age ' + without.lastsTo + ' to ' + best.lastsTo + '.';
     const nWork = best.rows.filter(r => r.working).length;   // working years still ahead, this one included
     const wfPause = i.windfalls.some(w => w.rothFirst && w.owner === 'me') ? ' In ' + rothWindfallYears(i, 'me').join(', ') + ' a gift or windfall pays for it instead of your pay.' : '';
+    const savNote = savIn > 0 ? ' About ' + fmt$(Math.round(savIn)) + ' of that is moved in from other savings in the years your pay falls short (the step 2 option) — moved, not added, so the gain is only the tax its growth would have paid.' : '';
     return '<p class="hustle">🌱 <b>Your Roth IRA habit:</b> ' + fmt$(i.rothIRA) + ' a year over your ' + (nWork <= 1 ? 'last working year' : nWork + ' working years left') +
       ' adds about <b>' + fmt$(Math.max(0, rothAtRet - rothW)) + '</b> of tax-free money by the time you retire at ' + best.retireAge + (tail.startsWith('—') ? ' ' : ', ') + tail +
-      wfPause + ' (Assumes ' + (i.otherRet*100).toFixed(1) + '%/yr growth — change it in advanced settings.)</p>';
+      wfPause + savNote + ' (Assumes ' + (i.otherRet*100).toFixed(1) + '%/yr growth — change it in advanced settings.)</p>';
   }
   const wfYrs = rothWindfallYears(i, 'me');
   if (wfYrs.length) return '<p class="hustle">🌱 <b>Your Roth IRA</b> is funded from windfalls in ' + wfYrs.join(', ') + ' — up to the IRS limit each year, in years you still have earned income — with nothing coming out of your pay for it. Anything above the limit goes to savings.</p>';
@@ -3465,7 +3475,7 @@ const SAVE_IDS = ['curAge','poStart','empType','salary','takeHome','high3','spen
                   'psbRcd','psbPlan','psbGross','psbRet','psbHealth','psbTsp','psbSick','psbAL','psbEligDate','psbService'];
 function saveForm() {
   const path = $('pathRetired').getAttribute('aria-pressed') === 'true' ? 'retired' : $('pathNotCareer').getAttribute('aria-pressed') === 'true' ? 'notcareer' : 'working';
-  const o = { hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, rothMaxOn: $('rothMaxOn').checked, spRothMaxOn: $('spRothMaxOn').checked, tspChgOn: $('tspChgOn').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
+  const o = { hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, rothMaxOn: $('rothMaxOn').checked, rothTopUp: $('rothTopUp').checked, spRothMaxOn: $('spRothMaxOn').checked, tspChgOn: $('tspChgOn').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
   SAVE_IDS.forEach(id => o[id] = $(id).value);
   for (let n = 5; n <= purchRows; n++)
     ['What','Amt','Year','How'].forEach(s => o['p' + n + s] = $('p' + n + s).value);
@@ -3526,7 +3536,7 @@ function loadForm() {
   safe(() => { $('fehbOn').checked = !!o.fehbOn; document.querySelectorAll('.fehb-dep').forEach(d => d.style.display = o.fehbOn ? '' : 'none'); });
   safe(() => { if (o.path) setPath(o.path); });
   safe(() => { if (o.qcdInSpend !== undefined) $('qcdInSpend').checked = !!o.qcdInSpend; });
-  safe(() => { $('rothMaxOn').checked = !!o.rothMaxOn; $('spRothMaxOn').checked = !!o.spRothMaxOn; syncRothMax(); });
+  safe(() => { $('rothMaxOn').checked = !!o.rothMaxOn; $('rothTopUp').checked = !!o.rothTopUp; $('spRothMaxOn').checked = !!o.spRothMaxOn; syncRothMax(); });
   safe(() => { $('tspChgOn').checked = !!o.tspChgOn; syncTspChg(); });
   safe(() => { const al = parseFloat(String(o.alPayout || '').replace(/,/g, '')), sal = numOr('salary', 0); if (al > 0 && sal > 0 && !(numOr('alHrs', 0) > 0)) { $('alHrs').value = String(Math.round(al * 2080 / sal)); $('alHow').value = 'enter'; } });   // older saves held dollars
   safe(() => { if ($('alHow').value !== 'enter' && $('alHow').value !== 'project') $('alHow').value = numOr('alHrs', 0) > 0 && !(numOr('alNow', 0) > 0) ? 'enter' : 'project'; });   // older saves held a max choice
@@ -3714,7 +3724,7 @@ function renderSummary() {
   const left = paycheckLeft(inp);
   const planPay = inp.saveYrPay, eff = left === null ? planPay : Math.min(planPay, left);   // what pay has to cover (a gift-funded Roth isn't pay money)
   if (inp.tspStart > CUR_YEAR) row('TSP starts', inp.tspStart + ' (not contributing yet)');
-  if (inp.rothBal > 0 || inp.rothIRA > 0 || rothWindfallYears(inp, 'me').length) row('Roth IRA', fmt$(inp.rothBal) + (inp.rothIRA > 0 ? ' · +' + fmt$(inp.rothIRA) + '/yr' + (inp.rothMaxOn ? ' (the max)' : '') : '') + (rothWindfallYears(inp, 'me').length ? ' · funded by windfalls ' + rothWindfallYears(inp, 'me').join(', ') : '') + ' · since ' + Math.max(inp.rothStart, 1990));
+  if (inp.rothBal > 0 || inp.rothIRA > 0 || rothWindfallYears(inp, 'me').length) row('Roth IRA', fmt$(inp.rothBal) + (inp.rothIRA > 0 ? ' · +' + fmt$(inp.rothIRA) + '/yr' + (inp.rothMaxOn ? ' (the max)' : '') + (inp.rothTopUp ? ' · topped up from savings when pay falls short' : '') : '') + (rothWindfallYears(inp, 'me').length ? ' · funded by windfalls ' + rothWindfallYears(inp, 'me').join(', ') : '') + ' · since ' + Math.max(inp.rothStart, 1990));
   row('Other savings', fmt$(inp.otherBal) + (inp.invest.length ? ' + ' + inp.invest.map(a => a.what + ' ' + fmt$(a.bal) + ' @ ' + (a.ret*100).toFixed(1) + '%').join(', ') : ''));
   if (!inp.retired && (inp.saveYr > 0 || (left !== null && left < 0)))
     row('Added to savings while working', (left === null || eff >= planPay
@@ -3791,7 +3801,7 @@ window.addEventListener('pagehide', () => { try { saveForm(); } catch (e) {} });
 function collectForm() {   // same object saveForm writes, without touching storage
   const path = $('pathRetired').getAttribute('aria-pressed') === 'true' ? 'retired' : $('pathNotCareer').getAttribute('aria-pressed') === 'true' ? 'notcareer' : 'working';
   const o = { app: 'Route2Retirement', version: 1, saved: new Date().toISOString().slice(0, 10),
-    hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, rothMaxOn: $('rothMaxOn').checked, spRothMaxOn: $('spRothMaxOn').checked, tspChgOn: $('tspChgOn').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
+    hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, rothMaxOn: $('rothMaxOn').checked, rothTopUp: $('rothTopUp').checked, spRothMaxOn: $('spRothMaxOn').checked, tspChgOn: $('tspChgOn').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
   SAVE_IDS.forEach(id => o[id] = $(id).value);
   for (let n = 5; n <= purchRows; n++) ['What','Amt','Year','How'].forEach(s => o['p' + n + s] = $('p' + n + s).value);
   for (let n = 1; n <= debtRows; n++) ['What','Bal','Mo','Year'].forEach(s => o['d' + n + s] = $('d' + n + s).value);
@@ -3815,7 +3825,7 @@ function applyForm(o) {    // mirror of loadForm, from an object
   $('pen2TaxFree').checked = !!o.pen2TaxFree;
   $('fehbOn').checked = !!o.fehbOn; document.querySelectorAll('.fehb-dep').forEach(d => d.style.display = o.fehbOn ? '' : 'none');
   if (o.qcdInSpend !== undefined) $('qcdInSpend').checked = !!o.qcdInSpend;
-  $('rothMaxOn').checked = !!o.rothMaxOn; $('spRothMaxOn').checked = !!o.spRothMaxOn; syncRothMax();
+  $('rothMaxOn').checked = !!o.rothMaxOn; $('rothTopUp').checked = !!o.rothTopUp; $('spRothMaxOn').checked = !!o.spRothMaxOn; syncRothMax();
   $('tspChgOn').checked = !!o.tspChgOn; syncTspChg();
   { const al = parseFloat(String(o.alPayout || '').replace(/,/g, '')), sal = numOr('salary', 0); if (al > 0 && sal > 0 && !(numOr('alHrs', 0) > 0)) { $('alHrs').value = String(Math.round(al * 2080 / sal)); $('alHow').value = 'enter'; } }
   if ($('alHow').value !== 'enter' && $('alHow').value !== 'project') $('alHow').value = numOr('alHrs', 0) > 0 && !(numOr('alNow', 0) > 0) ? 'enter' : 'project';
@@ -4347,7 +4357,7 @@ function syncRothMax() {
     if (on) $(box).value = rothMax(numOr(ageId, 0)).toLocaleString('en-US');
   });
 }
-['rothMaxOn', 'spRothMaxOn'].forEach(id => $(id).addEventListener('change', () => { syncRothMax(); renderSummary(); try { saveForm(); } catch (e) {} }));
+['rothMaxOn', 'spRothMaxOn', 'rothTopUp'].forEach(id => $(id).addEventListener('change', () => { syncRothMax(); renderSummary(); try { saveForm(); } catch (e) {} }));
 ['curAge', 'spAge'].forEach(id => $(id).addEventListener('input', syncRothMax));
 document.addEventListener('click', e => { if (e.target && e.target.id === 'orderSwitch') { $('drawOrder').value = e.target.dataset.order === 'other' ? 'other' : 'tsp'; $('goBtn').click(); } });
 document.addEventListener('click', e => { if (e.target && e.target.id === 'goSpend') { $('spendNow').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('spendNow').focus(); } });
@@ -4430,7 +4440,7 @@ function buildPrintReport() {
   add('TSP balance', fmt$(i.tspBal));
   add('TSP contribution', (i.tspDollars ? fmt$(i.tspMineYr) + '/yr you + ' + fmt$(i.tspAutoYr) + '/yr automatic 1% + ' + fmt$(i.tspMatchYr) + '/yr match (from your TSP statement, rising with pay)' : (i.empPct*100).toFixed(0) + '% + ' + (agencyPct(i.empPct)*100).toFixed(1) + '% USPS') + tspChgLabel(i));
   if (i.tspStart > CUR_YEAR) add('TSP contributions start', i.tspStart);
-  if (i.rothBal > 0 || i.rothIRA > 0 || rothWindfallYears(i, 'me').length) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr while working' + (i.rothMaxOn ? ', the max' : '') + ')' : '') + (rothWindfallYears(i, 'me').length ? ' (funded by windfalls ' + rothWindfallYears(i, 'me').join(', ') + ')' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
+  if (i.rothBal > 0 || i.rothIRA > 0 || rothWindfallYears(i, 'me').length) add('Roth IRA', fmt$(i.rothBal) + (i.rothIRA ? ' (+' + fmt$(i.rothIRA) + '/yr while working' + (i.rothMaxOn ? ', the max' : '') + (i.rothTopUp ? ', topped up from savings' : '') + ')' : '') + (rothWindfallYears(i, 'me').length ? ' (funded by windfalls ' + rothWindfallYears(i, 'me').join(', ') + ')' : '') + ', first funded ' + Math.max(i.rothStart, 1990));
   add('Other savings', fmt$(i.otherBal) + (i.otherContrib ? ' (+' + fmt$(i.otherContrib) + '/yr while working' + (i.saveDerived ? ', what take-home leaves after spending and loans' : '') + ')' : ''));
   i.invest.forEach(a => add(a.what, fmt$(a.bal) + (a.add ? ' (+' + fmt$(a.add) + '/yr while working)' : '') + ' at ' + (a.ret*100).toFixed(1) + '%/yr'));
   if (!i.retired) {
