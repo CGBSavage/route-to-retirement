@@ -346,6 +346,8 @@
   .try-row .ctl .unit { font-size: 14px; color: var(--ink-2); }
   .try-row .res { font-size: 15.5px; color: var(--ink-2); padding-top: 2px; } .try-row .res b { color: var(--ink); }
   .try-row label.stack { font-size: 13.5px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; margin-top: 6px; cursor: pointer; }
+  .what-target { padding: 10px 0; border-top: 1px dotted var(--hairline); font-size: 15.5px; color: var(--ink-2); } .what-target b { color: var(--ink); } .what-target .lbl { font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+  .what-target ul { margin: 6px 0 0; padding-left: 20px; } .what-target li { margin: 3px 0; }
   .try-all { margin: 10px 0 8px; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--surface-2); border-radius: 6px; font-size: 15.5px; }
   .try-all .ghostbtn { margin-top: 8px; }
   .ordernote { background: var(--surface-2); border-left: 4px solid var(--accent); border-radius: 6px; padding: 8px 12px; }
@@ -1321,6 +1323,7 @@
       <p class="scenario-sub" id="scnSub"></p>
       <div class="brief" id="briefBox"></div>
       <div class="trybox" id="tryBox"></div>
+      <div class="trybox" id="whatBox"></div>
       <p class="scenario-sub ordernote" id="orderNote"></p>
       <div class="scenario-sub ordernote" id="spStrip"></div>
       <div class="scenario-sub ordernote" id="rollNote"></div>
@@ -2769,7 +2772,7 @@ function selectScenario(cell) {
   $('scnSub').textContent = cell.ok
     ? bits.join(' · ') + ' — lasts past ' + INP.horizon + ' with ' + endBalText(cell.endBal) + ' left.'
     : bits.join(' · ') + ' — savings run out around age ' + cell.lastsTo + '.';
-  renderBrief(cell); renderTry(cell);
+  renderBrief(cell); renderTry(cell); renderWhat(cell);
   $('orderNote').innerHTML = orderComparison(cell);
   $('spStrip').innerHTML = spouseStrip(cell);
   $('rollNote').innerHTML = rolloverNotes(cell);
@@ -2905,6 +2908,56 @@ document.addEventListener('click', e => {
   $('goBtn').click();
   setTimeout(() => { const row = GRID && GRID.rows.find(x => x.retireAge === r); const cell = row && row.cols[GRID.claimAges.indexOf(c)]; if (cell && !cell.na) selectScenario(cell); }, 50);
 });
+
+/* ================= what it would take ================= */
+// For a chosen retirement age: the savings needed at that age to hit each target at the goal age, and two ways from here —
+// extra monthly saving until then, or a higher yearly return on everything. Each answer is a binary search over the engine.
+function whatSolve(make, r, c, order, target, hi) {
+  const ok = x => { const g = goalInfo(simulate(make(x), r, c, order)); return !!g && g.today >= target - 1; };
+  if (ok(0)) return 0;
+  if (!ok(hi)) return null;
+  let lo = 0; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (ok(mid)) hi = mid; else lo = mid; }
+  return hi;
+}
+function whatRowCell(r) {   // the strongest box in that retirement row: lasting first, then the most at the goal age
+  const row = GRID.rows.find(x => x.retireAge === r); if (!row) return null;
+  return row.cols.filter(c => !c.na).reduce((b, c) => (!b || (c.ok && !b.ok) || (c.ok === b.ok && goalInfo(c).today > goalInfo(b).today)) ? c : b, null);
+}
+function renderWhat(cell) {
+  const box = $('whatBox'), i = INP;
+  if (i.retired || !goalOn(i)) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  box.style.display = '';
+  const ages = GRID.rows.filter(r => r.cols.some(c => !c.na)).map(r => r.retireAge);
+  const keep = $('whatRet') ? parseInt($('whatRet').value, 10) : NaN, pick = ages.includes(keep) ? keep : cell.retireAge;
+  box.innerHTML = '<h3>What it would take</h3><p class="help">Pick a retirement age. For each of your targets at ' + i.goalAge + ', this shows the savings you\'d need when you retire and two ways to get there from today — on top of everything already in your plan.</p>' +
+    '<div class="ctl" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><label for="whatRet" style="font-weight:600">Retire at</label><select id="whatRet">' + ages.map(a => '<option value="' + a + '"' + (a === pick ? ' selected' : '') + '>' + a + (a === cell.retireAge ? ' (selected plan)' : '') + '</option>').join('') + '</select></div><div id="whatOut"></div>';
+  $('whatRet').addEventListener('change', updateWhat);
+  updateWhat();
+}
+function updateWhat() {
+  const out = $('whatOut'), i = INP; if (!out) return;
+  const r = parseInt($('whatRet').value, 10), c0 = whatRowCell(r);
+  if (!c0) { out.innerHTML = '<p class="help">No workable plan retires at ' + r + '.</p>'; return; }
+  const c = c0.claimAge, order = c0.order, lastW = rows => [...rows].reverse().find(x => x.working), atRet0 = lastW(c0.rows), g0 = goalInfo(c0);
+  const yrs = Math.max(1, r - i.curAge), targets = [{ name: fmtK(i.goalMin) + ' minimum', v: i.goalMin }]; if (i.goalGood > i.goalMin) targets.push({ name: fmtK(i.goalGood) + ' comfort line', v: i.goalGood });
+  const infl = Math.pow(1 + i.inflation, i.goalAge - i.curAge);
+  let html = '<p class="help" style="margin:4px 0 0">Retiring at <b>' + r + '</b> with Social Security at <b>' + c + '</b>' + (atRet0 ? ', your plan has about <b>' + fmt$(atRet0.total) + '</b> in savings at ' + r : '') + ' and <b>' + fmt$(g0.nominal) + '</b> at ' + i.goalAge + ' (about ' + fmt$(g0.today) + ' in today\'s dollars).</p>';
+  for (const t of targets) {
+    html += '<div class="what-target"><div class="lbl">Your ' + t.name + ' at ' + i.goalAge + ' (about ' + fmt$(t.v * infl) + ' in ' + (CUR_YEAR + i.goalAge - i.curAge) + ' dollars)</div>';
+    if (g0.today >= t.v) { html += '✓ This plan already gets there' + (c0.ok ? ', and the money lasts.' : ' — though savings later run out around ' + c0.lastsTo + '.') + '</div>'; continue; }
+    const addNow = whatSolve(x => Object.assign({}, i, { otherBal: i.otherBal + x }), r, c, order, t.v, 5e6);
+    const needSim = addNow === null ? null : simulate(Object.assign({}, i, { otherBal: i.otherBal + addNow }), r, c, order), atRetN = needSim && lastW(needSim.rows);
+    const perMo = whatSolve(x => Object.assign({}, i, { otherContrib: i.otherContrib + 12 * x, saveYr: i.saveYr + 12 * x, takeHomeYr: i.takeHomeYr + 12 * x }), r, c, order, t.v, 25000);
+    const bump = whatSolve(d => Object.assign({}, i, { tspRet: i.tspRet + d, postRet: i.postRet + d, otherRet: i.otherRet + d, invest: i.invest.map(a => Object.assign({}, a, { ret: a.ret + d })) }), r, c, order, t.v, 0.12);
+    const pct = v => (v * 100).toFixed(1) + '%';
+    html += (atRetN ? 'You\'d need about <b>' + fmt$(atRetN.total) + '</b> in savings at ' + r + (atRet0 ? ' — ' + fmt$(Math.max(0, atRetN.total - atRet0.total)) + ' more than your plan has then' : '') + '.' : 'Even a very large sum in savings today doesn\'t get there on this plan.') +
+      '<ul>' +
+      '<li>' + (perMo === null ? 'Saving more alone can\'t do it within reason.' : perMo === 0 ? 'No extra saving needed.' : 'Save an extra <b>' + fmt$(Math.ceil(perMo / 10) * 10) + ' a month</b> from now until ' + r + ' (' + yrs + ' year' + (yrs === 1 ? '' : 's') + ') — from extra income, or from spending less.') + '</li>' +
+      '<li>' + (bump === null ? 'No realistic investment return gets there on its own (even 12 points a year more wouldn\'t).' : bump === 0 ? 'No higher return needed.' : 'Or earn about <b>' + pct(i.tspRet + bump) + ' a year</b> on TSP and ' + pct(i.otherRet + bump) + ' on other savings, instead of the ' + pct(i.tspRet) + ' and ' + pct(i.otherRet) + ' assumed — ' + (bump > 0.03 ? 'a lot to count on.' : 'possible, not guaranteed.')) + '</li>' +
+      '</ul></div>';
+  }
+  out.innerHTML = html;
+}
 
 // OPM's Federal Ballpark Estimator: what to compare, and why the "will it last" answers legitimately differ.
 function renderFBE(cell) {
