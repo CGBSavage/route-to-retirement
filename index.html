@@ -522,8 +522,8 @@
   .dv-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .dv-pills button { flex: 1 1 120px; font: 600 16px system-ui, sans-serif; padding: 12px 10px; border-radius: 10px; border: 1.5px solid var(--hairline); background: var(--surface-2); color: var(--ink); cursor: pointer; min-height: 48px; text-align: left; line-height: 1.3; }
   .dv-pills button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-  .dv-nav { display: flex; gap: 6px; padding: 14px 8px 0; }
-  .dv-nav button { flex: 1; font: 600 13.5px system-ui, sans-serif; padding: 10px 3px; border-radius: 10px; border: 1.5px solid var(--hairline); background: var(--surface); color: var(--ink-2); cursor: pointer; min-height: 48px; position: relative; line-height: 1.2; }
+  .dv-nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 8px 0; }
+  .dv-nav button { flex: 1 1 17%; font: 600 12.5px system-ui, sans-serif; padding: 8px 2px; border-radius: 10px; border: 1.5px solid var(--hairline); background: var(--surface); color: var(--ink-2); cursor: pointer; min-height: 48px; position: relative; line-height: 1.2; }
   .dv-nav button[aria-current="true"] { border-color: var(--accent); color: var(--accent); }
   .dv-badge { position: absolute; top: -8px; right: -4px; background: #c9522b; color: #fff; font-size: 12px; min-width: 20px; height: 20px; border-radius: 10px; line-height: 20px; padding: 0 5px; }
   .dv-card { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 12px; padding: 14px 0; border-top: 1px solid var(--hairline); }
@@ -557,6 +557,13 @@
   @keyframes dv-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -5px); } }
   @keyframes dv-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #drive *, #drive *::before, #drive *::after { animation: none !important; transition: none !important; } .dv-dillo { display: none; } }
+  .dv-stampline { display: grid; grid-template-columns: 46px minmax(0,1fr); gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--hairline); }
+  .dv-stampline b { display: block; font-size: 16.5px; }
+  .dv-stampline .help { display: block; }
+  .dv-stampline.off svg { opacity: 0.7; }
+  .dv-stampline .linkbtn { font-size: 14px; }
+  .drivepick { margin: 12px 0 0; font-size: 15.5px; color: var(--ink-2); line-height: 1.45; }
+  .drivepick a { font-weight: 700; }
 </style>
 <script>
 'use strict';
@@ -608,6 +615,7 @@ const DRIVE_ON = (function () {
     <h1>Route2Retirement</h1>
     <p class="tagline">A retirement planner built for postal employees and their families. Enter your numbers once — pay, TSP, Roth, Social Security, spending, loans, a spouse if you have one — and it tries <b>every combination of retirement age and Social Security age</b>, your spouse's Social Security timing as well, and takes all of your tax-deferred savings and other savings into account: TSP, a spouse's 401k or IRA, Roth and traditional IRAs, and regular savings. It shows which plans your money can handle, and helps you see what a little more saving, a little less spending, a side income, or a well-timed Roth IRA rollover would change. Whether you're not career yet, working toward retirement, or already retired.</p>
     <p class="privacy">🔒 Everything stays on your phone or computer. Nothing you type is sent anywhere. <a href="#privacy">How your entries are stored</a> · <a href="#backupBox">Save / load a copy</a> <span id="saveStatusTop" class="help"></span></p>
+    <p class="drivepick">🚐 <b>New:</b> <a href="?drive">Try the drive</a> — the same planner as a trip down a county road, one question at a time, with a stamp album at the end. Your entries carry over either way.</p>
   </header>
 
   <section class="card about" id="fbCard" hidden>
@@ -4782,22 +4790,37 @@ renderSummary();
 syncSpouseSS();
 syncPayoff();
 
-/* ================= game mode: the drive (2026-12-19) ================= */
+/* ================= game mode: the drive (2026-12-19; round two the same day) ================= */
 // Everything from here down is additive and runs only when DRIVE_ON (set in the head by ?drive / ?classic). The drive is a
 // second VIEW over the same hidden classic form: every question reads and writes the classic input by id and dispatches
-// input + change, so saveForm, syncAlNote, syncRothMax and the rest keep working untouched. Figures come from the existing
-// functions (readInputs, buildGrid, bestCombo, goalInfo, pensionInfo, alProject, tryVariant/tryRun/tryText, judgeOrder,
-// cmpPlans, rothImpactHtml) — no rule is re-implemented here. With the switch off, none of this runs.
-const DV = { at: 'po', place: 'road', q: {}, sel: null, inp: null, cell: null, best: null, cards: [], dismissed: [], missing: [], timer: null, stage: null };
-const DV_KEY = 'r2rDriveState';   // { at, sel: {ret, claim}, dismissed: [card ids] } — try/catch like everything else
-const DV_ORDER = ['po', 'bank', 'mail', 'look'];
+// input + change, so saveForm, syncAlNote, syncRothMax, syncSpouseSS and the rest keep working untouched. Figures come from
+// the existing functions (readInputs, buildGrid, bestCombo, goalInfo, pensionInfo, alProject, tryVariant/tryRun/tryText,
+// judgeOrder, cmpPlans, rothImpactHtml) — no rule is re-implemented here. With the switch off, none of this runs.
+// Round two added the ranch house, clinic, courthouse square and spouse's workplace, the stamp album page, a longer road,
+// and the "Try the drive" line on the classic front page.
+
+const DV = { at: 'po', place: 'road', q: {}, sel: null, inp: null, cell: null, best: null, cards: [], dismissed: [], missing: [], timer: null, stage: null, checkin: '' };
+const DV_KEY = 'r2rDriveState';   // { at, sel: {ret, claim}, dismissed: [card ids], checkin: 'YYYY-MM-DD' } — try/catch like everything else
+const DV_ORDER = ['po', 'house', 'bank', 'clinic', 'square', 'spouse', 'mail', 'look'];   // along the road: bottom leg, middle leg, top leg
+const DV_QPLACES = ['po', 'house', 'bank', 'clinic', 'square', 'spouse'];   // the places with a one-question-at-a-time flow
 const DV_PLACES = {
-  po:   { name: 'Post office', x: 62,  y: 250, verb: 'Pick up the pay stub' },
-  bank: { name: 'Bank',        x: 168, y: 212, verb: 'Open the passbook' },
-  mail: { name: 'Mailbox',     x: 236, y: 178 },
-  look: { name: 'Overlook',    x: 300, y: 144 }
+  po:     { name: 'Post office', sign: 'POST OFFICE', nav: 'Post office', x: 60, y: 404, verb: 'Pick up the pay stub',
+            intro: 'The pay stub on the counter has most of what the plan needs about your job: pay, leave and TSP. One question at a time — blank is fine for anything you don\'t have handy.' },
+  house:  { name: 'Ranch house', sign: 'RANCH HOUSE', nav: 'Ranch house', x: 165, y: 396, verb: 'Sit down with the bills',
+            intro: 'Home is where the spending happens: what a month costs now and in retirement, the loans, the big purchases ahead, and anything extra coming in.' },
+  bank:   { name: 'Bank', sign: 'BANK', nav: 'Bank', x: 270, y: 388, verb: 'Open the passbook',
+            intro: 'The passbook covers what you\'ve put by: other savings, your Roth IRA, any accounts with their own growth, and money you expect to come in once.' },
+  clinic: { name: 'Clinic', sign: 'CLINIC', nav: 'Clinic', x: 300, y: 296, verb: 'Pick up the clipboard',
+            intro: 'Health insurance is the quiet cost of retiring. The clinic asks whether you\'ll keep your plan into retirement, what it costs you now, and about Medicare Part B at 65.' },
+  square: { name: 'Courthouse square', sign: 'COURTHOUSE', nav: 'Courthouse', x: 190, y: 288, verb: 'Pick up your Statement',
+            intro: 'Two offices face the square: Social Security\'s and the one that figures your pension. The questions here are the ones those two would ask.' },
+  spouse: { name: 'Spouse\'s workplace', sign: 'SPOUSE', nav: 'Spouse', x: 80, y: 280, verb: 'Ask about their plans',
+            intro: 'If there\'s a spouse or partner, their paycheck, savings, pension and Social Security all flow into the same household plan. Say so first, and the rest of the questions appear.' },
+  mail:   { name: 'Mailbox', sign: 'MAILBOX', nav: 'Mailbox', x: 130, y: 184 },
+  look:   { name: 'Overlook', sign: 'OVERLOOK', nav: 'Overlook', x: 270, y: 172 },
+  album:  { name: 'Stamp album', nav: 'Stamps' }   // a page of its own, reached from the nav row or the post-office counter — not a stop on the road
 };
-const DV_ROAD = 'M -12 264 Q 30 258 62 250 Q 120 234 168 212 Q 205 194 236 178 Q 272 158 300 144 Q 350 120 392 108';
+const DV_ROAD = 'M -14 411 Q 24 407 60 404 Q 112 400 165 396 Q 218 392 270 388 Q 350 380 352 345 Q 354 312 300 296 Q 245 292 190 288 Q 135 284 80 280 Q 14 272 14 238 Q 14 204 130 184 Q 200 178 270 172 Q 340 165 392 160';
 // The folks at the mailboxes — made up, boots and hats; they hand over the nudges.
 const DV_FOLKS = [
   { name: 'Earl',    hat: '#d8b46a', shirt: '#6b8fb3', where: 'leaning on the mailbox post' },
@@ -4810,14 +4833,9 @@ const DV_FOLKS = [
 const DV_LABEL = { curAge: 'your age', poStart: 'the year you became a career USPS employee', salary: 'your pay for a year', ssFRA: 'your Social Security estimate at 67',
   spendMo: 'your monthly spending in retirement', spendNow: 'what you spend in a month now, while working', high3: 'your High-3 salary', takeHome: 'your take-home pay',
   tspBal: 'your TSP balance', alNow: 'the annual leave hours you\'ve earned so far', sickHrs: 'your sick leave hours', otherBal: 'your other savings',
-  saveMo: 'how much goes into savings each month', rothBal: 'your Roth IRA balance', rothIRA: 'how much you add to a Roth IRA each year' };
-// Boxes the mailbox can ask for that have no place of their own in round one (spending and Social Security come in round two).
-const DV_EXTRA = {
-  ssFRA:   { ask: 'Your Social Security estimate at 67, per month', prefix: '$', help: 'From your Statement at ssa.gov/myaccount. The plan fills in 62 and 70 from it.' },
-  spendMo: { ask: 'Monthly spending in retirement, until age 70', prefix: '$', help: 'What a typical month will cost once you retire, not counting loan payments.' },
-  spendNow: { ask: 'Monthly spending now, while working', prefix: '$', help: 'Not counting loan payments or money you put into savings.' },
-  high3:   { ask: 'High-3 average salary', prefix: '$', help: 'Basic pay only. Blank is fine — the plan grows your pay to retirement for you.' }
-};
+  saveMo: 'how much goes into savings each month', rothBal: 'your Roth IRA balance', rothIRA: 'how much you add to a Roth IRA each year',
+  fehbMo: 'your share of the health premium', spend80s: 'what you\'ll spend in your 80s', spSS: 'your spouse\'s Social Security estimate', sp401k: 'your spouse\'s 401(k) or IRA balance' };
+const DV_HOME = { curAge: 'po', poStart: 'po', salary: 'po', ssFRA: 'square', spendMo: 'house' };   // where each required box lives
 // "A number we'd like": blank-but-useful boxes, each tried at two plausible values; the ones that move the figure most are asked for.
 const DV_ASKS = [
   { id: 'tspBal',   vals: () => [50000, 250000] },
@@ -4829,9 +4847,14 @@ const DV_ASKS = [
   { id: 'rothBal',  vals: () => [10000, 80000], zeroIsBlank: true },
   { id: 'rothIRA',  vals: i => [0, rothMax(i.curAge || 0)], zeroIsBlank: true, skipIf: i => i.rothMaxOn },
   { id: 'spendNow', vals: i => [i.spendMo * 0.9, i.spendMo * 1.2] },
-  { id: 'high3',    vals: i => [i.salary * 0.85, i.salary] }
+  { id: 'spend80s', vals: i => [i.spendMo * 0.8, i.spendMo] },
+  { id: 'high3',    vals: i => [i.salary * 0.85, i.salary] },
+  { id: 'fehbMo',   vals: () => [200, 500], skipIf: i => !i.fehbOn },
+  { id: 'spSS',     vals: () => [1000, 2500], zeroIsBlank: true, skipIf: i => !i.hasSpouse || i.spDrawingNow },
+  { id: 'sp401k',   vals: () => [20000, 150000], zeroIsBlank: true, skipIf: i => !i.hasSpouse }
 ];
-function dvQuestions(place) {   // one question at a time; each mirrors one classic box by id
+const dvOpts = id => [...$(id).options].map(o => ({ v: o.value, l: o.textContent.replace(/\s+/g, ' ').trim() }));   // a classic select's choices, as pills
+function dvQuestions(place) {   // one question at a time; each mirrors one classic box by id. `when` hides a question that doesn't apply.
   if (place === 'po') return [
     { id: 'curAge', ask: 'How old are you?', suffix: 'years', help: 'Everything else counts from here.' },
     { id: 'poStart', ask: 'What year did you become a career USPS employee?', help: 'The career date on your SF-50 or in LiteBlue — time as a CCA, RCA or PSE before it doesn\'t count. Not career yet? Enter the year you expect to convert.' },
@@ -4845,6 +4868,24 @@ function dvQuestions(place) {   // one question at a time; each mirrors one clas
     { id: 'tspBal', ask: 'TSP balance today', prefix: '$', help: 'At tsp.gov or on your quarterly statement.' },
     { id: 'tspPct', ask: 'How much of your pay goes into TSP', suffix: '%', mode: 'decimal', help: 'The TSP line on your earnings statement. USPS adds up to 5% more when you put in at least 5%.' }
   ];
+  if (place === 'house') { const tax = () => $('taxOn').checked, po = () => $('poLoan').value !== '';
+    return [
+    { id: 'spendNow', ask: 'Monthly spending now, while working (optional)', prefix: '$', help: 'Everything in a typical month today, not counting loan payments or money you put into savings. Blank and the plan estimates it from your take-home pay.' },
+    { id: 'spendMo', ask: 'Monthly spending in retirement, until age 70', prefix: '$', help: 'From the day you retire until 70 — usually the most active, most expensive years. Not counting loan payments; those come next.' },
+    { id: 'spend70s', ask: 'In your 70s (optional)', prefix: '$', help: 'Blank means the same as before.' },
+    { id: 'spend80s', ask: 'In your 80s (optional)', prefix: '$', help: 'Most people naturally slow down and spend less here. Blank means the same as the 70s.' },
+    { id: 'spend90s', ask: 'Age 90 and beyond (optional)', prefix: '$', help: 'Blank means the same as the 80s.' },
+    { id: 'taxOn', kind: 'toggle', ask: 'Take a rough stab at income taxes too?', help: 'With this on, enter spending without taxes — the tax bill is added on top. A ballpark, not a tax return.' },
+    { id: 'stateRate', ask: 'State income tax rate', suffix: '%', mode: 'decimal', when: tax, help: 'A rough flat rate. 0 if your state doesn\'t tax retirement income — many don\'t.' },
+    { id: 'debt', kind: 'debt', ask: 'Loans you\'re still paying on (optional)', help: 'The payments are added to your spending until each one is paid off. Leave the year blank and the plan estimates it from the balance and payment.' },
+    { id: 'poLoan', kind: 'select', ask: 'Pay one off early, all at once?', opts: () => dvOpts('poLoan'), help: 'The monthly payment stops from that year on.' },
+    { id: 'poAmt', ask: 'Payoff amount', prefix: '$', when: po, help: 'What it will take to close it out on that date.' },
+    { id: 'poYear', ask: 'In the year', when: po },
+    { id: 'poSource', kind: 'select', ask: 'Where the payoff money comes from', opts: () => dvOpts('poSource'), when: po, help: 'TSP only counts once you\'re retired — a payoff while working always comes from other savings.' },
+    { id: 'purch', kind: 'purch', ask: 'Big one-time costs ahead (optional)', help: 'Cars wear out, kitchens age, travel calls. Today\'s prices — the plan adjusts them for inflation to the year you pick. Borrowing uses the plan\'s interest rate (7% unless changed in the classic version).' },
+    { id: 'sideInc', ask: 'Extra income in retirement, per year (optional)', prefix: '$', help: 'A side job, rent, a hobby that pays — before taxes, yours or the household\'s. Before 67, earned income' + (typeof YR.earnLimit === 'number' ? ' over about ' + fmt$(YR.earnLimit) + ' a year' : ' over a yearly limit') + ' trims Social Security.' },
+    { id: 'sideUntil', ask: 'Coming in until the year', when: () => numOr('sideInc', 0) > 0, help: 'The last year it comes in.' }
+  ]; }
   if (place === 'bank') return [
     { id: 'otherBal', ask: 'Other savings and investments', prefix: '$', help: 'Bank savings, CDs, brokerage accounts — everything that isn\'t TSP or a Roth IRA. 0 is fine.' },
     { id: 'saveMo', ask: 'Besides TSP and Roth IRA, about how much goes into savings each month?', prefix: '$', help: 'An automatic transfer, for example. Not sure? Leave it blank.' },
@@ -4855,13 +4896,63 @@ function dvQuestions(place) {   // one question at a time; each mirrors one clas
     { id: 'inv', kind: 'inv', ask: 'Accounts that grow at their own rate (optional)', help: 'A brokerage account, CDs, an annuity — each with the yearly growth you expect for it. Whatever you don\'t list grows at the plan\'s other-savings rate.' },
     { id: 'wf', kind: 'wf', ask: 'Money you expect to receive once (optional)', help: 'An inheritance, a property sale, a bonus — with the month and year it arrives. Tick "Roth IRA first" to have it fund that year\'s Roth amount.' }
   ];
+  if (place === 'clinic') { const on = () => $('fehbOn').checked;
+    return [
+    { id: 'fehbOn', kind: 'toggle', ask: 'Keep your health insurance into retirement?', help: 'The plan you pick at open season (Blue Cross, GEHA, MHBP and so on) sits in PSHB — the postal version of FEHB since 2025. Retiring on an immediate pension lets you keep it, with the premium coming out of the pension. Left off, the plan assumes no health costs at all.' },
+    { id: 'fehbMo', ask: 'Your share of the health premium now', prefix: '$', when: on, unit: 'fehbUnit', unitOpts: [{ v: 'mo', l: 'per month' }, { v: 'pp', l: 'per paycheck (every 2 weeks)' }], help: 'The health-insurance line on your earnings statement is per paycheck — pick that and type it as-is. The plan raises it 5% a year.' },
+    { id: 'partB', kind: 'select', ask: 'Add Medicare Part B at 65?', opts: () => dvOpts('partB'), when: on, help: 'About $' + Number(YR.partB).toFixed(2) + ' a month each in ' + YR.year + ', rising. Most PSHB retirees must enroll once they\'re 65 and retired; anyone 64 or older on January 1, 2025 was exempt.' },
+    { id: 'partBCredit', ask: 'Part B credit your plan gives back, per person per year', prefix: '$', when: on, help: 'Many PSHB plans reimburse part of the Part B premium (often $600–$1,200 a year). 0 if unsure — the conservative choice.' },
+    { id: 'ownInsMo', ask: 'If you left USPS before pension age: your own insurance, per month', prefix: '$', when: on, help: 'Only used in "stop working early" plans. Leaving before an immediate pension means the postal plan can\'t continue, so until Medicare at 65 the plan charges this instead.' }
+  ]; }
+  if (place === 'square') { const p2 = () => numOr('pen2Mo', 0) > 0;
+    return [
+    { id: 'ssFRA', ask: 'Your Social Security at 67, per month', prefix: '$', help: 'From your Statement at ssa.gov/myaccount. Age 67 is full retirement age for anyone born in 1960 or later.', extra: '<div class="dv-btns" style="margin-top:8px"><button type="button" class="dv-btn ghost" data-act="estSS">No Statement handy? Estimate it from my pay</button></div>' },
+    { id: 'ss62', ask: 'At 62 (optional)', prefix: '$', help: 'Blank and the plan uses about 70% of the age-67 amount.' },
+    { id: 'ss70', ask: 'At 70 (optional)', prefix: '$', help: 'Blank and the plan uses about 124% of the age-67 amount.' },
+    { id: 'high3', ask: 'High-3 average salary (optional)', prefix: '$', help: 'Basic pay only, averaged over your best three years. Blank is fine — the plan grows your pay to retirement for you.' },
+    { id: 'boughtYrs', ask: 'Military or temporary time you\'ve bought back (optional)', suffix: 'years', mode: 'decimal', help: 'Years with a deposit paid, so they count toward your pension. 0 if none.' },
+    { id: 'survivor', kind: 'select', ask: 'Survivor benefit for your spouse', opts: () => dvOpts('survivor'), help: 'Picked when you retire; it reduces your own pension to leave part of it to a spouse.' },
+    { id: 'suppOverride', ask: 'FERS supplement, monthly (optional)', prefix: '$', help: 'Paid until 62 to those who retire at their MRA with 30 years, or at 60 with 20. Blank and the plan estimates it: your age-62 Social Security × years of service ÷ 40.' },
+    { id: 'pen2Mo', ask: 'Another pension of your own, monthly (0 if none)', prefix: '$', help: 'Military retired pay, a pension from a job before the Post Office, a union pension. Before taxes.' },
+    { id: 'pen2When', kind: 'select', ask: 'Is it coming in already?', opts: () => dvOpts('pen2When'), when: p2 },
+    { id: 'pen2Age', ask: 'Age it starts', suffix: 'years', when: () => p2() && $('pen2When').value === 'age' },
+    { id: 'pen2Cola', kind: 'select', ask: 'Does it get yearly cost-of-living raises?', opts: () => dvOpts('pen2Cola'), when: p2 },
+    { id: 'pen2TaxFree', kind: 'toggle', ask: 'Is that pension tax-free (VA disability compensation, for example)?', when: p2 }
+  ]; }
+  if (place === 'spouse') { const sp = () => $('hasSpouse').checked, work = () => sp() && numOr('spTakeHome', 0) > 0, notYet = () => sp() && $('spNow').value !== 'yes', pen = () => sp() && numOr('spPenMo', 0) > 0;
+    return [
+    { id: 'hasSpouse', kind: 'toggle', ask: 'Include a spouse or partner in the plan?', help: 'Their income, savings and Social Security flow into the same household plan. Fill in what applies; 0 is fine for the rest.' },
+    { id: 'spAge', ask: 'Their age today', suffix: 'years', when: sp },
+    { id: 'spTakeHome', ask: 'Their take-home pay per month (0 if not working)', prefix: '$', when: sp },
+    { id: 'spRetireAge', ask: 'Age they plan to stop working', suffix: 'years', when: work, help: 'Their paycheck counts as household income until then.' },
+    { id: 'spNow', kind: 'select', ask: 'Are they getting Social Security now?', opts: () => dvOpts('spNow'), when: sp },
+    { id: 'spSS', ask: () => $('spNow').value === 'yes' ? 'Their monthly check' : 'Their estimated monthly benefit at 67', prefix: '$', when: sp, help: () => $('spNow').value === 'yes' ? 'The amount they get each month. 0 if they won\'t get Social Security.' : 'From their Statement at ssa.gov/myaccount — the full-retirement-age amount. 0 if they won\'t get Social Security.' },
+    { id: 'spSS62', ask: 'Their benefit at 62 (optional)', prefix: '$', when: notYet, help: 'Blank = about 70% of the age-67 amount.' },
+    { id: 'spSS70', ask: 'Their benefit at 70 (optional)', prefix: '$', when: notYet, help: 'Blank = about 124% of the age-67 amount.' },
+    { id: 'spSSStart', ask: 'Age they plan to start Social Security', suffix: 'years', when: notYet, help: 'Any age from 62 to 70.' },
+    { id: 'sp401k', ask: 'Their 401(k), 403(b) or traditional IRA balance', prefix: '$', when: sp, help: 'Pre-tax money — taxed when withdrawn, like your TSP. 0 if none.' },
+    { id: 'sp401kContrib', ask: 'Added to it per year while they work (theirs + employer)', prefix: '$', when: work },
+    { id: 'spRoth', ask: 'Their Roth IRA balance', prefix: '$', when: sp, help: 'Tax-free money, drawn last. 0 if none.' },
+    { id: 'spRothMaxOn', kind: 'toggle', ask: 'Do they put the maximum allowed into a Roth IRA each year?', when: sp, help: 'Same limits as yours.' },
+    { id: 'spRothContrib', ask: 'Their Roth IRA — how much they add each year', prefix: '$', when: () => sp() && !$('spRothMaxOn').checked },
+    { id: 'spRothStart', ask: 'Year they first put money in a Roth IRA', when: sp, help: 'The 5-year rule applies to theirs too. Blank means this year.' },
+    { id: 'spPenMo', ask: 'Their pension, monthly (0 if none)', prefix: '$', when: sp },
+    { id: 'spPenWhen', kind: 'select', ask: 'Is it coming in already?', opts: () => dvOpts('spPenWhen'), when: pen },
+    { id: 'spPenAge', ask: 'Age it starts', suffix: 'years', when: () => pen() && $('spPenWhen').value === 'age' },
+    { id: 'spPenCola', kind: 'select', ask: 'Does it get yearly cost-of-living raises?', opts: () => dvOpts('spPenCola'), when: pen },
+    { id: 'spwf', kind: 'spwf', ask: 'Money they expect to receive once (optional)', when: sp, help: 'Same idea as yours at the bank — each lands in household savings the month it arrives. Tick "Roth IRA first" to have it fund their Roth that year.' }
+  ]; }
   return [];
 }
+const dvQ = q => Object.assign({}, q, { ask: typeof q.ask === 'function' ? q.ask() : q.ask, help: typeof q.help === 'function' ? q.help() : q.help, opts: typeof q.opts === 'function' ? q.opts() : q.opts });   // wording that depends on other answers, settled now
 function dvVisible(place) { return dvQuestions(place).filter(q => !q.when || q.when()); }
-function dvLoadState() { try { const o = JSON.parse(localStorage.getItem(DV_KEY) || '{}') || {}; if (o.at && DV_PLACES[o.at]) DV.at = o.at; if (o.sel && o.sel.ret) DV.sel = o.sel; if (Array.isArray(o.dismissed)) DV.dismissed = o.dismissed.filter(x => typeof x === 'string').slice(0, 200); } catch (e) {} }
-function dvSaveState() { try { localStorage.setItem(DV_KEY, JSON.stringify({ at: DV.at, sel: DV.sel, dismissed: DV.dismissed })); } catch (e) {} }
+function dvAllQ() { return DV_QPLACES.reduce((a, p) => a.concat(dvQuestions(p)), []); }
+function dvLoadState() { try { const o = JSON.parse(localStorage.getItem(DV_KEY) || '{}') || {}; if (o.at && DV_PLACES[o.at] && DV_ORDER.includes(o.at)) DV.at = o.at; if (o.sel && o.sel.ret) DV.sel = o.sel; if (Array.isArray(o.dismissed)) DV.dismissed = o.dismissed.filter(x => typeof x === 'string').slice(0, 200); if (typeof o.checkin === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.checkin)) DV.checkin = o.checkin; } catch (e) {} }
+function dvSaveState() { try { localStorage.setItem(DV_KEY, JSON.stringify({ at: DV.at, sel: DV.sel, dismissed: DV.dismissed, checkin: DV.checkin })); } catch (e) {} }
 function dvHash(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 const dvReduce = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const dvTodayIso = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+const dvDateText = (iso, short) => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-US', short ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' }); };
 
 /* ---- writing to the classic form ---- */
 function dvSet(id, v) {   // write one classic box and tell the page about it, exactly as typing there would
@@ -4893,6 +4984,7 @@ function dvRun() {   // the engine, exactly as the classic button runs it, minus
   if (DV.inp && !DV.inp.retired && !DV.missing.length) {
     try { INP = DV.inp; GRID = buildGrid(INP); DV.best = bestCombo(GRID); DV.cell = dvPickCell(); } catch (e) { DV.cell = DV.best = null; }
   }
+  if (DV.cell && DV.checkin.slice(0, 4) !== String(CUR_YEAR)) { DV.checkin = dvTodayIso(); dvSaveState(); }   // the yearly check-in stamp: the first full run each year
   try { DV.cards = dvBuildCards(); } catch (e) { DV.cards = []; }
   dvRefresh();
   clearTimeout(DV.dilloTimer); DV.dilloTimer = setTimeout(() => { if (DV.stage) DV.stage.classList.remove('computing'); }, 1300);   // let the armadillo finish crossing
@@ -4910,6 +5002,7 @@ function dvSelNa() {   // why the chosen ages aren't available, if they aren't
 }
 function dvAtGoal(c) { return goalInfo(c, Object.assign({}, INP, { goalMin: 1, goalGood: 0 })); }   // goalInfo's own arithmetic with no target to judge by
 const dvToday = c => { const g = goalInfo(c) || dvAtGoal(c); return g ? g.today : 0; };
+const dvFirstRetired = c => c ? c.rows.find(r => !r.working && !r.partial) : null;   // the first whole year retired (a part-year row covers only the rest of a year)
 
 /* ---- the mailbox: up to three cards ---- */
 function dvSensitivity(cell) {
@@ -4983,7 +5076,7 @@ function dvAdopt(m, alt) {   // write a lever into the form the way the classic 
 function dvBuildCards() {
   if (DV.inp && DV.inp.retired) return [];
   let cards;
-  if (DV.missing.length || !DV.cell) cards = DV.missing.map(id => ({ id: 'need-' + id, required: true, field: id, say: 'Before the plan can run, it needs ' + DV_LABEL[id] + '.', btn: 'That\'s it', act: null }));
+  if (DV.missing.length || !DV.cell) cards = DV.missing.map(id => ({ id: 'need-' + id, required: true, field: id, place: DV_HOME[id], say: 'Before the plan can run, it needs ' + DV_LABEL[id] + '.', btn: 'That\'s it', act: null }));
   else {
     const age = INP.goalAge, b = dvBetterWays(DV.cell);
     const a = dvSensitivity(DV.cell).map(s => { const l = DV_LABEL[s.id] || s.id; return { id: 'ask-' + s.id, field: s.id, say: l.charAt(0).toUpperCase() + l.slice(1) + ' would help — it could move your figure at ' + age + ' by about ' + fmt$(Math.max(1000, Math.round(s.d / 1000) * 1000)) + ' one way or the other.', btn: 'That\'s it', act: null }; });
@@ -4992,6 +5085,53 @@ function dvBuildCards() {
   cards = cards.filter(c => c.required || !DV.dismissed.includes(c.id)).slice(0, 3);
   cards.forEach(c => { c.who = DV_FOLKS[dvHash(c.id) % DV_FOLKS.length]; });
   return cards;
+}
+
+/* ---- the stamp album: seven stamps, earned only from facts the plan can see ---- */
+function dvStamps() {
+  const i = DV.inp, c = DV.cell, ok = !!(i && !i.retired), g = c ? goalInfo(c) : null, first = dvFirstRetired(c), S = [];
+  let got = false, line = '';
+  try { if (ok && c && i.alNow > 0 && i.alHow !== 'enter') { const pr = alProject(i, c.retireAge); got = !pr.lost.length && pr.mustUse <= 0.5; line = got ? 'No annual leave lost this year or later, and the final year\'s hours pay out.' : 'Some hours are headed for the cap — the mailbox has the day count.'; }
+        else line = ok && c && !(i.alNow > 0) ? 'Enter your earned annual leave at the post office and the plan checks it every year.' : 'Earned when the plan sees no annual leave lost.'; } catch (e) { got = false; }
+  S.push({ id: 'leave', title: 'Leave Safe', t: ['LEAVE', 'SAFE'], color: '#4b6a3b', got, line, place: 'po' });
+  got = false;
+  try { if (ok && c && i.rothIRA > 0) { let short = false; try { short = /only stretches/.test(rothImpactHtml(c)); } catch (e) {} got = !short || i.rothTopUp; line = got ? 'The Roth IRA gets its full ' + fmt$(i.rothIRA) + ' every working year.' : 'Your pay only stretches to part of the Roth amount — the top-up at the bank fixes that.'; }
+        else line = 'Put something into a Roth IRA each year (the bank) and the plan checks that it gets funded.'; } catch (e) {}
+  S.push({ id: 'roth', title: 'Roth Funded', t: ['ROTH', 'FUNDED'], color: '#c98a3c', got, line, place: 'bank' });
+  got = !!(g && g.tier !== 'short');
+  line = g ? (got ? 'About ' + fmt$(g.today) + ' at ' + g.age + ' in today\'s dollars — above your ' + fmtK(g.min) + ' minimum.' : fmt$(g.min - g.today) + ' short of your ' + fmtK(g.min) + ' minimum at ' + g.age + '.') : 'Carve a minimum into the bench at the overlook and the plan has to clear it.';
+  S.push({ id: 'min', title: 'Minimum Covered', t: ['MINIMUM', 'COVERED'], color: '#8a6500', got, line, place: 'look' });
+  got = !!(g && g.good && g.tier === 'good');
+  line = g && g.good ? (got ? 'Above your ' + fmtK(g.good) + ' comfort line at ' + g.age + '.' : fmt$(g.good - g.today) + ' under your ' + fmtK(g.good) + ' comfort line at ' + g.age + '.') : 'Add a comfort figure to the bench at the overlook.';
+  S.push({ id: 'comfort', title: 'Comfort Line', t: ['COMFORT', 'LINE'], color: '#0a7f0a', got, line, place: 'look' });
+  if (first) { const owed = first.debtLeft || 0; got = owed <= 0.5; line = got ? ((i.debts || []).length ? 'Every loan the plan knows about is paid off by the time you retire at ' + c.retireAge + '.' : 'No loans in the plan — nothing owed when you retire.') : 'About ' + fmt$(Math.round(owed)) + ' still owed when you retire at ' + c.retireAge + ' — the ranch house has the loans.'; }
+  else { got = false; line = 'Earned when nothing is owed on the day you retire.'; }
+  S.push({ id: 'debt', title: 'Debt-Free at Retirement', t: ['DEBT-FREE', 'AT RETIREMENT'], color: '#5a7a9a', got, line, place: 'house' });
+  got = !!(ok && i.fehbOn && i.partB);
+  line = ok && i.fehbOn ? (got ? 'Health insurance continues into retirement and Medicare Part B joins it at 65.' : 'Part B is set to no — the clinic has the switch.') : 'The plan has no health insurance in it yet — the clinic asks about it.';
+  S.push({ id: 'partb', title: 'Part B on the Calendar', t: ['PART B ON', 'THE CALENDAR'], color: '#2f6b6b', got, line, place: 'clinic' });
+  const d = DV.checkin && DV.checkin.slice(0, 4) === String(CUR_YEAR) ? DV.checkin : '';
+  S.push({ id: 'checkin', title: 'Yearly Check-in', t: ['YEARLY', 'CHECK-IN'], color: '#8c3b2e', got: !!d, date: d, line: d ? 'You ran the full plan on ' + dvDateText(d) + ' — a fresh look every year keeps it honest.' : 'Earned the first time the plan runs this year with everything it needs.' });
+  return S;
+}
+function dvStampIcon(id, w) {   // simple glyphs, centred on (33, 34) of a 66×80 stamp
+  if (id === 'leave') return '<rect x="21" y="22" width="24" height="22" rx="2" fill="' + w + '"/><rect x="21" y="22" width="24" height="6" fill="rgba(0,0,0,0.25)"/><path d="M26 36 l4 4 l9 -9" stroke="#4b6a3b" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  if (id === 'roth') return '<path d="M33 46 V30" stroke="' + w + '" stroke-width="2.4"/><path d="M33 36 q-10 -2 -11 -12 q10 1 11 12 M33 32 q10 -2 11 -12 q-10 1 -11 12" fill="' + w + '"/><circle cx="33" cy="22" r="5" fill="' + w + '"/>';
+  if (id === 'min') return '<path d="M33 18 l12 5 v9 q0 10 -12 15 q-12 -5 -12 -15 v-9 z" fill="' + w + '"/><path d="M27 32 l4 4 l8 -8" stroke="#8a6500" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  if (id === 'comfort') return '<circle cx="33" cy="33" r="8" fill="' + w + '"/>' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => '<line x1="33" y1="19" x2="33" y2="15" stroke="' + w + '" stroke-width="2.2" stroke-linecap="round" transform="rotate(' + a + ' 33 33)"/>').join('');
+  if (id === 'debt') return '<ellipse cx="25" cy="33" rx="7" ry="5" fill="none" stroke="' + w + '" stroke-width="2.6"/><ellipse cx="43" cy="33" rx="7" ry="5" fill="none" stroke="' + w + '" stroke-width="2.6" stroke-dasharray="6 4"/><path d="M31 27 l4 -4 M31 39 l4 4" stroke="' + w + '" stroke-width="1.6" stroke-linecap="round"/>';
+  if (id === 'partb') return '<circle cx="33" cy="33" r="12" fill="' + w + '"/><path d="M33 26 v14 M26 33 h14" stroke="#2f6b6b" stroke-width="3.2" stroke-linecap="round"/>';
+  return '<path d="M22 34 l8 8 l15 -17" stroke="' + w + '" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+}
+function dvStampSvg(s, x, y) {   // a 66×80 perforated stamp; earned ones in colour with a postmark, the rest greyed with a dashed edge
+  const g = s.got, ink = g ? '#fbf8ee' : '#8a8273', pm = s.date || DV.checkin;
+  return '<g transform="translate(' + x + ',' + y + ')">' +
+    '<rect x="0" y="0" width="66" height="80" fill="' + (g ? '#fbf8ee' : '#ece6d8') + '" stroke="' + (g ? '#fbf8ee' : '#cfc6b2') + '" stroke-width="3" stroke-dasharray="3 3"/>' +
+    '<rect x="5" y="5" width="56" height="70" fill="' + (g ? s.color : '#d8d0bf') + '"/>' +
+    '<g opacity="' + (g ? 1 : 0.5) + '">' + dvStampIcon(s.id, ink) + '</g>' +
+    '<text x="33" y="62" text-anchor="middle" font-size="6" font-weight="700" letter-spacing="0.4" fill="' + ink + '" font-family="system-ui, sans-serif">' + s.t[0] + '</text>' +
+    '<text x="33" y="70" text-anchor="middle" font-size="6" font-weight="700" letter-spacing="0.4" fill="' + ink + '" font-family="system-ui, sans-serif">' + s.t[1] + '</text>' +
+    (g ? '<g transform="rotate(-14 50 18)" opacity="0.8"><circle cx="50" cy="18" r="13" fill="none" stroke="#2b2320" stroke-width="1.4"/><text x="50" y="16.5" text-anchor="middle" font-size="3.8" font-weight="700" fill="#2b2320" font-family="system-ui, sans-serif">RURAL ROUTE</text><text x="50" y="22.5" text-anchor="middle" font-size="4" font-weight="700" fill="#2b2320" font-family="system-ui, sans-serif">' + esc(pm ? dvDateText(pm, true).toUpperCase() : String(CUR_YEAR)) + '</text><path d="M64 13 h12 M64 18 h12 M64 23 h12" stroke="#2b2320" stroke-width="1.2"/></g>' : '') + '</g>';
 }
 
 /* ---- drawing ---- */
@@ -5017,51 +5157,68 @@ function dvFolkParts(f) {   // boots and a hat, 56×72
     '<ellipse cx="28" cy="9" rx="15" ry="3.2" fill="' + f.hat + '"/><rect x="21" y="1" width="14" height="9" rx="3" fill="' + f.hat + '"/>';
 }
 const dvFolkSvg = f => '<svg viewBox="0 0 56 72" width="56" height="72" aria-hidden="true">' + dvFolkParts(f) + '</svg>';
+const dvDillo = (x, y) => '<g transform="translate(' + x + ',' + y + ')"><g class="dv-dillo x">' + dvDilloSvg() + '</g></g>';
+const dvTxt = (x, y, size, fill, text, extra) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="700" fill="' + fill + '" font-family="system-ui, sans-serif"' + (extra || '') + '>' + text + '</text>';
 function dvRoadSvg() {
-  const P = DV_PLACES, at = P[DV.at], mail = DV.cards.length > 0;
+  const P = DV_PLACES, at = P[DV.at] || P.po, mail = DV.cards.length > 0;
   const stop = k => {
-    const p = P[k], x = p.x, y = p.y, w = k === 'po' ? 84 : k === 'look' ? 74 : 64;
+    const p = P[k], x = p.x, y = p.y, w = Math.max(64, p.sign.length * 7.3 + 8);
     return '<g class="dv-stop" data-place="' + k + '" role="button" tabindex="0" aria-label="Drive to the ' + p.name.toLowerCase() + '">' +
       '<rect class="dv-tap" x="' + (x - 48) + '" y="' + (y - 82) + '" width="100" height="80"/>' +
       '<rect x="' + (x - 1.5) + '" y="' + (y - 60) + '" width="3" height="46" fill="#4a3421"/>' +
       '<rect class="dv-sign" x="' + (x - w / 2) + '" y="' + (y - 76) + '" width="' + w + '" height="21" rx="2" fill="#7a4f2b" stroke="#3b2412" stroke-width="1"/>' +
-      '<text x="' + x + '" y="' + (y - 61) + '" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="0.5" fill="#f7ead0" font-family="system-ui, sans-serif">' + p.name.toUpperCase() + '</text>' +
+      dvTxt(x, y - 61, 11.5, '#f7ead0', p.sign, ' letter-spacing="0.5"') +
       '<rect x="' + (x + 27) + '" y="' + (y - 36) + '" width="2.5" height="24" fill="#4a3421"/>' +
       '<rect x="' + (x + 19) + '" y="' + (y - 46) + '" width="19" height="11" rx="4" fill="#9a9ea6" stroke="#5d6169" stroke-width="0.8"/>' +
       (k === 'mail' && mail ? '<rect x="' + (x + 37) + '" y="' + (y - 53) + '" width="2.5" height="13" fill="#c9522b"/><rect x="' + (x + 37) + '" y="' + (y - 53) + '" width="8" height="4" fill="#c9522b"/>'
                              : '<rect x="' + (x + 37) + '" y="' + (y - 42) + '" width="8" height="2.5" fill="#c9522b"/>') +
       '</g>';
   };
-  return '<svg viewBox="0 0 375 300" width="375" height="300" role="img" aria-label="A county road at dusk with four stops: the post office, the bank, your mailbox and the overlook">' + DV_SKY +
-    '<rect width="375" height="180" fill="url(#dvSky)"/><circle cx="292" cy="136" r="17" fill="#fbe3a6" opacity="0.9"/>' +
-    '<path d="M0 154 Q 50 124 118 144 T 250 130 T 375 148 L375 182 L0 182 Z" fill="#3a4766"/>' +
-    '<path d="M0 164 Q 80 140 150 162 T 300 152 T 375 162 L375 190 L0 190 Z" fill="#4a6346"/>' +
-    '<path d="M46 172 L52 122 L58 172" fill="none" stroke="#2c2a2a" stroke-width="1.5"/><line x1="48" y1="156" x2="56" y2="156" stroke="#2c2a2a"/><circle cx="52" cy="120" r="9" fill="none" stroke="#2c2a2a" stroke-width="1.2"/><path d="M52 111 V129 M43 120 H61 M45.6 113.6 L58.4 126.4 M58.4 113.6 L45.6 126.4" stroke="#2c2a2a" stroke-width="1"/>' +
-    '<rect y="174" width="375" height="126" fill="url(#dvGround)"/><rect x="0" y="178" width="375" height="5" fill="#5a5561"/>' +
-    '<g transform="translate(0,174)"><g class="dv-pass">' + dvPickupSvg(false) + '</g></g><g transform="translate(0,174)"><g class="dv-pass b">' + dvPickupSvg(true) + '</g></g>' +
-    dvOak(22, 204, 1) + dvOak(132, 198, 0.7) + dvOak(214, 300, 1.4) + dvOak(362, 200, 0.8) + dvPecan(346, 112, 1) +
-    '<path d="' + DV_ROAD + '" fill="none" stroke="#a8936b" stroke-width="40" stroke-linecap="round"/><path d="' + DV_ROAD + '" fill="none" stroke="#50505a" stroke-width="30" stroke-linecap="round"/><path d="' + DV_ROAD + '" fill="none" stroke="#efdfb0" stroke-width="2" stroke-dasharray="10 14" opacity="0.8"/>' +
-    '<path d="M0 290 L120 268 L200 248" stroke="#6b5a40" stroke-width="1.2" fill="none"/>' + [0, 30, 60, 90, 120, 150, 180].map(x => '<rect x="' + x + '" y="' + (286 - x * 0.2) + '" width="3" height="10" fill="#5a4630"/>').join('') +
-    dvDeer(284, 262, 1) + dvDeer(312, 272, 0.8) +
+  return '<svg viewBox="0 0 375 440" width="375" height="440" role="img" aria-label="A county road at dusk winding past eight stops: the post office, the ranch house, the bank, the clinic, the courthouse square, your spouse\'s workplace, your mailbox and the overlook">' + DV_SKY +
+    '<rect width="375" height="156" fill="url(#dvSky)"/><circle cx="92" cy="62" r="16" fill="#fbe3a6" opacity="0.9"/>' +
+    '<path d="M0 128 Q 50 98 118 118 T 250 104 T 375 122 L375 156 L0 156 Z" fill="#3a4766"/>' +
+    '<path d="M0 138 Q 80 114 150 136 T 300 126 T 375 136 L375 164 L0 164 Z" fill="#4a6346"/>' +
+    '<path d="M24 150 L30 102 L36 150" fill="none" stroke="#2c2a2a" stroke-width="1.5"/><line x1="26" y1="134" x2="34" y2="134" stroke="#2c2a2a"/><circle cx="30" cy="100" r="9" fill="none" stroke="#2c2a2a" stroke-width="1.2"/><path d="M30 91 V109 M21 100 H39 M23.6 93.6 L36.4 106.4 M36.4 93.6 L23.6 106.4" stroke="#2c2a2a" stroke-width="1"/>' +
+    '<rect y="146" width="375" height="294" fill="url(#dvGround)"/><rect x="0" y="150" width="375" height="5" fill="#5a5561"/>' +
+    '<g transform="translate(0,146)"><g class="dv-pass">' + dvPickupSvg(false) + '</g></g><g transform="translate(0,146)"><g class="dv-pass b">' + dvPickupSvg(true) + '</g></g>' +
+    dvOak(200, 166, 0.5) + dvOak(60, 170, 0.45) + dvPecan(342, 148, 0.85) + dvOak(22, 438, 1.1) + dvOak(352, 438, 1.2) + dvOak(230, 248, 0.6) +
+    '<path d="' + DV_ROAD + '" fill="none" stroke="#a8936b" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><path d="' + DV_ROAD + '" fill="none" stroke="#50505a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="' + DV_ROAD + '" fill="none" stroke="#efdfb0" stroke-width="2" stroke-dasharray="10 14" opacity="0.8"/>' +
+    '<path d="M200 436 L375 424" stroke="#6b5a40" stroke-width="1.2" fill="none"/>' + [210, 245, 280, 315, 350].map(x => '<rect x="' + x + '" y="' + (432 - (x - 200) * 0.07) + '" width="3" height="9" fill="#5a4630"/>').join('') +
+    dvDeer(26, 300, 0.8) + dvDeer(48, 308, 0.6) +
     DV_ORDER.map(stop).join('') +
-    '<g transform="translate(' + (at.x + 54) + ',' + (at.y + 30) + ')"><g class="dv-dillo">' + dvDilloSvg() + '</g></g>' +
+    '<g transform="translate(' + (at.x + 54) + ',' + (at.y + 28) + ')"><g class="dv-dillo">' + dvDilloSvg() + '</g></g>' +
     '<g id="dvVan" class="dv-van" style="transform:' + dvVanTransform(at, false) + '">' + dvVanSvg() + '</g></svg>';
 }
+const dvPaper = (x, y, w, h, rot, title, lines) => '<g transform="rotate(' + rot + ' ' + (x + w / 2) + ' ' + (y + h / 2) + ')"><rect class="dv-sign" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fbf8ee" stroke="#c8bfa8"/>' +
+  dvTxt(x + w / 2, y + 10, 6, '#5b6470', title) + '<path d="' + lines.map((l, k) => 'M' + (x + 6) + ' ' + (y + 17 + k * 6) + ' H' + (x + 6 + l)).join(' ') + '" stroke="#9aa3ad" stroke-width="1.2"/></g>';
+const dvCounter = (top, bottom, edge) => '<rect x="0" y="152" width="375" height="88" fill="' + bottom + '"/><rect x="0" y="150" width="375" height="16" fill="' + top + '"/><rect x="0" y="150" width="375" height="3" fill="' + edge + '"/>';
 function dvPoSvg() {
   let boxes = '';
   for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) boxes += '<rect x="' + (234 + c * 20) + '" y="' + (34 + r * 17) + '" width="17" height="14" rx="1.5" fill="#c9a24f" stroke="#7a5a1e" stroke-width="0.6"/><circle cx="' + (242.5 + c * 20) + '" cy="' + (41 + r * 17) + '" r="2.4" fill="#5b4a2a"/>';
-  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="Inside a small-town post office: a counter with a pay stub on it, a wall of brass boxes, a window onto the hills at dusk">' + DV_SKY +
+  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="Inside a small-town post office: a counter with a pay stub and a stamp album on it, a wall of brass boxes, a window onto the hills at dusk">' + DV_SKY +
     '<rect width="375" height="240" fill="#e8dcc4"/><rect width="375" height="9" fill="#b9a98a"/>' +
     '<rect x="22" y="30" width="100" height="84" fill="url(#dvSky)"/><path d="M22 92 Q 50 70 80 86 T 122 82 V114 H22 Z" fill="#4a6346"/>' + dvOak(100, 112, 0.5) +
     '<rect x="22" y="30" width="100" height="84" fill="none" stroke="#6b4a2e" stroke-width="5"/><line x1="72" y1="30" x2="72" y2="114" stroke="#6b4a2e" stroke-width="3"/><line x1="22" y1="72" x2="122" y2="72" stroke="#6b4a2e" stroke-width="3"/>' +
-    '<rect x="136" y="28" width="92" height="26" rx="3" fill="#2f3b4a"/><text x="182" y="46" text-anchor="middle" font-size="12.5" font-weight="700" letter-spacing="2" fill="#f1e7cf" font-family="system-ui, sans-serif">POST OFFICE</text>' +
-    '<rect x="228" y="26" width="126" height="98" fill="#7a5a30"/>' + boxes +
-    '<rect x="0" y="152" width="375" height="88" fill="#6e4521"/><rect x="0" y="150" width="375" height="16" fill="#8b5a2b"/><rect x="0" y="150" width="375" height="3" fill="#b57a44"/>' +
-    '<rect x="40" y="139" width="34" height="10" rx="2" fill="#333"/><rect x="44" y="134" width="26" height="6" fill="#555"/><circle cx="306" cy="144" r="7" fill="#c9a24f"/><rect x="302" y="134" width="8" height="4" fill="#8a6a1e"/>' +
-    '<g class="dv-stop" data-act="start" role="button" tabindex="0" aria-label="Pick up the pay stub"><rect class="dv-tap" x="112" y="86" width="150" height="60"/>' +
-    '<g transform="rotate(-7 190 124)"><rect class="dv-sign" x="150" y="106" width="82" height="38" fill="#fbf8ee" stroke="#c8bfa8"/><text x="156" y="115" font-size="6" font-weight="700" fill="#5b6470" font-family="system-ui, sans-serif">EARNINGS STATEMENT</text>' +
-    '<path d="M156 121 H224 M156 127 H212 M156 133 H224 M156 139 H200" stroke="#9aa3ad" stroke-width="1.2"/></g></g>' +
-    '<g transform="translate(330,230)"><g class="dv-dillo x">' + dvDilloSvg() + '</g></g></svg>';
+    '<rect x="136" y="28" width="92" height="26" rx="3" fill="#2f3b4a"/>' + dvTxt(182, 46, 12.5, '#f1e7cf', 'POST OFFICE', ' letter-spacing="2"') +
+    '<rect x="228" y="26" width="126" height="98" fill="#7a5a30"/>' + boxes + dvCounter('#8b5a2b', '#6e4521', '#b57a44') +
+    '<rect x="40" y="139" width="34" height="10" rx="2" fill="#333"/><rect x="44" y="134" width="26" height="6" fill="#555"/>' +
+    '<g class="dv-stop" data-act="start" role="button" tabindex="0" aria-label="Pick up the pay stub"><rect class="dv-tap" x="100" y="86" width="150" height="60"/>' + dvPaper(140, 106, 82, 38, -7, 'EARNINGS STATEMENT', [68, 56, 68, 44]) + '</g>' +
+    '<g class="dv-stop" data-act="album" role="button" tabindex="0" aria-label="Open the stamp album"><rect class="dv-tap" x="262" y="100" width="100" height="48"/>' +
+    '<g transform="rotate(6 318 128)"><rect class="dv-sign" x="292" y="112" width="54" height="32" rx="2" fill="#6b2d2d" stroke="#3b1a1a"/><rect x="298" y="118" width="14" height="17" fill="#fbf8ee" stroke="#fbf8ee" stroke-width="1.5" stroke-dasharray="2 2"/>' + dvTxt(328, 131, 5.5, '#f1e7cf', 'STAMPS', ' letter-spacing="0.8"') + '</g></g>' + dvDillo(330, 230) + '</svg>';
+}
+function dvHouseSvg() {
+  let cal = '';
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) cal += '<rect x="' + (46 + c * 7.5) + '" y="' + (56 + r * 9) + '" width="5.5" height="6" fill="' + (r === 2 && c === 3 ? '#8c3b2e' : '#d8d0bf') + '"/>';
+  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="A ranch-house kitchen: a window onto the pasture at dusk, a calendar on the wall, coffee on the shelf, and the bills on the table">' + DV_SKY +
+    '<rect width="375" height="240" fill="#efe3cf"/><rect width="375" height="9" fill="#c7b89a"/>' +
+    '<rect x="206" y="28" width="118" height="84" fill="url(#dvSky)"/><path d="M206 92 Q 240 72 270 86 T 324 80 V112 H206 Z" fill="#4a6346"/>' + dvOak(300, 110, 0.5) +
+    '<rect x="206" y="28" width="118" height="84" fill="none" stroke="#6b4a2e" stroke-width="5"/><line x1="265" y1="28" x2="265" y2="112" stroke="#6b4a2e" stroke-width="3"/>' +
+    '<path d="M206 28 h18 v84 h-10 Z" fill="#b35a5a" opacity="0.85"/><path d="M324 28 h-18 v84 h10 Z" fill="#b35a5a" opacity="0.85"/>' +
+    '<rect x="40" y="36" width="56" height="66" rx="2" fill="#fbf8ee" stroke="#8a7a60"/><rect x="40" y="36" width="56" height="14" fill="#8c3b2e"/>' + dvTxt(68, 46, 7, '#fbf8ee', String(CUR_YEAR), ' letter-spacing="1"') + cal +
+    '<rect x="118" y="72" width="70" height="4" fill="#6b4a2e"/><path d="M134 72 v-18 h18 v18 z" fill="#3b3b3b"/><rect x="153" y="58" width="4" height="8" fill="#3b3b3b"/><rect x="162" y="62" width="12" height="10" rx="2" fill="#5a7a9a"/>' +
+    dvCounter('#a9825a', '#8b6a46', '#c9a077') +
+    '<rect x="300" y="128" width="20" height="22" rx="3" fill="#5a7a9a"/><path d="M320 134 q10 0 10 7 q0 7 -10 7" fill="none" stroke="#5a7a9a" stroke-width="3"/>' +
+    '<g class="dv-stop" data-act="start" role="button" tabindex="0" aria-label="Sit down with the bills"><rect class="dv-tap" x="110" y="86" width="150" height="62"/><rect x="146" y="118" width="74" height="26" fill="#ece3cf" stroke="#c8bfa8" transform="rotate(-3 183 131)"/>' + dvPaper(150, 108, 74, 30, -7, 'THE BILLS', [62, 48, 62]) + '</g>' + dvDillo(330, 230) + '</svg>';
 }
 function dvBankSvg() {
   const bars = Array.from({ length: 7 }, (_, k) => '<line x1="' + (246 + k * 15) + '" y1="38" x2="' + (246 + k * 15) + '" y2="138" stroke="#c9a24f" stroke-width="2"/>').join('');
@@ -5069,20 +5226,62 @@ function dvBankSvg() {
     '<rect width="375" height="240" fill="#dfe6e3"/><rect width="375" height="9" fill="#9fb0ab"/><rect x="0" y="112" width="375" height="40" fill="#8c7355"/><rect x="0" y="112" width="375" height="3" fill="#b89a73"/>' +
     '<circle cx="74" cy="84" r="44" fill="#6b7280" stroke="#3f4650" stroke-width="7"/><circle cx="74" cy="84" r="30" fill="#8a94a0" stroke="#3f4650" stroke-width="3"/><path d="M74 54 V114 M44 84 H104 M53 63 L95 105 M95 63 L53 105" stroke="#3f4650" stroke-width="4" stroke-linecap="round"/><circle cx="74" cy="84" r="7" fill="#3f4650"/>' +
     '<rect x="238" y="34" width="106" height="106" fill="#2b3340"/>' + bars + '<rect x="238" y="120" width="106" height="6" fill="#c9a24f"/>' +
-    '<rect x="150" y="26" width="78" height="26" rx="3" fill="#1f4e3b"/><text x="189" y="44" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="3" fill="#f1e7cf" font-family="system-ui, sans-serif">BANK</text>' +
+    '<rect x="150" y="26" width="78" height="26" rx="3" fill="#1f4e3b"/>' + dvTxt(189, 44, 13, '#f1e7cf', 'BANK', ' letter-spacing="3"') +
     '<circle cx="189" cy="78" r="14" fill="#f5f1e6" stroke="#5b5650" stroke-width="2"/><path d="M189 78 V68 M189 78 L196 82" stroke="#333" stroke-width="1.5" fill="none"/>' +
     '<rect x="0" y="152" width="375" height="88" fill="#a09585"/><rect x="0" y="150" width="375" height="14" fill="#d4cec2"/><rect x="0" y="150" width="375" height="3" fill="#ece8df"/><path d="M40 170 V232 M190 170 V232 M335 170 V232" stroke="#8c8172" stroke-width="2"/>' +
     '<g class="dv-stop" data-act="start" role="button" tabindex="0" aria-label="Open the passbook"><rect class="dv-tap" x="120" y="86" width="130" height="60"/>' +
-    '<g transform="rotate(5 188 124)"><rect class="dv-sign" x="160" y="106" width="56" height="36" rx="2" fill="#2f5d3a" stroke="#1d3a24"/><text x="188" y="128" text-anchor="middle" font-size="6.5" font-weight="700" letter-spacing="1" fill="#e8d59a" font-family="system-ui, sans-serif">PASSBOOK</text></g>' +
-    '<rect x="222" y="116" width="30" height="3" rx="1.5" fill="#3b3b3b" transform="rotate(-20 237 117)"/></g>' +
-    '<g transform="translate(330,230)"><g class="dv-dillo x">' + dvDilloSvg() + '</g></g></svg>';
+    '<g transform="rotate(5 188 124)"><rect class="dv-sign" x="160" y="106" width="56" height="36" rx="2" fill="#2f5d3a" stroke="#1d3a24"/>' + dvTxt(188, 128, 6.5, '#e8d59a', 'PASSBOOK', ' letter-spacing="1"') + '</g>' +
+    '<rect x="222" y="116" width="30" height="3" rx="1.5" fill="#3b3b3b" transform="rotate(-20 237 117)"/></g>' + dvDillo(330, 230) + '</svg>';
 }
+function dvClinicSvg() {
+  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="A small-town clinic waiting room: a reception window, an eye chart, a potted plant, and a clipboard on the counter">' +
+    '<rect width="375" height="240" fill="#e4ecec"/><rect width="375" height="9" fill="#a9bcbc"/>' +
+    '<rect x="24" y="30" width="110" height="80" fill="#cfe0e6" stroke="#7a8e94" stroke-width="4"/><rect x="24" y="96" width="110" height="14" fill="#7a8e94"/>' + dvTxt(79, 58, 8, '#4c6670', 'RECEPTION', ' letter-spacing="2"') + '<path d="M72 96 q7 -11 14 0 z" fill="#c9a24f"/>' +
+    '<rect x="150" y="28" width="80" height="26" rx="3" fill="#2f6b6b"/>' + dvTxt(190, 46, 13, '#f1e7cf', 'CLINIC', ' letter-spacing="3"') +
+    '<rect x="250" y="30" width="54" height="76" fill="#fbf8ee" stroke="#8a9a9a"/>' + dvTxt(277, 48, 14, '#333', 'E') + dvTxt(277, 62, 9, '#333', 'F P', ' letter-spacing="2"') + dvTxt(277, 74, 7, '#333', 'T O Z', ' letter-spacing="2"') + dvTxt(277, 84, 5.5, '#333', 'L P E D', ' letter-spacing="1.5"') + dvTxt(277, 93, 4.5, '#333', 'P E C F D', ' letter-spacing="1"') +
+    '<rect x="326" y="118" width="22" height="30" rx="3" fill="#a65d3b"/><path d="M337 118 q-16 -20 -4 -36 q6 16 4 36 M337 118 q14 -18 2 -34 q-4 14 -2 34" fill="#4b7a3b"/>' +
+    '<rect x="0" y="152" width="375" height="88" fill="#b9c7c2"/><rect x="0" y="150" width="375" height="14" fill="#dfe7e4"/><rect x="0" y="150" width="375" height="3" fill="#f2f6f5"/>' +
+    '<g class="dv-stop" data-act="start" role="button" tabindex="0" aria-label="Pick up the clipboard"><rect class="dv-tap" x="112" y="86" width="150" height="62"/>' +
+    '<g transform="rotate(4 188 124)"><rect class="dv-sign" x="156" y="104" width="64" height="42" rx="3" fill="#8b5a2b" stroke="#5a3a1a"/><rect x="162" y="112" width="52" height="30" fill="#fbf8ee"/><rect x="180" y="100" width="16" height="8" rx="2" fill="#555"/>' + dvTxt(188, 121, 5.5, '#5b6470', 'YOUR CHART') + '<path d="M166 127 H210 M166 132 H200 M166 137 H206" stroke="#9aa3ad" stroke-width="1.2"/></g></g>' + dvDillo(330, 230) + '</svg>';
+}
+function dvSquareSvg() {
+  const cols = [110, 140, 170, 200, 230, 260].map(x => '<rect x="' + x + '" y="76" width="10" height="72" fill="#efe6d2"/>').join('');
+  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="The courthouse square at dusk: a limestone courthouse with columns and a clock, a live oak, signposts for Social Security and pensions, and your Statement on a bench">' + DV_SKY +
+    '<rect width="375" height="240" fill="url(#dvSky)"/>' +
+    '<rect x="96" y="70" width="184" height="78" fill="#d9cdb4"/><path d="M88 70 L188 34 L288 70 Z" fill="#c9bb9c"/>' + cols + '<rect x="166" y="22" width="44" height="18" fill="#d9cdb4"/><path d="M160 22 Q188 -6 216 22 Z" fill="#7f9c8a"/>' +
+    '<circle cx="188" cy="52" r="9" fill="#fbf8ee" stroke="#5b5650" stroke-width="1.5"/><path d="M188 52 V45 M188 52 L193 55" stroke="#333" stroke-width="1.2" fill="none"/><rect x="178" y="112" width="20" height="36" fill="#4a3421"/>' +
+    '<rect y="146" width="375" height="94" fill="#4a6346"/><rect y="150" width="375" height="3" fill="#6b8a5a"/><path d="M0 232 H375 V240 H0 Z" fill="#50505a"/>' + dvOak(40, 150, 1.3) +
+    '<rect x="318" y="94" width="4" height="54" fill="#4a3421"/><rect x="296" y="96" width="50" height="13" rx="1" fill="#1f6b3a"/>' + dvTxt(321, 105, 5.5, '#f4f4f1', 'SOCIAL SECURITY') + '<rect x="302" y="113" width="40" height="13" rx="1" fill="#1f6b3a"/>' + dvTxt(322, 122, 5.5, '#f4f4f1', 'PENSIONS') +
+    '<g class="dv-stop" data-act="start" role="button" tabindex="0" aria-label="Pick up your Statement"><rect class="dv-tap" x="112" y="86" width="150" height="62"/>' +
+    '<rect x="130" y="132" width="4" height="16" fill="#4a3421"/><rect x="236" y="132" width="4" height="16" fill="#4a3421"/><rect x="124" y="126" width="122" height="8" rx="2" fill="#8b5a2b"/>' + dvPaper(156, 98, 60, 30, -8, 'YOUR STATEMENT', [48, 38, 48]) + '</g>' + dvDillo(340, 232) + '</svg>';
+}
+function dvSpouseSvg() {
+  const stripes = Array.from({ length: 10 }, (_, k) => '<path d="M' + (70 + k * 23.5) + ' 70 h11.7 l-4 22 h-11.7 z" fill="#9fc4dc" opacity="0.45"/>').join('');
+  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="A storefront on the square at dusk, where your spouse or partner works: an awning, an open sign, a pickup at the kerb, and a time card on the counter">' + DV_SKY +
+    '<rect width="375" height="240" fill="url(#dvSky)"/>' +
+    '<rect x="60" y="40" width="255" height="108" fill="#b8865a"/><rect x="60" y="40" width="255" height="10" fill="#8a5a36"/>' +
+    '<rect x="130" y="50" width="116" height="18" rx="2" fill="#2b3340"/>' + dvTxt(188, 63, 8.5, '#f1e7cf', 'WHERE THEY WORK', ' letter-spacing="1.5"') +
+    '<path d="M70 70 H305 L296 92 H79 Z" fill="#3b6b8a"/>' + stripes +
+    '<rect x="84" y="96" width="110" height="52" fill="#9fc4dc" stroke="#5a3a1a" stroke-width="3"/><rect x="108" y="104" width="60" height="18" rx="2" fill="#2f5d3a"/>' + dvTxt(138, 117, 9, '#e8d59a', 'OPEN', ' letter-spacing="3"') +
+    '<rect x="250" y="96" width="40" height="52" fill="#5a3a1a"/><circle cx="283" cy="124" r="2" fill="#c9a24f"/>' +
+    '<rect y="146" width="375" height="94" fill="#b9b3a4"/><rect y="150" width="375" height="3" fill="#d6d0c1"/><path d="M0 222 H375 V240 H0 Z" fill="#50505a"/>' +
+    '<g transform="translate(300,208) scale(1.8)">' + dvPickupSvg(false) + '</g>' +
+    '<g class="dv-stop" data-act="start" role="button" tabindex="0" aria-label="Ask about their plans"><rect class="dv-tap" x="112" y="86" width="150" height="62"/>' + dvPaper(198, 104, 50, 34, 6, 'TIME CARD', [38, 32, 38]) + '</g>' + dvDillo(60, 232) + '</svg>';
+}
+function dvAlbumSvg() {
+  const S = dvStamps(), n = S.filter(s => s.got).length, pos = [[40, 44], [112, 44], [40, 140], [112, 140], [210, 44], [282, 44], [210, 140]];
+  return '<svg viewBox="0 0 375 260" width="375" height="260" role="img" aria-label="An open stamp album with seven stamps, ' + n + ' of them earned">' +
+    '<rect width="375" height="260" fill="#2b2320"/><rect x="10" y="14" width="355" height="232" rx="8" fill="#5a3a22"/><rect x="22" y="24" width="163" height="212" rx="3" fill="#f3ead6"/><rect x="190" y="24" width="163" height="212" rx="3" fill="#f3ead6"/><rect x="185" y="20" width="5" height="220" fill="#3b2412"/>' +
+    S.map((s, k) => dvStampSvg(s, pos[k][0], pos[k][1])).join('') +
+    dvTxt(315, 168, 7, '#8a7a60', 'ROUTE2RETIREMENT', ' letter-spacing="1.2"') + dvTxt(315, 182, 9, '#5a3a22', 'STAMP ALBUM', ' letter-spacing="2"') + dvTxt(315, 200, 8, '#8a7a60', n + ' OF 7') + '</svg>';
+}
+const DV_SCENES = { road: dvRoadSvg, po: dvPoSvg, house: dvHouseSvg, bank: dvBankSvg, clinic: dvClinicSvg, square: dvSquareSvg, spouse: dvSpouseSvg, look: dvLookSvg, mail: dvMailSvg, album: dvAlbumSvg };
 function dvLookSvg() {
   const i = DV.inp, c = DV.cell;
   const ret = c ? String(c.retireAge) : '—', claim = c ? String(c.claimAge) : '—';
   const goalAge = i ? i.goalAge : 80, min = i && i.goalMin > 0 ? fmtK(i.goalMin) : '—', good = i && i.goalGood > i.goalMin ? fmtK(i.goalGood) : '';
   const sign = (x, w, l1, l2, label) => '<g class="dv-stop" data-act="ages" role="button" tabindex="0" aria-label="' + label + '"><rect class="dv-tap" x="' + (x - w / 2 - 4) + '" y="96" width="' + (w + 8) + '" height="98"/><rect x="' + (x - 1.5) + '" y="140" width="3" height="54" fill="#6b6b70"/>' +
-    '<rect class="dv-sign" x="' + (x - w / 2) + '" y="100" width="' + w + '" height="42" rx="3" fill="#1f6b3a" stroke="#f4f4f1" stroke-width="2"/><text x="' + x + '" y="116" text-anchor="middle" font-size="8.5" font-weight="700" letter-spacing="0.5" fill="#f4f4f1" font-family="system-ui, sans-serif">' + l1 + '</text><text x="' + x + '" y="135" text-anchor="middle" font-size="16" font-weight="700" fill="#f4f4f1" font-family="system-ui, sans-serif">' + l2 + '</text></g>';
+    '<rect class="dv-sign" x="' + (x - w / 2) + '" y="100" width="' + w + '" height="42" rx="3" fill="#1f6b3a" stroke="#f4f4f1" stroke-width="2"/>' + dvTxt(x, 116, 8.5, '#f4f4f1', l1, ' letter-spacing="0.5"') + dvTxt(x, 135, 16, '#f4f4f1', l2) + '</g>';
   return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="An overlook at dusk under a big pecan tree, with a bench and two road signs">' + DV_SKY +
     '<rect width="375" height="240" fill="url(#dvSky)"/><circle cx="110" cy="112" r="16" fill="#fbe3a6" opacity="0.9"/>' +
     '<path d="M0 132 Q 60 104 130 124 T 260 112 T 375 128 V160 H0 Z" fill="#3a4766"/><path d="M0 146 Q 90 122 170 144 T 375 140 V176 H0 Z" fill="#4a6346"/>' +
@@ -5092,8 +5291,7 @@ function dvLookSvg() {
     sign(50, 76, 'RETIRE', 'AT ' + esc(ret), 'Choose the retirement age') + sign(140, 92, 'SOCIAL SECURITY', 'AT ' + esc(claim), 'Choose the Social Security age') +
     '<g class="dv-stop" data-act="bench" role="button" tabindex="0" aria-label="Carve your targets into the bench"><rect class="dv-tap" x="186" y="146" width="150" height="60"/>' +
     '<rect x="198" y="180" width="4" height="22" fill="#4a3421"/><rect x="320" y="180" width="4" height="22" fill="#4a3421"/><rect class="dv-sign" x="192" y="172" width="140" height="9" rx="2" fill="#8b5a2b"/><rect class="dv-sign" x="192" y="150" width="140" height="13" rx="2" fill="#8b5a2b"/>' +
-    '<text x="262" y="159.5" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing="0.8" fill="#3b2412" font-family="Charter, Georgia, serif">AT ' + esc(String(goalAge)) + ' · AT LEAST ' + esc(min) + (good ? ' · COMFORT ' + esc(good) : '') + '</text></g>' +
-    '<g transform="translate(350,232)"><g class="dv-dillo x">' + dvDilloSvg() + '</g></g></svg>';
+    '<text x="262" y="159.5" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing="0.8" fill="#3b2412" font-family="Charter, Georgia, serif">AT ' + esc(String(goalAge)) + ' · AT LEAST ' + esc(min) + (good ? ' · COMFORT ' + esc(good) : '') + '</text></g>' + dvDillo(350, 232) + '</svg>';
 }
 function dvMailSvg() {
   const up = DV.cards.length > 0, who = DV.cards[0] && DV.cards[0].who;
@@ -5104,13 +5302,13 @@ function dvMailSvg() {
     dvOak(355, 150, 0.9) + dvDeer(14, 150, 0.7) +
     '<rect x="222" y="118" width="6" height="56" fill="#4a3421"/><rect x="196" y="92" width="58" height="30" rx="13" fill="#9a9ea6" stroke="#5d6169" stroke-width="1.2"/><rect x="196" y="92" width="6" height="30" rx="2" fill="#6d7178"/><rect x="248" y="104" width="7" height="4" fill="#5d6169"/>' +
     (up ? '<rect x="252" y="76" width="3" height="28" fill="#c9522b"/><rect x="252" y="76" width="10" height="6" fill="#c9522b"/>' : '<rect x="252" y="98" width="12" height="3" fill="#c9522b"/>') +
-    (who ? '<g transform="translate(284,96) scale(1.1)">' + dvFolkParts(who) + '</g>' : '') +
-    '<g transform="translate(340,192)"><g class="dv-dillo x">' + dvDilloSvg() + '</g></g></svg>';
+    (who ? '<g transform="translate(284,96) scale(1.1)">' + dvFolkParts(who) + '</g>' : '') + dvDillo(340, 192) + '</svg>';
 }
 
 /* ---- the centre figure each place drives ---- */
 function dvFloatHtml(place) {
-  const i = DV.inp, c = DV.cell;
+  const i = DV.inp, c = DV.cell, first = dvFirstRetired(c);
+  const defl = r => Math.pow(1 + i.inflation, r.t), mo = (v, r) => fmt$(Math.round(v / defl(r) / 12));
   if (place === 'po') {
     if (!i || i.retired || !(i.curAge > 0) || isNaN(i.yos) || !(i.salary > 0)) return '<small>Your FERS pension</small><b>—</b><small>fill in the pay stub and this fills in</small>';
     const r = c ? c.retireAge : i.alIllAge, p = pensionInfo(i, r);
@@ -5118,11 +5316,35 @@ function dvFloatHtml(place) {
     if (p.deferred) return '<small>Leave USPS at ' + r + ' — pension from ' + p.startAge + '</small><b>' + fmt$(Math.round(p.net / 12)) + '/mo</b><small>frozen at separation, no supplement</small>';
     return '<small>At ' + r + ' you wouldn\'t yet qualify</small><b>—</b><small>needs 62 with 5 years, 60 with 20, or your MRA with 30</small>';
   }
+  if (place === 'house') {
+    if (!first) return '<small>What a month costs in retirement</small><b>' + (i && i.spendMo > 0 ? fmt$(i.spendMo) + '/mo' : '—') + '</b><small>' + (i && i.spendMo > 0 ? 'until 70, in today\'s dollars — loans, health and taxes are added once the plan runs' : 'fill in your monthly spending and this fills in') + '</small>';
+    const r = first, base = r.spending - r.debtPay - r.purchCash - r.purchPay - r.health, purch = r.purchCash + r.purchPay;
+    return '<small>Your first full year retired (' + r.year + '), per month in today\'s dollars</small><b>' + mo(r.spending + r.tax, r) + '</b><small>living ' + mo(base, r) + (r.debtPay > 0 ? ' · loans ' + mo(r.debtPay, r) : '') + (r.health > 0 ? ' · health ' + mo(r.health, r) : '') + (r.tax > 0 ? ' · taxes ' + mo(r.tax, r) : '') + (purch > 0 ? ' · purchases ' + mo(purch, r) : '') + '</small>';
+  }
   if (place === 'bank') {
     if (!c) { const tot = i ? (i.tspBal || 0) + (i.rothBal || 0) + (i.otherBal || 0) + (i.invest || []).reduce((a, x) => a + (x.bal || 0), 0) : 0; return '<small>Your savings today</small><b>' + fmt$(tot) + '</b><small>what you retire with shows once the plan can run</small>'; }
     const lastW = [...c.rows].reverse().find(r => r.working);
     if (!lastW) return '<small>Your savings</small><b>' + fmt$(c.rows[0].total) + '</b><small>no working years left in this plan</small>';
     return '<small>Savings you retire with at ' + c.retireAge + '</small><b>' + fmt$(lastW.total) + '</b><small>TSP ' + fmt$(lastW.tsp) + ' · other ' + fmt$(lastW.other) + (lastW.roth > 0 ? ' (Roth ' + fmt$(lastW.roth) + ')' : '') + '</small>';
+  }
+  if (place === 'clinic') {
+    if (!i || !i.fehbOn) return '<small>Health insurance in retirement</small><b>Not in the plan</b><small>left off, the plan assumes no health costs at all — the clipboard has the questions</small>';
+    if (!c) return '<small>Your share of the premium now</small><b>' + (i.fehbMo > 0 ? fmt$(Math.round(i.fehbMo)) + '/mo' : '—') + '</b><small>what it costs once you retire shows when the plan runs</small>';
+    const r = c.rows.find(x => !x.working && !x.partial && x.health > 0) || first;
+    if (!r) return '<small>Health costs in retirement</small><b>—</b><small>no retired years in this plan</small>';
+    return '<small>Health costs at ' + r.age + ' (' + r.year + '), per month in today\'s dollars</small><b>' + mo(r.health, r) + '</b><small>' + (c.deferred && r.age < 65 ? 'your own insurance until Medicare at 65' : 'your premium share' + (i.partB ? (r.age >= 65 ? ' plus Part B' : ' — Part B joins at 65') : '')) + ' · medical costs rise 5% a year</small>';
+  }
+  if (place === 'square') {
+    if (!c) return '<small>Pension and Social Security together</small><b>' + (i && i.ssFRA > 0 ? fmt$(i.ssFRA) + '/mo at 67' : '—') + '</b><small>' + (i && i.ssFRA > 0 ? 'Social Security alone — the pension joins once the plan runs' : 'your Statement figure at 67 goes here') + '</small>';
+    const start = Math.max(c.retireAge, c.claimAge), r = c.rows.find(x => x.age >= start && !x.partial && !x.working) || first;
+    if (!r) return '<small>Pension and Social Security together</small><b>—</b><small>no retired years in this plan</small>';
+    return '<small>Pension and Social Security together at ' + r.age + ', per month in today\'s dollars</small><b>' + mo(r.fersPen + r.mySS + r.pen2, r) + '</b><small>pension ' + mo(r.fersPen, r) + ' · Social Security ' + mo(r.mySS, r) + (r.pen2 > 0 ? ' · other pension ' + mo(r.pen2, r) : '') + (c.pen && c.pen.suppEligible ? ' · supplement until 62' : '') + '</small>';
+  }
+  if (place === 'spouse') {
+    if (!i || !i.hasSpouse) return '<small>Spouse or partner</small><b>Just you</b><small>say yes inside to add their income, savings and Social Security</small>';
+    if (!first) return '<small>What they bring in once you\'ve retired</small><b>—</b><small>shows once the plan runs</small>';
+    const r = first, tot = r.spSS + r.spPen + r.spWork, parts = [r.spWork > 0 ? 'paycheck ' + mo(r.spWork, r) : '', r.spSS > 0 ? 'Social Security ' + mo(r.spSS, r) : '', r.spPen > 0 ? 'pension ' + mo(r.spPen, r) : ''].filter(Boolean);
+    return '<small>What they bring in once you\'ve retired (' + r.year + '), per month in today\'s dollars</small><b>' + mo(tot, r) + '</b><small>' + (parts.length ? parts.join(' · ') : 'nothing coming in that year') + (r.sp401k > 0 ? ' · their retirement savings ' + fmt$(Math.round(r.sp401k)) : '') + '</small>';
   }
   if (place === 'look') {
     if (!c) return '<small>At ' + (i ? i.goalAge : 80) + ', in today\'s dollars</small><b>—</b><small>' + (DV.missing.length ? 'the plan needs a few numbers first — see the mailbox' : 'no combination qualifies yet') + '</small>';
@@ -5144,15 +5366,22 @@ function dvStatusText() {
 function dvCtl(id, q) {   // one classic box, mirrored (q gives the wording and the prefix/suffix)
   const el = $(id); if (!el) return '';
   const pre = q.prefix ? '<span class="prefix">' + q.prefix + '</span>' : '', suf = q.suffix ? '<span class="suffix">' + q.suffix + '</span>' : '';
-  return '<div class="inputrow' + (q.prefix ? ' dv-prefix' : '') + '">' + pre + '<input id="' + (q.domId || 'dvq-' + id) + '" data-mirror="' + id + '" type="text" inputmode="' + (q.mode || 'numeric') + '" value="' + esc(el.value) + '" placeholder="' + esc(el.placeholder || '') + '"' + (q.suffix ? ' class="has-suffix"' : '') + (el.disabled ? ' disabled' : '') + ' aria-label="' + esc(q.ask || id) + '">' + suf + '</div>';
+  return '<div class="inputrow' + (q.prefix ? ' dv-prefix' : '') + '">' + pre + '<input id="' + (q.domId || 'dvq-' + id) + '" data-mirror="' + id + '" type="text" inputmode="' + (q.mode || 'numeric') + '" value="' + esc(el.value) + '" placeholder="' + esc(q.placeholder || el.placeholder || '') + '"' + (q.suffix ? ' class="has-suffix"' : '') + (el.disabled ? ' disabled' : '') + ' aria-label="' + esc(q.ask || id) + '">' + suf + '</div>';
 }
-function dvPills(opts, cur, mirror) { return '<div class="dv-pills" data-mirror="' + mirror + '" role="group">' + opts.map(o => '<button type="button" data-v="' + esc(o.v) + '" aria-pressed="' + (String(cur) === String(o.v) ? 'true' : 'false') + '">' + o.l + '</button>').join('') + '</div>'; }
+function dvPills(opts, cur, mirror) { return '<div class="dv-pills" data-mirror="' + mirror + '" role="group">' + opts.map(o => '<button type="button" data-v="' + esc(o.v) + '" aria-pressed="' + (String(cur) === String(o.v) ? 'true' : 'false') + '">' + esc(o.l) + '</button>').join('') + '</div>'; }
+function dvSel(id, label) {   // a classic select, mirrored as a select (for rows where pills would be too much)
+  const el = $(id); if (!el) return '';
+  return '<select data-mirror="' + id + '" aria-label="' + esc(label) + '">' + dvOpts(id).map(o => '<option value="' + esc(o.v) + '"' + (o.v === el.value ? ' selected' : '') + '>' + esc(o.l) + '</option>').join('') + '</select>';
+}
 function dvAnswered(q) {
   if (q.kind === 'toggle') return $(q.id).checked;
   if (q.kind === 'select') return true;
   if (q.kind === 'inv') return invRows > 0;
   if (q.kind === 'wf') return wfRows > 0;
-  const v = String($(q.id).value).trim(); return v !== '' && !(['sickHrs', 'rothBal', 'rothIRA'].includes(q.id) && parseFloat(v.replace(/[^0-9.]/g, '')) === 0);
+  if (q.kind === 'spwf') return spWfRows > 0;
+  if (q.kind === 'debt') return readDebts().length > 0;
+  if (q.kind === 'purch') return readPurchases().length > 0;
+  const v = String($(q.id).value).trim(); return v !== '' && !(['sickHrs', 'rothBal', 'rothIRA', 'pen2Mo', 'sideInc', 'spSS', 'sp401k', 'spRoth', 'spPenMo'].includes(q.id) && parseFloat(v.replace(/[^0-9.]/g, '')) === 0);
 }
 function dvDerived(q) {   // what the plan worked out from an answer, in a line
   const i = DV.inp; if (!i) return '';
@@ -5164,6 +5393,13 @@ function dvDerived(q) {   // what the plan worked out from an answer, in a line
     if (q.id === 'saveMo') return i.saveDerived ? 'Left blank, so the plan uses what your pay leaves after spending and loans: about ' + fmt$(Math.round(i.otherContrib / 12)) + ' a month.' : (!i.saveEntered ? 'Blank counts as nothing extra going in until take-home pay and spending now are both entered.' : '');
     if (q.id === 'rothMaxOn' && $('rothMaxOn').checked) return 'That\'s ' + fmt$(rothMax(i.curAge || 0)) + ' this year at your age, rising with the IRS limit — filled in for you.';
     if (q.id === 'sickHrs' && i.sickHrs > 0) return 'With 104 more hours a year until you retire, that adds to your pension computation (2,087 hours = 1 year).';
+    if (q.id === 'spendNow') { const a = $('spendAnchor'); return a && a.textContent.trim() ? a.textContent.trim() : ''; }
+    if (q.id === 'fehbMo' && i.fehbOn && $('fehbUnit').value === 'pp' && i.fehbMo > 0) return 'That\'s about ' + fmt$(Math.round(i.fehbMo)) + ' a month.';
+    if (q.id === 'ssFRA') { const n = $('estSSNote'); if (n && n.textContent.trim()) return n.textContent.trim(); if (i.ssFRA > 0 && (isNaN(num('ss62')) || isNaN(num('ss70')))) return 'From that, the plan fills in about ' + fmt$(Math.round(i.ss62)) + ' at 62 and ' + fmt$(Math.round(i.ss70)) + ' at 70 unless you enter them.'; return ''; }
+    if (q.id === 'high3' && !(num('high3') > 0) && i.salary > 0) return 'Blank, so the plan uses your pay, grown ' + (i.salGrowth * 100).toFixed(1).replace(/\.0$/, '') + '% a year to retirement.';
+    if (q.id === 'suppOverride' && isNaN(num('suppOverride')) && DV.cell) { const p = pensionInfo(i, DV.cell.retireAge); return p.suppEligible ? 'Retiring at ' + DV.cell.retireAge + ', the plan figures about ' + fmt$(Math.round(p.suppMo)) + ' a month until 62.' : 'Retiring at ' + DV.cell.retireAge + ', the plan says no supplement is payable (it needs MRA with 30 years, or 60 with 20, and ends at 62).'; }
+    if (q.id === 'spRothMaxOn' && $('spRothMaxOn').checked) return 'That\'s ' + fmt$(rothMax(i.spAge || 0)) + ' this year at their age — filled in for you.';
+    if (q.id === 'debt' && i.debts.length) { return i.debts.map(d => d.label + (d.noPay ? ': owed but no payment — stays a liability' : ': paid off in ' + d.payoff + (d.adjusted ? ' (moved later — the payments couldn\'t cover it sooner)' : ''))).join(' · '); }
   } catch (e) {}
   return '';
 }
@@ -5176,17 +5412,40 @@ function dvInvHtml() {
   html += '</div>' + (invRows < INV_MAX ? '<div class="dv-btns" style="margin-top:8px"><button type="button" class="dv-btn ghost" data-act="addInv">＋ Add an account</button></div>' : '');
   return html;
 }
-function dvWfHtml() {
+function dvWfHtml(k) {   // windfalls — yours ('wf') or theirs ('spwf'), the classic rows mirrored
+  const rows = k === 'spwf' ? spWfRows : wfRows, who = k === 'spwf' ? 'Their windfall ' : 'Windfall ';
   let html = '<div class="dv-mini">';
-  for (let n = 1; n <= wfRows; n++) {
-    const mo = parseInt($('wf' + n + 'Mo').value, 10) || 1;
-    html += '<div class="dv-rowbox"><div class="dv-rowhead"><span>Windfall ' + n + '</span><button type="button" class="rowdel-dv" data-act="rmWf" data-n="' + n + '">✕ Remove</button></div>' +
-      '<input type="text" maxlength="40" data-mirror="wf' + n + 'What" value="' + esc($('wf' + n + 'What').value) + '" placeholder="What it is (e.g. inheritance)" aria-label="Windfall ' + n + ' — what">' +
-      '<div class="dv-two">' + dvCtl('wf' + n + 'Amt', { prefix: '$', ask: 'Amount' }) + dvCtl('wf' + n + 'Year', { ask: 'Year it arrives' }) + '</div>' +
-      '<select data-mirror="wf' + n + 'Mo" aria-label="Month it arrives">' + MONTH_NAMES.map((m, k) => '<option value="' + (k + 1) + '"' + (k + 1 === mo ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' +
-      '<label class="dv-check"><input type="checkbox" data-mirror="wf' + n + 'Roth"' + ($('wf' + n + 'Roth').checked ? ' checked' : '') + '> Roth IRA first</label></div>';
+  for (let n = 1; n <= rows; n++) {
+    const mo = parseInt($(k + n + 'Mo').value, 10) || 1;
+    html += '<div class="dv-rowbox"><div class="dv-rowhead"><span>' + who + n + '</span><button type="button" class="rowdel-dv" data-act="rmWf" data-k="' + k + '" data-n="' + n + '">✕ Remove</button></div>' +
+      '<input type="text" maxlength="40" data-mirror="' + k + n + 'What" value="' + esc($(k + n + 'What').value) + '" placeholder="What it is (e.g. inheritance)" aria-label="' + who + n + ' — what">' +
+      '<div class="dv-two">' + dvCtl(k + n + 'Amt', { prefix: '$', ask: 'Amount' }) + dvCtl(k + n + 'Year', { ask: 'Year it arrives' }) + '</div>' +
+      '<select data-mirror="' + k + n + 'Mo" aria-label="Month it arrives">' + MONTH_NAMES.map((m, j) => '<option value="' + (j + 1) + '"' + (j + 1 === mo ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' +
+      '<label class="dv-check"><input type="checkbox" data-mirror="' + k + n + 'Roth"' + ($(k + n + 'Roth').checked ? ' checked' : '') + '> Roth IRA first</label></div>';
   }
-  html += '</div>' + (wfRows < WF_MAX ? '<div class="dv-btns" style="margin-top:8px"><button type="button" class="dv-btn ghost" data-act="addWf">＋ Add a windfall</button></div>' : '');
+  html += '</div>' + (rows < WF_MAX ? '<div class="dv-btns" style="margin-top:8px"><button type="button" class="dv-btn ghost" data-act="addWf" data-k="' + k + '">＋ Add a windfall</button></div>' : '');
+  return html;
+}
+function dvDebtHtml() {   // the three named loans plus any added rows, mirrored
+  const rows = [['debtHome', 'Home'], ['debtCar', 'Cars'], ['debtOther', 'Other debt']];
+  for (let n = 1; n <= debtRows; n++) rows.push(['d' + n, '']);
+  let html = '<div class="dv-mini">';
+  rows.forEach(([k, label]) => {
+    html += '<div class="dv-rowbox"><div class="dv-rowhead"><span>' + (label || 'Loan ' + k.slice(1)) + '</span></div>' +
+      (label ? '' : '<input type="text" data-mirror="' + k + 'What" value="' + esc($(k + 'What').value) + '" placeholder="What it is (e.g. credit card)" aria-label="Loan ' + k.slice(1) + ' — what">') +
+      '<div class="dv-two">' + dvCtl(k + 'Bal', { prefix: '$', ask: 'Amount still owed' }) + dvCtl(k + 'Mo', { prefix: '$', ask: 'Monthly payment' }) + '</div>' +
+      dvCtl(k + 'Year', { ask: 'Paid off in (year)', placeholder: 'paid off in (year) — blank = auto' }) + '<span class="help">amount still owed · monthly payment · paid off in (year)</span></div>';
+  });
+  html += '</div>' + (debtRows < DEBT_MAX ? '<div class="dv-btns" style="margin-top:8px"><button type="button" class="dv-btn ghost" data-act="addDebt">＋ Add another loan</button></div>' : '');
+  return html;
+}
+function dvPurchHtml() {   // big purchases, the classic rows mirrored
+  let html = '<div class="dv-mini">';
+  for (let n = 1; n <= purchRows; n++) html += '<div class="dv-rowbox"><div class="dv-rowhead"><span>Purchase ' + n + '</span></div>' +
+    '<input type="text" data-mirror="p' + n + 'What" value="' + esc($('p' + n + 'What').value) + '" placeholder="' + esc($('p' + n + 'What').placeholder || 'What it is') + '" aria-label="Purchase ' + n + ' — what">' +
+    '<div class="dv-two">' + dvCtl('p' + n + 'Amt', { prefix: '$', ask: 'About how much, in today\'s dollars' }) + dvCtl('p' + n + 'Year', { ask: 'In year' }) + '</div>' + dvSel('p' + n + 'How', 'How you\'d pay') +
+    '<span class="help">about how much (today\'s dollars) · in year · how you\'d pay</span></div>';
+  html += '</div>' + (purchRows < PURCH_MAX ? '<div class="dv-btns" style="margin-top:8px"><button type="button" class="dv-btn ghost" data-act="addPurch">＋ Add another row</button></div>' : '');
   return html;
 }
 function dvQuestionHtml(place) {
@@ -5194,22 +5453,22 @@ function dvQuestionHtml(place) {
   const roadBtn = '<button type="button" class="dv-btn ghost" data-act="road">Back to the road</button>';
   if (k === undefined || k < 0) {
     const filled = qs.filter(dvAnswered).length;
-    const intro = place === 'po' ? 'The pay stub on the counter has most of what the plan needs about your job: pay, leave and TSP. One question at a time — blank is fine for anything you don\'t have handy.'
-                                 : 'The passbook covers what you\'ve put by: other savings, your Roth IRA, any accounts with their own growth, and money you expect to come in once.';
-    return '<h2>' + p.name + '</h2><p>' + intro + '</p><p class="help">' + filled + ' of ' + qs.length + ' filled in' + (filled ? ' — your saved entries carry over.' : '.') + '</p><div class="dv-btns"><button type="button" class="dv-btn" data-act="start">' + p.verb + '</button>' + roadBtn + '</div>';
+    return '<h2>' + p.name + '</h2><p>' + p.intro + '</p><p class="help">' + filled + ' of ' + qs.length + ' filled in' + (filled ? ' — your saved entries carry over.' : '.') + '</p><div class="dv-btns"><button type="button" class="dv-btn" data-act="start">' + p.verb + '</button>' + roadBtn + '</div>';
   }
   if (k >= qs.length) return '<h2>' + p.name + '</h2><p>That\'s the lot here — the plan has been run again with what you entered.</p><p class="help">' + dvStatusText() + '</p><div class="dv-btns"><button type="button" class="dv-btn" data-act="road">Back to the road</button><button type="button" class="dv-btn ghost" data-act="start">Go over them again</button></div>';
-  const q = qs[k], el = $(q.id);
+  const q = dvQ(qs[k]), el = $(q.id);
   let ctl;
   if (q.kind === 'toggle') ctl = dvPills([{ v: '1', l: 'Yes' }, { v: '', l: 'No' }], el.checked ? '1' : '', q.id);
   else if (q.kind === 'select') ctl = dvPills(q.opts, el.value, q.id);
   else if (q.kind === 'inv') ctl = dvInvHtml();
-  else if (q.kind === 'wf') ctl = dvWfHtml();
+  else if (q.kind === 'wf' || q.kind === 'spwf') ctl = dvWfHtml(q.kind);
+  else if (q.kind === 'debt') ctl = dvDebtHtml();
+  else if (q.kind === 'purch') ctl = dvPurchHtml();
   else if (q.kind === 'date') ctl = '<input type="date" id="dvq" data-mirror="' + q.id + '" value="' + esc(el.value) + '">';
   else ctl = dvCtl(q.id, Object.assign({ domId: 'dvq' }, q)) + (q.unit ? dvPills(q.unitOpts, $(q.unit).value, q.unit) : '');
-  const der = dvDerived(q);
-  return '<div class="dv-q"><div class="dv-prog">' + p.name + ' · ' + (k + 1) + ' of ' + qs.length + '</div><label' + (q.kind === 'inv' || q.kind === 'wf' || q.kind === 'toggle' || q.kind === 'select' ? '' : ' for="dvq"') + '>' + q.ask + '</label>' + ctl +
-    (q.help ? '<p class="help">' + q.help + '</p>' : '') + '<div class="dv-derived" id="dvDerived"' + (der ? '' : ' hidden') + '>' + esc(der) + '</div>' +
+  const der = dvDerived(q), plain = !q.kind || q.kind === 'date';
+  return '<div class="dv-q"><div class="dv-prog">' + p.name + ' · ' + (k + 1) + ' of ' + qs.length + '</div><label' + (plain ? ' for="dvq"' : '') + '>' + q.ask + '</label>' + ctl +
+    (q.help ? '<p class="help">' + q.help + '</p>' : '') + (q.extra || '') + '<div class="dv-derived" id="dvDerived"' + (der ? '' : ' hidden') + '>' + esc(der) + '</div>' +
     '<div class="dv-btns">' + (k > 0 ? '<button type="button" class="dv-btn ghost" data-act="back">Back</button>' : roadBtn) + '<button type="button" class="dv-btn" data-act="next">' + (k === qs.length - 1 ? 'Done' : 'Next') + '</button></div></div>';
 }
 function dvLookHtml() {
@@ -5230,37 +5489,45 @@ function dvLookHtml() {
   return html;
 }
 function dvMailHtml() {
-  const cards = DV.cards, roadBtn = '<button type="button" class="dv-btn ghost" data-act="road">Back to the road</button>';
+  const cards = DV.cards, roadBtn = '<button type="button" class="dv-btn ghost" data-act="road">Back to the road</button>', all = dvAllQ();
   let html = '<h2>Your mailbox</h2>';
   if (DV.inp && DV.inp.retired) return html + '<p>' + dvStatusText() + '</p><div class="dv-btns">' + roadBtn + '</div>';
   if (!cards.length) return html + '<p>No mail today — the plan has what it needs, and nothing it tried came out clearly better. Change something and the folks down the road will take another look.</p><div class="dv-btns">' + roadBtn + '</div>';
   html += '<p class="help">' + (DV.missing.length ? 'The plan can\'t run yet — the folks down the road brought the questions it still needs.' : 'The folks along the road have had a look at your plan. Plain words, no pressure — "Not now" puts a card away for good.') + '</p>';
   cards.forEach((c, k) => {
-    const f = c.field ? (dvQuestions('po').concat(dvQuestions('bank')).find(q => q.id === c.field) || DV_EXTRA[c.field] || { ask: c.field }) : null;
+    const f = c.field ? dvQ(all.find(q => q.id === c.field) || { ask: c.field }) : null;
     html += '<div class="dv-card' + (k === 0 ? ' first' : '') + '">' + dvFolkSvg(c.who) + '<div><p class="dv-who">' + c.who.name + ', ' + c.who.where + ':</p><p class="dv-say">' + c.say + '</p>' +
       (f ? '<div style="margin-top:8px">' + dvCtl(c.field, Object.assign({}, f, { domId: 'dvcard-' + c.field })) + (f.help ? '<p class="help">' + f.help + '</p>' : '') + '</div>' : '') +
-      '<div class="dv-btns"><button type="button" class="dv-btn" data-act="card" data-i="' + k + '">' + c.btn + '</button>' + (c.required ? '' : '<button type="button" class="dv-btn quiet" data-act="dismiss" data-id="' + esc(c.id) + '">Not now</button>') + '</div></div></div>';
+      '<div class="dv-btns"><button type="button" class="dv-btn" data-act="card" data-i="' + k + '">' + c.btn + '</button>' + (c.required ? (c.place ? '<button type="button" class="dv-btn quiet" data-act="goto" data-place="' + c.place + '" data-id="' + esc(c.field) + '">Take me there</button>' : '') : '<button type="button" class="dv-btn quiet" data-act="dismiss" data-id="' + esc(c.id) + '">Not now</button>') + '</div></div></div>';
   });
   return html + '<div class="dv-btns">' + roadBtn + '</div>';
 }
+function dvAlbumHtml() {
+  const S = dvStamps(), n = S.filter(s => s.got).length, roadBtn = '<button type="button" class="dv-btn ghost" data-act="road">Back to the road</button>';
+  let html = '<h2>Your stamp album</h2><p>Seven stamps, earned only from what the plan can see — no points, no streaks, and nobody else\'s album to compare with. <b>' + n + ' of 7</b> so far.</p>';
+  if (DV.inp && DV.inp.retired) return html + '<p class="help">' + dvStatusText() + '</p><div class="dv-btns">' + roadBtn + '</div>';
+  S.forEach(s => { html += '<div class="dv-stampline' + (s.got ? '' : ' off') + '"><svg viewBox="0 0 66 80" width="46" height="56" aria-hidden="true">' + dvStampSvg(s, 0, 0) + '</svg><div><b>' + (s.got ? '✓ ' : '') + s.title + '</b><span class="help">' + s.line + (s.got || !s.place ? '' : ' <button type="button" class="linkbtn" data-act="goto" data-place="' + s.place + '">Go there</button>') + '</span></div></div>'; });
+  return html + '<div class="dv-btns">' + roadBtn + '</div>';
+}
 function dvRoadHtml() {
-  const p = DV_PLACES[DV.at], n = DV.cards.length;
-  return '<h2>The road</h2><p>You\'re pulled in at the <b>' + p.name.toLowerCase() + '</b>. Tap a sign to drive to a stop, or swipe the road.</p><p class="help">' + dvStatusText() + '</p>' +
+  const p = DV_PLACES[DV.at] || DV_PLACES.po, n = DV.cards.length;
+  return '<h2>The road</h2><p>You\'re pulled in at the <b>' + p.name.toLowerCase() + '</b>. Tap a sign to drive to a stop, or swipe the road. The stamp album is on the post-office counter.</p><p class="help">' + dvStatusText() + '</p>' +
     (n ? '<p>📬 <b>The flag\'s up</b> — ' + n + ' piece' + (n === 1 ? '' : 's') + ' of mail in your box.</p>' : '<p class="help">No mail waiting.</p>');
 }
 function dvNavHtml() {
-  return [['road', 'Road'], ['po', 'Post office'], ['bank', 'Bank'], ['mail', 'Mailbox'], ['look', 'Overlook']].map(([k, l]) =>
+  return [['road', 'Road']].concat(DV_ORDER.map(k => [k, DV_PLACES[k].nav]), [['album', 'Stamps']]).map(([k, l]) =>
     '<button type="button" data-nav="' + k + '" aria-current="' + (DV.place === k ? 'true' : 'false') + '">' + l + (k === 'mail' && DV.cards.length ? '<span class="dv-badge" aria-label="' + DV.cards.length + ' pieces of mail">' + DV.cards.length + '</span>' : '') + '</button>').join('');
 }
 function dvRenderPanel(focus) {
   const place = DV.place;
-  $('dvPanel').innerHTML = place === 'road' ? dvRoadHtml() : place === 'look' ? dvLookHtml() : place === 'mail' ? dvMailHtml() : dvQuestionHtml(place);
+  $('dvPanel').innerHTML = place === 'road' ? dvRoadHtml() : place === 'look' ? dvLookHtml() : place === 'mail' ? dvMailHtml() : place === 'album' ? dvAlbumHtml() : dvQuestionHtml(place);
   if (focus) { const el = $('dvq'); if (el && !el.disabled) { try { el.focus({ preventScroll: true }); } catch (e) {} } }
 }
+const dvHasFloat = place => DV_QPLACES.includes(place) || place === 'look';
 function dvRender() {
   const st = DV.stage, place = DV.place;
-  st.innerHTML = '<div class="dv-scene">' + (place === 'road' ? dvRoadSvg() : place === 'po' ? dvPoSvg() : place === 'bank' ? dvBankSvg() : place === 'look' ? dvLookSvg() : dvMailSvg()) + '</div>' +
-    (place === 'po' || place === 'bank' || place === 'look' ? '<div class="dv-float" id="dvFloat" style="top:' + (place === 'look' ? '3%' : '63%') + '">' + dvFloatHtml(place) + '</div>' : '');
+  st.innerHTML = '<div class="dv-scene">' + (DV_SCENES[place] || dvRoadSvg)() + '</div>' +
+    (dvHasFloat(place) ? '<div class="dv-float" id="dvFloat" style="top:' + (place === 'look' ? '3%' : '63%') + '">' + dvFloatHtml(place) + '</div>' : '');
   dvFloatTier();
   dvRenderPanel(false);
   $('dvNav').innerHTML = dvNavHtml();
@@ -5268,9 +5535,9 @@ function dvRender() {
 function dvFloatTier() { const f = $('dvFloat'); if (!f) return; const g = DV.place === 'look' && DV.cell ? goalInfo(DV.cell) : null; f.className = 'dv-float' + (g ? ' ' + g.tier : ''); }
 function dvRefresh() {   // after a recompute: figures, notes and badges change; whatever has focus stays put
   const place = DV.place, active = document.activeElement, typing = active && $('dvPanel').contains(active);
-  if (place === 'look' || place === 'mail' || place === 'road') { const sc = DV.stage.querySelector('.dv-scene'); if (sc) sc.innerHTML = place === 'look' ? dvLookSvg() : place === 'mail' ? dvMailSvg() : dvRoadSvg(); }
+  if (!dvHasFloat(place) || place === 'look') { const sc = DV.stage.querySelector('.dv-scene'); if (sc) sc.innerHTML = (DV_SCENES[place] || dvRoadSvg)(); }
   const f = $('dvFloat'); if (f) { f.innerHTML = dvFloatHtml(place); dvFloatTier(); }
-  if (place === 'po' || place === 'bank') {
+  if (DV_QPLACES.includes(place)) {
     const qs = dvVisible(place), k = DV.q[place], d = $('dvDerived');
     if (d && k >= 0 && k < qs.length) { const t = dvDerived(qs[k]); d.hidden = !t; d.textContent = t; }
     else if (!typing) dvRenderPanel(false);
@@ -5278,9 +5545,9 @@ function dvRefresh() {   // after a recompute: figures, notes and badges change;
   else if (!typing) dvRenderPanel(false);
   $('dvNav').innerHTML = dvNavHtml();
 }
-function dvShow(place) { DV.place = place; if (place !== 'po' && place !== 'bank') { /* leaving a place resets its flow to the intro next time */ } dvRender(); try { window.scrollTo({ top: 0, behavior: dvReduce() ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, 0); } }
+function dvShow(place) { DV.place = place; dvRender(); try { window.scrollTo({ top: 0, behavior: dvReduce() ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, 0); } }
 function dvDrive(place) {   // from the road: the van drives to the stop, then we pull in
-  const from = DV_PLACES[DV.at], to = DV_PLACES[place], van = $('dvVan');
+  const from = DV_PLACES[DV.at] || DV_PLACES.po, to = DV_PLACES[place], van = $('dvVan');
   const wasAt = DV.at; DV.at = place; dvSaveState();
   if (DV.place !== 'road' || !van || wasAt === place || dvReduce()) { dvShow(place); return; }
   van.style.transform = dvVanTransform(to, to.x < from.x);
@@ -5298,17 +5565,22 @@ function dvPeek() {   // "See the full plan": the classic results for the chosen
   setTimeout(() => { try { $('results').scrollIntoView({ behavior: dvReduce() ? 'auto' : 'smooth', block: 'start' }); } catch (e) {} }, 80);
 }
 function dvAct(act, btn) {
-  const place = DV.place;
+  const place = DV.place, focusNew = id => { const el = $(id); if (el) el.focus(); };
   if (act === 'start') { DV.q[place] = 0; dvRenderPanel(true); }
   else if (act === 'next') { const qs = dvVisible(place); DV.q[place] = Math.min(qs.length, (DV.q[place] || 0) + 1); dvRenderPanel(true); if (DV.q[place] >= qs.length) dvRun(); }
   else if (act === 'back') { DV.q[place] = Math.max(0, (DV.q[place] || 0) - 1); dvRenderPanel(true); }
-  else if (act === 'road') { if (place === 'po' || place === 'bank') DV.q[place] = -1; dvShow('road'); }
+  else if (act === 'road') { if (DV_QPLACES.includes(place)) DV.q[place] = -1; dvShow('road'); }
+  else if (act === 'album') dvShow('album');
+  else if (act === 'goto') { const to = btn.dataset.place; if (DV_PLACES[to]) { if (DV_QPLACES.includes(to) && btn.dataset.id) dvJump(to, btn.dataset.id); else { if (DV_ORDER.includes(to)) { DV.at = to; dvSaveState(); } dvShow(to); } } }
   else if (act === 'peek') dvPeek();
+  else if (act === 'estSS') { try { $('estSS').click(); } catch (e) {} dvQueue(); dvRenderPanel(true); }
   else if (act === 'ages') { const s = $('dvRet'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus(); } else { const h = $('dvBenchHead'); if (h) h.scrollIntoView({ block: 'start' }); } }
   else if (act === 'bench') { const b = $('dvq-goalMin'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } }
-  else if (act === 'addInv') { addInvRow(); dvRenderPanel(false); const el = $('dvq-inv' + invRows + 'Bal'); if (el) el.focus(); }
-  else if (act === 'addWf') { addWfRow(); dvRenderPanel(false); const el = $('dvq-wf' + wfRows + 'Amt'); if (el) el.focus(); }
-  else if (act === 'rmWf') { removeWfRow('wf', parseInt(btn.dataset.n, 10)); dvRenderPanel(false); dvQueue(); }
+  else if (act === 'addInv') { addInvRow(); dvRenderPanel(false); focusNew('dvq-inv' + invRows + 'Bal'); }
+  else if (act === 'addWf') { const k = btn.dataset.k || 'wf'; addWfRowTo(k); dvRenderPanel(false); focusNew('dvq-' + k + (k === 'spwf' ? spWfRows : wfRows) + 'Amt'); }
+  else if (act === 'rmWf') { removeWfRow(btn.dataset.k || 'wf', parseInt(btn.dataset.n, 10)); dvRenderPanel(false); dvQueue(); }
+  else if (act === 'addDebt') { addDebtRow(); dvRenderPanel(false); focusNew('dvq-d' + debtRows + 'Bal'); }
+  else if (act === 'addPurch') { addPurchaseRow(); dvRenderPanel(false); focusNew('dvq-p' + purchRows + 'Amt'); }
   else if (act === 'dismiss') { const id = btn.dataset.id; if (id && !DV.dismissed.includes(id)) DV.dismissed.push(id); dvSaveState(); DV.cards = dvBuildCards(); dvRefresh(); dvRenderPanel(false); }
   else if (act === 'card') {
     const c = DV.cards[parseInt(btn.dataset.i, 10)]; if (!c) return;
@@ -5329,7 +5601,7 @@ function dvInit() {
     const pill = e.target.closest('.dv-pills button');
     if (pill) { dvSet(pill.parentNode.dataset.mirror, pill.dataset.v); dvRenderPanel(false); return; }
     const nav = e.target.closest('[data-nav]');
-    if (nav) { const k = nav.dataset.nav; if (k === 'road') dvShow('road'); else if (DV.place === 'road') dvDrive(k); else { DV.at = k; dvSaveState(); dvShow(k); } return; }
+    if (nav) { const k = nav.dataset.nav; if (k === 'road' || k === 'album') dvShow(k); else if (DV.place === 'road') dvDrive(k); else { DV.at = k; dvSaveState(); dvShow(k); } return; }
     const b = e.target.closest('[data-act]');
     if (b) dvAct(b.dataset.act, b);
   });
@@ -5340,7 +5612,7 @@ function dvInit() {
     if (m) { if (t.type === 'checkbox') dvSet(m, t.checked ? '1' : ''); else dvSet(m, t.value); return; }
     if (t.id === 'dvRet' || t.id === 'dvClaim') { DV.sel = { ret: parseInt($('dvRet').value, 10), claim: parseInt($('dvClaim').value, 10) }; dvSaveState(); DV.cell = dvPickCell(); DV.cards = dvBuildCards(); dvRefresh(); dvRenderPanel(false); }
   });
-  root.addEventListener('focusout', e => { const t = e.target, m = t.dataset && t.dataset.mirror; if (m && t.type === 'text' && (MONEY_IDS.includes(m) || /Amt$|Bal$|Add$|goalMin|goalGood|otherBal|tspBal/.test(m))) { fmtField(t); if ($(m) && $(m).value !== t.value) dvSet(m, t.value); } });
+  root.addEventListener('focusout', e => { const t = e.target, m = t.dataset && t.dataset.mirror; if (m && t.type === 'text' && (MONEY_IDS.includes(m) || /Amt$|Bal$|Add$|Mo$|goalMin|goalGood|otherBal|tspBal/.test(m)) && !/^(wf|spwf)\d+Mo$/.test(m)) { fmtField(t); if ($(m) && $(m).value !== t.value) dvSet(m, t.value); } });
   let sx = null;
   DV.stage.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
   DV.stage.addEventListener('touchend', e => { if (sx === null || DV.place !== 'road' || DV.driving) { sx = null; return; } const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) < 50) return; const k = DV_ORDER.indexOf(DV.at) + (dx < 0 ? 1 : -1); if (k >= 0 && k < DV_ORDER.length) dvDrive(DV_ORDER[k]); }, { passive: true });
