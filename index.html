@@ -203,7 +203,9 @@
   }
   .invgrid { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,0.8fr); gap: 10px 10px; align-items: center; }
   .invgrid:empty { display: none; }
-  .invgrid.wfgrid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,0.75fr) minmax(0,0.75fr) minmax(0,1fr); }
+  .invgrid.wfgrid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,0.75fr) minmax(0,0.75fr) minmax(0,1fr) auto; }
+  .rowdel { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--surface); color: var(--ink-2); font-size: 14px; line-height: 1; cursor: pointer; justify-self: end; white-space: nowrap; }
+  .rowdel:hover { color: var(--critical); border-color: var(--critical); }
   .inputrow input:disabled { background: var(--surface-2); color: var(--ink-2); }
   input[type="date"] { min-height: 50px; font-family: inherit; -webkit-appearance: none; appearance: none; }
   .invgrid select { width: 100%; font-size: 16px; padding: 9px 6px; }
@@ -218,6 +220,7 @@
     .invgrid, .invgrid.wfgrid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
     .invgrid .debthead { display: none; }
     .invgrid input[id$="What"] { grid-column: 1 / -1; }
+    .invgrid .rowdel { grid-column: 1 / -1; justify-self: end; margin-bottom: 6px; }
   }
   h3.subhead { font-size: 18px; margin: 6px 0 8px; color: var(--ink-2); }
   .paths { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 4px 0 14px; }
@@ -1678,18 +1681,32 @@ function addWfRowTo(k) {
   if ((sp ? spWfRows : wfRows) >= WF_MAX) return 0;
   const n = sp ? ++spWfRows : ++wfRows;
   const g = $(sp ? 'spWfGrid' : 'wfGrid'), who = sp ? 'Their windfall ' : 'Windfall ';
-  if (n === 1) g.insertAdjacentHTML('beforeend', '<div class="debthead">What</div><div class="debthead">Amount</div><div class="debthead">Month</div><div class="debthead">Year</div><div class="debthead">Fund the Roth IRA?</div>');
+  if (n === 1) g.insertAdjacentHTML('beforeend', '<div class="debthead">What</div><div class="debthead">Amount</div><div class="debthead">Month</div><div class="debthead">Year</div><div class="debthead">Fund the Roth IRA?</div><div class="debthead"></div>');
   const months = MONTH_NAMES.map((m, i) => '<option value="' + (i + 1) + '">' + m.slice(0, 3) + '</option>').join('');
   g.insertAdjacentHTML('beforeend',
     '<input id="' + k + n + 'What" type="text" maxlength="40" placeholder="' + (n === 1 ? 'Inheritance' : who + n) + '" class="debtwhat" aria-label="' + who + n + ' — what">' +
     '<div class="inputrow"><span class="prefix">$</span><input id="' + k + n + 'Amt" type="text" inputmode="numeric" placeholder="amount" aria-label="' + who + n + ' — amount"></div>' +
     '<select id="' + k + n + 'Mo" aria-label="' + who + n + ' — month">' + months + '</select>' +
     '<input id="' + k + n + 'Year" type="text" inputmode="numeric" placeholder="' + (CUR_YEAR + 1) + '" aria-label="' + who + n + ' — year">' +
-    '<label class="wfroth"><input type="checkbox" id="' + k + n + 'Roth"> Roth IRA first</label>');
+    '<label class="wfroth"><input type="checkbox" id="' + k + n + 'Roth"> Roth IRA first</label>' +
+    '<button type="button" class="rowdel" id="' + k + n + 'Del" data-k="' + k + '" data-n="' + n + '" aria-label="Remove ' + who.toLowerCase() + n + '" title="Remove this windfall">✕ Remove</button>');
   $(k + n + 'Amt').addEventListener('blur', e => fmtField(e.target));
   if ((sp ? spWfRows : wfRows) >= WF_MAX) $(sp ? 'addSpWfRow' : 'addWfRow').style.display = 'none';
   return n;
 }
+// Remove one windfall row: later rows move up a place (ids stay wf1…wfN for save/load), the last row's elements go.
+function removeWfRow(k, n) {
+  const sp = k === 'spwf', total = sp ? spWfRows : wfRows;
+  if (!(n >= 1 && n <= total)) return;
+  for (let i = n; i < total; i++) WF_KEYS.forEach(key => { const a = $(k + i + key), b = $(k + (i + 1) + key); if (key === 'Roth') a.checked = b.checked; else a.value = b.value; });
+  WF_KEYS.forEach(key => { const el = $(k + total + key); (key === 'Amt' ? el.closest('.inputrow') : key === 'Roth' ? el.closest('label') : el).remove(); });
+  $(k + total + 'Del').remove();
+  if (sp) spWfRows--; else wfRows--;
+  if ((sp ? spWfRows : wfRows) === 0) $(sp ? 'spWfGrid' : 'wfGrid').innerHTML = '';   // no rows left: drop the header too
+  $(sp ? 'addSpWfRow' : 'addWfRow').style.display = '';
+  renderSummary(); try { saveForm(); } catch (e) {}
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.rowdel[data-k]'); if (b) removeWfRow(b.dataset.k, parseInt(b.dataset.n, 10)); });
 function addWfRow() { return addWfRowTo('wf'); }
 function addSpWfRow() { return addWfRowTo('spwf'); }
 function readWindfalls() {   // [{what, amt, month, year, rothFirst, owner}]
