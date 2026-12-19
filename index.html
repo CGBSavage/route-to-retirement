@@ -2106,6 +2106,7 @@ function simulate(inp, retireAge, claimAge, order) {
     const wf = windfallIn(inp, year, age, spouseAge, working || spWorking), windfall = wf.total;
 
     let payoffOut = 0;
+    let rothPayIn = 0, rothWfIn = 0;   // this year's Roth IRA money: from pay, and from a "Roth first" windfall
     let tspIn = 0, tspGrow, tspWd = 0, spWd = 0, otherWd = 0, otherIn = 0, shortfall = 0, tax = 0, contribUsed = 0, drawdownUsed = 0, spRothSaved = 0, taxOrdBase = 0, conv = 0, alLump = 0;
     if (working) {
       const sal = inp.salary * Math.pow(1 + inp.salGrowth, t);
@@ -2150,7 +2151,7 @@ function simulate(inp, retireAge, claimAge, order) {
       let uncovered = 0;
       if (drawdown > 0) { const got = takeOther(drawdown); uncovered += drawdown - got; drawdown = got; }
       otherIn = contrib + windfall - drawdown;
-      contribUsed = contrib; drawdownUsed = drawdown;
+      contribUsed = contrib; drawdownUsed = drawdown; rothPayIn = rothMe; rothWfIn = wf.rothMe;
       if (payoffDue) payoffOut = takeOther(payoffDue);
       if (purch.cash > 0) uncovered += purch.cash - takeOther(purch.cash);
       shortfall = uncovered;
@@ -2294,7 +2295,7 @@ function simulate(inp, retireAge, claimAge, order) {
                 mySS, spSS, spInc: spInc + spWork + alLump, sideInc: spInc, spWork,
                 tspWd: tspWd + spWd, ownTspWd: tspWd, spWd, otherWd, spending, tax, debtPay, debtLeft, payoffOut, windfall, shortfall,
                 saved: working ? 0 : otherIn + spRothSaved + alLump,   // retired-year surplus reinvested (incl. spouse Roth, leave payout)
-                contribUsed, drawdown: drawdownUsed,   // working-year savings actually credited / pulled out (after the paycheck cap)
+                contribUsed, drawdown: drawdownUsed, rothIn: rothPayIn, rothWf: rothWfIn,   // working-year savings actually credited / pulled out (after the paycheck cap)
                 purchCash: purch.cash, purchPay: purch.pay, health, qcd, conv, alLump, taxOrd: taxOrdBase + tspWd + spWd, t,
                 tsp: tsp + sp401k, ownTsp: tsp, sp401k, other, roth, rothMine, rothSp, taxb, buckets: buckets.map(b => b.bal),
                 total: tsp + sp401k + other, netWorth: tsp + sp401k + other - debtLeft });
@@ -2597,12 +2598,22 @@ function rothImpactHtml(best) {
   const i = INP;
   if (!best || i.retired) return '';
   if (i.rothIRA > 0) {
-    const without = simulate(Object.assign({}, i, { rothIRA: 0, rothMaxOn: false, saveYr: i.otherContrib + i.spRothContrib + i.investAdd }), best.retireAge, best.claimAge, best.order);
+    const without = simulate(Object.assign({}, i, { rothIRA: 0, rothMaxOn: false, saveYr: i.otherContrib + i.spRothContrib + i.investAdd, windfalls: i.windfalls.map(w => Object.assign({}, w, { rothFirst: false })) }), best.retireAge, best.claimAge, best.order);
     const lastW = arr => [...arr].reverse().find(r => r.working);   // balance you retire with = end of the last working year
     const atRet = lastW(best.rows), atRetW = lastW(without.rows);
     const rothAtRet = atRet ? atRet.rothMine : i.rothBal, rothW = atRetW ? atRetW.rothMine : i.rothBal;
+    // What pay actually managed to put in, year by year (the engine caps savings at what's left after spending).
+    const wrows = best.rows.filter(r => r.working), payIn = wrows.reduce((a, r) => a + (r.rothIn || 0), 0), wfIn = wrows.reduce((a, r) => a + (r.rothWf || 0), 0);
+    if (!wrows.length) return '';   // retiring this year: no working years left to talk about
+    const payYears = wrows.filter(r => !(r.rothWf > 0)).length, plannedPay = i.rothIRA * payYears;
+    if (plannedPay > 0 && payIn < 0.5 * plannedPay) {
+      const perYr = payYears ? payIn / payYears : 0;
+      return '<p class="hustle">🌱 <b>Your Roth IRA habit:</b> you planned ' + fmt$(i.rothIRA) + ' a year, but after spending your pay only stretches to about <b>' + fmt$(Math.round(perYr)) + ' a year</b> of it over your ' + payYears + ' working year' + (payYears === 1 ? '' : 's') + (wfIn > 0 ? ' not covered by a windfall' : '') + ' — so it adds only about ' + fmt$(Math.max(0, rothAtRet - rothW)) + ' of tax-free money by ' + best.retireAge + '.' +
+        (wfIn > 0 ? ' The windfall years (' + rothWindfallYears(i, 'me').join(', ') + ') do fund it in full.' : '') + ' If you really are putting ' + fmt$(i.rothIRA) + ' a year in, the take-home pay (step 1) or spending-now (step 4) figure is off — the savings note above shows what the plan thinks is left each year.</p>';
+    }
     let tail;
-    if (best.ok && without.ok) tail = 'and leaves about <b>' + fmt$(Math.max(0, best.endBal - without.endBal)) + ' more</b> at ' + i.horizon + ' than skipping it.';
+    const diff = best.endBal - without.endBal;
+    if (best.ok && without.ok) tail = diff < 500 ? 'and at ' + i.horizon + ' the money comes out about the same either way (it mostly changes which account it sits in and what\'s taxed).' : 'and leaves about <b>' + fmt$(diff) + ' more</b> at ' + i.horizon + ' than skipping it.';
     else if (best.ok && !without.ok) tail = '— and <b>without it this plan would run out around age ' + without.lastsTo + '</b>.';
     else tail = 'and stretches the money from age ' + without.lastsTo + ' to ' + best.lastsTo + '.';
     const nWork = best.rows.filter(r => r.working).length;   // working years still ahead, this one included
