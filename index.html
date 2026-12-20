@@ -1149,7 +1149,7 @@ const DRIVE_ON = (function () {
       <div class="field sp-notyet" id="spStartWrap" style="display:none">
         <label for="spSSStart">Age they plan to start</label>
         <div class="inputrow"><input id="spSSStart" type="text" inputmode="numeric" value="62"><span class="suffix">years</span></div>
-        <div class="help">Any age from 62 to 70. The plan below shows how other start ages would turn out.</div>
+        <div class="help">Any age from 62 to 70. If they're already past that age, the plan starts it now, at the amount for their current age. The plan below shows how other start ages would turn out.</div>
       </div>
     </div>
     <h3 class="subhead">Their savings and pension</h3>
@@ -1979,7 +1979,9 @@ function readInputs() {
     // when not yet drawing, spSS is their estimate at 67; 62/70 default to the usual ratios
     spSSFRA: numOr('spSS', 0), spSS62: numOr('spSS62', numOr('spSS', 0) * 0.70), spSS70: numOr('spSS70', numOr('spSS', 0) * 1.24),
     // Already drawing → treat benefits as active from today; otherwise use the planned start age.
-    spSSStart: $('spNow').value === 'yes' ? numOr('spAge', 0) : Math.max(62, Math.min(70, numOr('spSSStart', 62))),
+    // Not drawing yet and already past the start age entered? They'd be filing now, at today's age's amount — so the start age is
+    // floored at their current age (and capped at 70, where delayed credits stop).
+    spSSStart: $('spNow').value === 'yes' ? numOr('spAge', 0) : Math.max(62, Math.min(70, Math.max(numOr('spSSStart', 62), numOr('spAge', 0)))),
     spTakeHome: numOr('spTakeHome', 0), spRetireAge: numOr('spRetireAge', 65),
     sp401k: numOr('sp401k', 0), sp401kContrib: numOr('sp401kContrib', 0),
     spRoth: numOr('spRoth', 0), spRothMaxOn: $('spRothMaxOn').checked, spRothContrib: $('spRothMaxOn').checked ? rothMax(numOr('spAge', 0)) : numOr('spRothContrib', 0), spRothStart: numOr('spRothStart', CUR_YEAR),
@@ -2073,21 +2075,26 @@ function purchaseFlows(inp, year) {
   return { cash, pay, owed };
 }
 
-function ssMonthlyAt(inp, claimAge) {
-  if (claimAge <= 62) return inp.ss62;
-  if (claimAge >= 70) return inp.ss70;
-  if (claimAge <= FRA) return inp.ss62 + (inp.ssFRA - inp.ss62) * (claimAge - 62) / (FRA - 62);
-  return inp.ssFRA + (inp.ss70 - inp.ssFRA) * (claimAge - FRA) / (70 - FRA);
+// Between 62 and 67 the benefit follows SSA's reduction schedule — 5/9 of 1% a month for the first 36 months before full
+// retirement age, 5/12 of 1% a month beyond — scaled so the entered (or defaulted) age-62 figure is honoured: with FRA 67 that
+// schedule is 30% at 62, 25% at 63, 20% at 64, 13.3% at 65, 6.7% at 66. Past 67, delayed credits are 8% a year, straight.
+function ssReduceShare(claimAge) {   // how much of the full 62→67 reduction still applies at this claim age (1 at 62, 0 at 67)
+  const m = Math.max(0, Math.min((FRA - 62) * 12, Math.round((FRA - claimAge) * 12)));
+  const pct = Math.min(m, 36) * 5 / 9 + Math.max(0, m - 36) * 5 / 12, full = 36 * 5 / 9 + Math.max(0, (FRA - 62) * 12 - 36) * 5 / 12;
+  return pct / full;
 }
+function ssBetween(s62, fra, s70, claimAge) {
+  if (claimAge <= 62) return s62;
+  if (claimAge >= 70) return s70;
+  if (claimAge <= FRA) return fra - (fra - s62) * ssReduceShare(claimAge);
+  return fra + (s70 - fra) * (claimAge - FRA) / (70 - FRA);
+}
+function ssMonthlyAt(inp, claimAge) { return ssBetween(inp.ss62, inp.ssFRA, inp.ss70, claimAge); }
 
 // spouse's benefit at a claim age: their monthly check if already drawing, else interpolated from their 62/67/70 estimates
 function spSSMonthlyAt(inp, claimAge) {
   if (inp.spDrawingNow) return inp.spSS;
-  const fra = inp.spSSFRA, s62 = inp.spSS62, s70 = inp.spSS70;
-  if (claimAge <= 62) return s62;
-  if (claimAge >= 70) return s70;
-  if (claimAge <= FRA) return s62 + (fra - s62) * (claimAge - 62) / (FRA - 62);
-  return fra + (s70 - fra) * (claimAge - FRA) / (70 - FRA);
+  return ssBetween(inp.spSS62, inp.spSSFRA, inp.spSS70, claimAge);
 }
 
 function pensionInfo(inp, retireAge) {
@@ -2152,7 +2159,10 @@ function simulate(inp, retireAge, claimAge, order) {
   let yearNow = CUR_YEAR;
   const rothOpen = (start) => yearNow >= (start > 0 ? start : CUR_YEAR) + 5;
   let sp401k = inp.hasSpouse ? inp.sp401k : 0;          // spouse's pre-tax account (401k/403b/trad. IRA) — its own RMD clock
-  const spSSAtClaim = inp.hasSpouse ? spSSMonthlyAt(inp, inp.spSSStart) * 12 : 0;
+  let spSSAtClaim = inp.hasSpouse ? spSSMonthlyAt(inp, inp.spSSStart) * 12 : 0;
+  // Earnings-test withholding before 67 isn't lost: at full retirement age SSA recomputes the benefit as if it had been claimed
+  // that many months later. Months-equivalent withheld are tracked here and the base benefit is raised once, at 67.
+  let myHeldMo = 0, spHeldMo = 0, myRecomputed = false, spRecomputed = false, myBase = ssAnnualAtClaim;
   let runout = null;
   let payoffFunded = false, payoffSkipped = false;   // early loan payoff: did it actually happen?
   const rows = [];
@@ -2182,15 +2192,17 @@ function simulate(inp, retireAge, claimAge, order) {
     let supp = (!working && pen.suppEligible && age < 62) ? pen.suppMo * 12 : 0;
     // (already retired: pension already reflects past COLAs, so raises count only from now, and only from 62)
     const pension = (!working && (!pen.deferred || age >= pen.startAge)) ? pen.net * Math.pow(1 + inp.fersCola, Math.max(0, age - Math.max(62, inp.retired ? inp.curAge : 0))) : 0;
+    if (!inp.retired && age >= FRA && myHeldMo > 0 && !myRecomputed) { myRecomputed = true; myBase = ssMonthlyAt(inp, Math.min(FRA, claimAge + myHeldMo / 12)) * 12; }
     let mySS = (inp.retired && inp.ssNow > 0) ? inp.ssNow * 12 * Math.pow(1 + inp.ssCola, t)
-             : age >= claimAge ? ssAnnualAtClaim * Math.pow(1 + inp.ssCola, age - claimAge) : 0;
-    if (earnCut > 0) { const c1 = Math.min(supp, earnCut); supp -= c1; earnCut -= c1; const c2 = Math.min(mySS, earnCut); mySS -= c2; earnCut -= c2; }
+             : age >= claimAge ? myBase * Math.pow(1 + inp.ssCola, age - claimAge) : 0;
+    if (earnCut > 0) { const c1 = Math.min(supp, earnCut); supp -= c1; earnCut -= c1; const c2 = Math.min(mySS, earnCut); if (c2 > 0 && mySS > 0) myHeldMo += Math.min(12, c2 / (mySS / 12)); mySS -= c2; earnCut -= c2; }
     const spDrawing = inp.hasSpouse && spouseAge >= inp.spSSStart;
     const spColaYears = Math.max(0, t - Math.max(0, inp.spSSStart - inp.spAge));
+    if (spDrawing && spouseAge >= FRA && spHeldMo > 0 && !spRecomputed) { spRecomputed = true; spSSAtClaim = spSSMonthlyAt(inp, Math.min(FRA, inp.spSSStart + spHeldMo / 12)) * 12; }
     let spSS = spDrawing ? spSSAtClaim * Math.pow(1 + inp.ssCola, spColaYears) : 0;
     // The earnings test applies to a spouse too: still working (take-home entered, before their stop age) and
     // under FRA, $1 of every $2 of pay over the limit is withheld. Gross pay isn't entered, so take-home × 1.3 stands in.
-    if (spSS > 0 && inp.spTakeHome > 0 && spouseAge < inp.spRetireAge && spouseAge < FRA) spSS = Math.max(0, spSS - Math.max(0, inp.spTakeHome * 12 * 1.3 - earnLimit) / 2);
+    if (spSS > 0 && inp.spTakeHome > 0 && spouseAge < inp.spRetireAge && spouseAge < FRA) { const cut = Math.min(spSS, Math.max(0, inp.spTakeHome * 12 * 1.3 - earnLimit) / 2); if (cut > 0) spHeldMo += Math.min(12, cut / (spSS / 12)); spSS -= cut; }
     // a second pension of your own (military, a prior job): starts at pen2Age (or already coming in)
     const pen2On = inp.pen2Mo > 0 && age >= inp.pen2Age;
     const pen2 = pen2On ? inp.pen2Mo * 12 * (inp.pen2Cola ? Math.pow(1 + inp.fersCola, Math.max(0, t - Math.max(0, inp.pen2Age - inp.curAge))) : 1) : 0;
@@ -4929,7 +4941,7 @@ function dvQuestions(place) {   // one question at a time; each mirrors one clas
     { id: 'spSS', ask: () => $('spNow').value === 'yes' ? 'Their monthly check' : 'Their estimated monthly benefit at 67', prefix: '$', when: sp, help: () => $('spNow').value === 'yes' ? 'The amount they get each month. 0 if they won\'t get Social Security.' : 'From their Statement at ssa.gov/myaccount — the full-retirement-age amount. 0 if they won\'t get Social Security.' },
     { id: 'spSS62', ask: 'Their benefit at 62 (optional)', prefix: '$', when: notYet, help: 'Blank = about 70% of the age-67 amount.' },
     { id: 'spSS70', ask: 'Their benefit at 70 (optional)', prefix: '$', when: notYet, help: 'Blank = about 124% of the age-67 amount.' },
-    { id: 'spSSStart', ask: 'Age they plan to start Social Security', suffix: 'years', when: notYet, help: 'Any age from 62 to 70.' },
+    { id: 'spSSStart', ask: 'Age they plan to start Social Security', suffix: 'years', when: notYet, help: 'Any age from 62 to 70. If they\'re already past it, the plan starts it now, at the amount for their current age.' },
     { id: 'sp401k', ask: 'Their 401(k), 403(b) or traditional IRA balance', prefix: '$', when: sp, help: 'Pre-tax money — taxed when withdrawn, like your TSP. 0 if none.' },
     { id: 'sp401kContrib', ask: 'Added to it per year while they work (theirs + employer)', prefix: '$', when: work },
     { id: 'spRoth', ask: 'Their Roth IRA balance', prefix: '$', when: sp, help: 'Tax-free money, drawn last. 0 if none.' },
