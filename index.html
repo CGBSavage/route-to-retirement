@@ -889,10 +889,10 @@ const DRIVE_ON = (function () {
         <div class="inputrow"><span class="prefix">$</span><input id="ssFRA" type="text" inputmode="numeric" placeholder="2,200"></div>
         <div class="help">Age 67 is "full retirement age" for anyone born in 1960 or later.</div>
       </div>
-      <div class="field">
-        <label for="ss62">Monthly benefit at age 62</label>
+      <div class="field" id="ss62Field">
+        <label for="ss62" id="ss62Label">Monthly benefit at age 62</label>
         <div class="inputrow"><span class="prefix">$</span><input id="ss62" type="text" inputmode="numeric" placeholder="1,540"></div>
-        <div class="help">Leave blank and we'll estimate it (about 70% of the age-67 amount).</div>
+        <div class="help" id="ss62Help">Leave blank and we'll estimate it (about 70% of the age-67 amount).</div>
       </div>
       <div class="field">
         <label for="ss70">Monthly benefit at age 70</label>
@@ -1136,10 +1136,10 @@ const DRIVE_ON = (function () {
         <div class="inputrow"><span class="prefix">$</span><input id="spSS" type="text" inputmode="numeric" value="0"></div>
         <div class="help" id="spSSHelp">The amount they get each month. Enter 0 if they won't get Social Security.</div>
       </div>
-      <div class="field sp-notyet" style="display:none">
-        <label for="spSS62">Their benefit at 62 (optional)</label>
+      <div class="field sp-notyet" style="display:none" id="spSS62Field">
+        <label for="spSS62" id="spSS62Label">Their benefit at 62 (optional)</label>
         <div class="inputrow"><span class="prefix">$</span><input id="spSS62" type="text" inputmode="numeric" placeholder="auto"></div>
-        <div class="help">Blank = about 70% of the age-67 amount.</div>
+        <div class="help" id="spSS62Help">Blank = about 70% of the age-67 amount.</div>
       </div>
       <div class="field sp-notyet" style="display:none">
         <label for="spSS70">Their benefit at 70 (optional)</label>
@@ -1952,7 +1952,7 @@ function readInputs() {
     rothBal: numOr('rothBal', 0), rothMaxOn: $('rothMaxOn').checked, rothTopUp: $('rothTopUp').checked, rothIRA: $('rothMaxOn').checked ? rothMax(numOr('curAge', 0)) : numOr('rothIRA', 0),   // Roth IRA balance + yearly addition while working
     rothStart: numOr('rothStart', CUR_YEAR),               // first contribution year → 5-year rule
     ssFRA: num('ssFRA'),
-    ss62: numOr('ss62', num('ssFRA') * 0.70),
+    ss62: ssEarlyAnchor(num('ss62'), num('ssFRA'), ssEarlyAge(num('curAge'))),   // the early box is "at 62", or "if you start now" once past 62
     ss70: numOr('ss70', num('ssFRA') * 1.24),
     spendMo: num('spendMo'),
     spendNow: num('spendNow'),   // NaN when blank; used for the 'now' anchor and checks only
@@ -1977,7 +1977,7 @@ function readInputs() {
     spAge: numOr('spAge', 0), spSS: numOr('spSS', 0),
     spDrawingNow: $('spNow').value === 'yes',
     // when not yet drawing, spSS is their estimate at 67; 62/70 default to the usual ratios
-    spSSFRA: numOr('spSS', 0), spSS62: numOr('spSS62', numOr('spSS', 0) * 0.70), spSS70: numOr('spSS70', numOr('spSS', 0) * 1.24),
+    spSSFRA: numOr('spSS', 0), spSS62: ssEarlyAnchor(num('spSS62'), numOr('spSS', 0), ssEarlyAge(numOr('spAge', 0))), spSS70: numOr('spSS70', numOr('spSS', 0) * 1.24),
     // Already drawing → treat benefits as active from today; otherwise use the planned start age.
     // Not drawing yet and already past the start age entered? They'd be filing now, at today's age's amount — so the start age is
     // floored at their current age (and capped at 70, where delayed credits stop).
@@ -2090,6 +2090,19 @@ function ssBetween(s62, fra, s70, claimAge) {
   return fra + (s70 - fra) * (claimAge - FRA) / (70 - FRA);
 }
 function ssMonthlyAt(inp, claimAge) { return ssBetween(inp.ss62, inp.ssFRA, inp.ss70, claimAge); }
+// The "early" Social Security box: under 62 it asks for the age-62 amount; from 62 on, SSA's Statement no longer shows a 62
+// figure, so it asks what they'd get starting now, at their current age (hidden from 67, where only 67 and 70 matter).
+// The engine keeps a 62 anchor for the reduction curve; when the box holds a current-age figure, the anchor is solved from it.
+function ssEarlyAge(age) { return Math.min(FRA, Math.max(62, Math.floor(age || 0))); }
+function ssEarlyAnchor(entered, fra, earlyAge) {
+  if (isNaN(entered) || earlyAge >= FRA) return fra * 0.70;
+  if (earlyAge <= 62) return entered;
+  return fra - (fra - entered) / ssReduceShare(earlyAge);
+}
+function ssEarlyLabel(age, whose) {   // whose: '' for you, 'Their ' for the spouse
+  const a = ssEarlyAge(age);
+  return a > 62 ? (whose ? 'Their benefit if they start now, at ' + a : 'Monthly benefit if you start now, at ' + a) : (whose ? 'Their benefit at 62' : 'Monthly benefit at 62');
+}
 
 // spouse's benefit at a claim age: their monthly check if already drawing, else interpolated from their 62/67/70 estimates
 function spSSMonthlyAt(inp, claimAge) {
@@ -3683,9 +3696,20 @@ function loadForm() {
   setSaveStatus('Loaded ' + count + ' saved entries' + (o.savedAt ? ' from ' + new Date(o.savedAt).toLocaleString() : '') + '.');
 }
 $('hasSpouse').addEventListener('change', e => { $('spouseFields').style.display = e.target.checked ? '' : 'none'; });
+function syncSsEarly() {
+  const a = ssEarlyAge(num('curAge'));
+  $('ss62Field').style.display = a >= FRA ? 'none' : '';
+  $('ss62Label').textContent = ssEarlyLabel(num('curAge'), '');
+  $('ss62Help').textContent = a > 62 ? 'Your Statement shows this as the amount at your current age. Leave blank and we\'ll estimate it from the age-67 figure.'
+                                     : 'Leave blank and we\'ll estimate it (about 70% of the age-67 amount).';
+}
 function syncSpouseSS() {
   const drawing = $('spNow').value === 'yes';
   document.querySelectorAll('.sp-notyet').forEach(d => d.style.display = drawing ? 'none' : '');
+  const spEarly = ssEarlyAge(numOr('spAge', 0));
+  if (!drawing && spEarly >= FRA) $('spSS62Field').style.display = 'none';
+  $('spSS62Label').textContent = ssEarlyLabel(numOr('spAge', 0), 'Their ') + ' (optional)';
+  $('spSS62Help').textContent = spEarly > 62 ? 'Their Statement shows this as the amount at their current age. Blank = estimated from the age-67 amount.' : 'Blank = about 70% of the age-67 amount.';
   $('spSSLabel').textContent = drawing ? 'Their monthly check' : 'Their estimated monthly benefit at 67';
   $('spSSHelp').textContent = drawing
     ? 'The amount they get each month. Enter 0 if they won\'t get Social Security.'
@@ -3970,7 +3994,7 @@ function applyForm(o) {    // mirror of loadForm, from an object
   if ($('alHow').value !== 'enter' && $('alHow').value !== 'project') $('alHow').value = numOr('alHrs', 0) > 0 && !(numOr('alNow', 0) > 0) ? 'enter' : 'project';
   setPath(o.path || 'working');
   DEMO_KIND = o.demo || null;
-  syncSpouseSS(); syncPayoff(); syncGrowthNote(); syncTakeHomeHint(); syncSpendAnchor(); syncConv(); renderSummary();
+  syncSpouseSS(); syncSsEarly(); syncPayoff(); syncGrowthNote(); syncTakeHomeHint(); syncSpendAnchor(); syncConv(); renderSummary();
   try { saveForm(); } catch (e) {}
 }
 // "Keep the whole tool" download: only offered on the real website (the artifact sandbox blocks
@@ -4402,9 +4426,10 @@ $('estSS').addEventListener('click', () => {
   const sal = numOr('salary', 0);
   if (!(sal > 0)) { $('estSSNote').textContent = 'Enter your current pay in step 1 first (for the not-career path, the pay you\'ll earn as a career employee).'; return; }
   const e = estimateSSFromPay(sal);
-  $('ssFRA').value = e.fra.toLocaleString('en-US'); $('ss62').value = e.at62.toLocaleString('en-US'); $('ss70').value = e.at70.toLocaleString('en-US');
+  const ea = ssEarlyAge(num('curAge')), early = ea > 62 ? Math.round(ssBetween(e.at62, e.fra, e.at70, ea) / 10) * 10 : e.at62;
+  $('ssFRA').value = e.fra.toLocaleString('en-US'); $('ss62').value = early.toLocaleString('en-US'); $('ss70').value = e.at70.toLocaleString('en-US');
   ['ssFRA','ss62','ss70'].forEach(id => $(id).dispatchEvent(new Event('input', { bubbles: true })));
-  $('estSSNote').textContent = 'Filled in: about ' + fmt$(e.fra) + '/mo at 67 (' + fmt$(e.at62) + ' at 62, ' + fmt$(e.at70) + ' at 70), assuming a steady career at ' + fmt$(sal) + '/yr. Rough — replace with your Statement or Quick Calculator numbers when you have them.';
+  $('estSSNote').textContent = 'Filled in: about ' + fmt$(e.fra) + '/mo at 67 (' + fmt$(early) + ' at ' + ea + ', ' + fmt$(e.at70) + ' at 70), assuming a steady career at ' + fmt$(sal) + '/yr. Rough — replace with your Statement or Quick Calculator numbers when you have them.';
 });
 
 // "From your Personal Statement of Benefits": yearly figures → career year, pay, health premium, TSP %, basic pay for High-3,
@@ -4498,6 +4523,7 @@ function syncRothMax() {
 }
 ['rothMaxOn', 'spRothMaxOn', 'rothTopUp'].forEach(id => $(id).addEventListener('change', () => { syncRothMax(); renderSummary(); try { saveForm(); } catch (e) {} }));
 ['curAge', 'spAge'].forEach(id => $(id).addEventListener('input', syncRothMax));
+$('curAge').addEventListener('input', syncSsEarly); $('spAge').addEventListener('input', syncSpouseSS); syncSsEarly();
 document.addEventListener('click', e => { if (e.target && e.target.id === 'orderSwitch') { $('drawOrder').value = e.target.dataset.order === 'other' ? 'other' : 'tsp'; $('goBtn').click(); } });
 document.addEventListener('click', e => { if (e.target && e.target.id === 'goSpend') { $('spendNow').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('spendNow').focus(); } });
 
@@ -4919,7 +4945,8 @@ function dvQuestions(place) {   // one question at a time; each mirrors one clas
   if (place === 'square') { const p2 = () => numOr('pen2Mo', 0) > 0;
     return [
     { id: 'ssFRA', ask: 'Your Social Security at 67, per month', prefix: '$', help: 'From your Statement at ssa.gov/myaccount. Age 67 is full retirement age for anyone born in 1960 or later.', extra: '<div class="dv-btns" style="margin-top:8px"><button type="button" class="dv-btn ghost" data-act="estSS">No Statement handy? Estimate it from my pay</button></div>' },
-    { id: 'ss62', ask: 'At 62 (optional)', prefix: '$', help: 'Blank and the plan uses about 70% of the age-67 amount.' },
+    { id: 'ss62', ask: () => ssEarlyAge(num('curAge')) > 62 ? 'If you start now, at ' + ssEarlyAge(num('curAge')) + ' (optional)' : 'At 62 (optional)', prefix: '$', when: () => ssEarlyAge(num('curAge')) < FRA,
+      help: () => ssEarlyAge(num('curAge')) > 62 ? 'Your Statement shows this as the amount at your current age. Blank and the plan estimates it from the age-67 figure.' : 'Blank and the plan uses about 70% of the age-67 amount.' },
     { id: 'ss70', ask: 'At 70 (optional)', prefix: '$', help: 'Blank and the plan uses about 124% of the age-67 amount.' },
     { id: 'high3', ask: 'High-3 average salary (optional)', prefix: '$', help: 'Basic pay only, averaged over your best three years. Blank is fine — the plan grows your pay to retirement for you.' },
     { id: 'boughtYrs', ask: 'Military or temporary time you\'ve bought back (optional)', suffix: 'years', mode: 'decimal', help: 'Years with a deposit paid, so they count toward your pension. 0 if none.' },
@@ -4939,7 +4966,8 @@ function dvQuestions(place) {   // one question at a time; each mirrors one clas
     { id: 'spRetireAge', ask: 'Age they plan to stop working', suffix: 'years', when: work, help: 'Their paycheck counts as household income until then.' },
     { id: 'spNow', kind: 'select', ask: 'Are they getting Social Security now?', opts: () => dvOpts('spNow'), when: sp },
     { id: 'spSS', ask: () => $('spNow').value === 'yes' ? 'Their monthly check' : 'Their estimated monthly benefit at 67', prefix: '$', when: sp, help: () => $('spNow').value === 'yes' ? 'The amount they get each month. 0 if they won\'t get Social Security.' : 'From their Statement at ssa.gov/myaccount — the full-retirement-age amount. 0 if they won\'t get Social Security.' },
-    { id: 'spSS62', ask: 'Their benefit at 62 (optional)', prefix: '$', when: notYet, help: 'Blank = about 70% of the age-67 amount.' },
+    { id: 'spSS62', ask: () => ssEarlyLabel(numOr('spAge', 0), 'Their ') + ' (optional)', prefix: '$', when: () => notYet() && ssEarlyAge(numOr('spAge', 0)) < FRA,
+      help: () => ssEarlyAge(numOr('spAge', 0)) > 62 ? 'Their Statement shows this as the amount at their current age. Blank = estimated from the age-67 amount.' : 'Blank = about 70% of the age-67 amount.' },
     { id: 'spSS70', ask: 'Their benefit at 70 (optional)', prefix: '$', when: notYet, help: 'Blank = about 124% of the age-67 amount.' },
     { id: 'spSSStart', ask: 'Age they plan to start Social Security', suffix: 'years', when: notYet, help: 'Any age from 62 to 70. If they\'re already past it, the plan starts it now, at the amount for their current age.' },
     { id: 'sp401k', ask: 'Their 401(k), 403(b) or traditional IRA balance', prefix: '$', when: sp, help: 'Pre-tax money — taxed when withdrawn, like your TSP. 0 if none.' },
@@ -5407,7 +5435,7 @@ function dvDerived(q) {   // what the plan worked out from an answer, in a line
     if (q.id === 'sickHrs' && i.sickHrs > 0) return 'With 104 more hours a year until you retire, that adds to your pension computation (2,087 hours = 1 year).';
     if (q.id === 'spendNow') { const a = $('spendAnchor'); return a && a.textContent.trim() ? a.textContent.trim() : ''; }
     if (q.id === 'fehbMo' && i.fehbOn && $('fehbUnit').value === 'pp' && i.fehbMo > 0) return 'That\'s about ' + fmt$(Math.round(i.fehbMo)) + ' a month.';
-    if (q.id === 'ssFRA') { const n = $('estSSNote'); if (n && n.textContent.trim()) return n.textContent.trim(); if (i.ssFRA > 0 && (isNaN(num('ss62')) || isNaN(num('ss70')))) return 'From that, the plan fills in about ' + fmt$(Math.round(i.ss62)) + ' at 62 and ' + fmt$(Math.round(i.ss70)) + ' at 70 unless you enter them.'; return ''; }
+    if (q.id === 'ssFRA') { const n = $('estSSNote'); if (n && n.textContent.trim()) return n.textContent.trim(); if (i.ssFRA > 0 && (isNaN(num('ss62')) || isNaN(num('ss70')))) { const ea = ssEarlyAge(i.curAge); return 'From that, the plan fills in about ' + (ea < FRA ? fmt$(Math.round(ssMonthlyAt(i, ea))) + ' at ' + ea + ' and ' : '') + fmt$(Math.round(i.ss70)) + ' at 70 unless you enter them.'; } return ''; }
     if (q.id === 'high3' && !(num('high3') > 0) && i.salary > 0) return 'Blank, so the plan uses your pay, grown ' + (i.salGrowth * 100).toFixed(1).replace(/\.0$/, '') + '% a year to retirement.';
     if (q.id === 'suppOverride' && isNaN(num('suppOverride')) && DV.cell) { const p = pensionInfo(i, DV.cell.retireAge); return p.suppEligible ? 'Retiring at ' + DV.cell.retireAge + ', the plan figures about ' + fmt$(Math.round(p.suppMo)) + ' a month until 62.' : 'Retiring at ' + DV.cell.retireAge + ', the plan says no supplement is payable (it needs MRA with 30 years, or 60 with 20, and ends at 62).'; }
     if (q.id === 'spRothMaxOn' && $('spRothMaxOn').checked) return 'That\'s ' + fmt$(rothMax(i.spAge || 0)) + ' this year at their age — filled in for you.';
