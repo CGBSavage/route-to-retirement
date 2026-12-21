@@ -534,6 +534,10 @@
   .dv-card .dv-btn { font-size: 15px; padding: 9px 14px; min-height: 44px; }
   .dv-fine { font-size: 13.5px; color: var(--muted); padding: 16px 14px 0; margin: 0; line-height: 1.45; }
   .dv-mini { display: grid; gap: 12px; margin-top: 8px; }
+  .dv-worth { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 16px; }
+  .dv-worth td { padding: 6px 0; border-bottom: 1px solid var(--line, #ddd); }
+  .dv-worth td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dv-worth .dv-worth-sum td { font-weight: 700; border-bottom: 2px solid var(--ink-2, #555); }
   .dv-mini label { font-size: 15.5px; margin-bottom: 3px; }
   .dv-rowbox { border: 1px solid var(--hairline); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
   .dv-rowbox .dv-rowhead { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 15px; color: var(--ink-2); }
@@ -5316,22 +5320,42 @@ function dvAlbumSvg() {
     dvTxt(315, 168, 7, '#8a7a60', 'ROUTE2RETIREMENT', ' letter-spacing="1.2"') + dvTxt(315, 182, 9, '#5a3a22', 'STAMP ALBUM', ' letter-spacing="2"') + dvTxt(315, 200, 8, '#8a7a60', n + ' OF 7') + '</svg>';
 }
 const DV_SCENES = { road: dvRoadSvg, po: dvPoSvg, house: dvHouseSvg, bank: dvBankSvg, clinic: dvClinicSvg, square: dvSquareSvg, spouse: dvSpouseSvg, look: dvLookSvg, mail: dvMailSvg, album: dvAlbumSvg };
+// Everything entered as a balance today, added up — a check on the entries, not a forecast. Loans are listed under it;
+// the home's value isn't entered anywhere, so "after loans" is not a full net worth and the panel says so.
+function dvWorth() {
+  const i = DV.inp; if (!i) return null;
+  const parts = [];
+  const add = (label, amt) => { if (amt > 0) parts.push({ label, amt }); };
+  add('TSP', i.tspBal);
+  add('Your Roth IRA', i.rothBal);
+  if (i.hasSpouse) { add('Spouse\'s 401(k) or IRA', i.sp401k); add('Spouse\'s Roth IRA', i.spRoth); }
+  add('Other savings', i.otherBal);
+  (i.invest || []).forEach(v => add(v.what, v.bal));
+  const debts = (i.debts || []).filter(d => d.bal > 0).map(d => ({ label: d.label || 'Loan', amt: d.bal }));
+  const total = parts.reduce((a, p) => a + p.amt, 0), owed = debts.reduce((a, d) => a + d.amt, 0);
+  return { parts, total, debts, owed, net: total - owed };
+}
 function dvLookSvg() {
-  const i = DV.inp, c = DV.cell;
+  const i = DV.inp, c = DV.cell, w = dvWorth();
   const ret = c ? String(c.retireAge) : '—', claim = c ? String(c.claimAge) : '—';
   const goalAge = i ? i.goalAge : 80, min = i && i.goalMin > 0 ? fmtK(i.goalMin) : '—', good = i && i.goalGood > i.goalMin ? fmtK(i.goalGood) : '';
+  // the carving must stay on the 140-wide board: estimate the width and squeeze long lines to fit (SVG textLength)
+  const carve = (txt) => { const est = txt.length * (7.2 * 0.62 + 0.8), fit = est > 126 ? ' textLength="126" lengthAdjust="spacingAndGlyphs" letter-spacing="0.2"' : ' letter-spacing="0.8"';
+    return '<text x="262" y="159.5" text-anchor="middle" font-size="7.2" font-weight="700"' + fit + ' fill="#3b2412" font-family="Charter, Georgia, serif">' + esc(txt) + '</text>'; };
   const sign = (x, w, l1, l2, label) => '<g class="dv-stop" data-act="ages" role="button" tabindex="0" aria-label="' + label + '"><rect class="dv-tap" x="' + (x - w / 2 - 4) + '" y="96" width="' + (w + 8) + '" height="98"/><rect x="' + (x - 1.5) + '" y="140" width="3" height="54" fill="#6b6b70"/>' +
     '<rect class="dv-sign" x="' + (x - w / 2) + '" y="100" width="' + w + '" height="42" rx="3" fill="#1f6b3a" stroke="#f4f4f1" stroke-width="2"/>' + dvTxt(x, 116, 8.5, '#f4f4f1', l1, ' letter-spacing="0.5"') + dvTxt(x, 135, 16, '#f4f4f1', l2) + '</g>';
-  return '<svg viewBox="0 0 375 240" width="375" height="240" role="img" aria-label="An overlook at dusk under a big pecan tree, with a bench and two road signs">' + DV_SKY +
-    '<rect width="375" height="240" fill="url(#dvSky)"/><circle cx="110" cy="112" r="16" fill="#fbe3a6" opacity="0.9"/>' +
+  return '<svg viewBox="0 0 375 280" width="375" height="280" role="img" aria-label="An overlook at dusk under a big pecan tree, with a bench and three road signs">' + DV_SKY +
+    '<rect width="375" height="280" fill="url(#dvSky)"/><g transform="translate(0,40)"><circle cx="110" cy="112" r="16" fill="#fbe3a6" opacity="0.9"/>' +
     '<path d="M0 132 Q 60 104 130 124 T 260 112 T 375 128 V160 H0 Z" fill="#3a4766"/><path d="M0 146 Q 90 122 170 144 T 375 140 V176 H0 Z" fill="#4a6346"/>' +
     '<path d="M0 158 Q 120 150 200 160 T 375 156 V168 Q 200 172 0 166 Z" fill="#9db7c9" opacity="0.5"/><rect y="166" width="375" height="74" fill="url(#dvGround)"/>' +
     '<rect y="192" width="375" height="14" fill="#a89a7c"/><path d="M0 199 H375 M30 192 V206 M80 192 V206 M140 192 V206 M200 192 V206 M260 192 V206 M320 192 V206" stroke="#7d6f55" stroke-width="1.2"/>' +
     dvPecan(318, 196, 1.35) +
     sign(50, 76, 'RETIRE', 'AT ' + esc(ret), 'Choose the retirement age') + sign(140, 92, 'SOCIAL SECURITY', 'AT ' + esc(claim), 'Choose the Social Security age') +
+    '<g class="dv-stop" data-act="worth" role="button" tabindex="0" aria-label="What you have today, added up"><rect class="dv-tap" x="196" y="92" width="132" height="58"/><rect x="260.5" y="138" width="3" height="14" fill="#6b6b70"/>' +
+    '<rect class="dv-sign" x="200" y="98" width="124" height="42" rx="3" fill="#6b4a2b" stroke="#f4f4f1" stroke-width="2"/>' + dvTxt(262, 113, 8, '#f4f4f1', 'SAVINGS TODAY', ' letter-spacing="0.5"') + dvTxt(262, 132, 15, '#f4f4f1', w && w.total > 0 ? esc(fmtK(w.total)) : '—') + '</g>' +
     '<g class="dv-stop" data-act="bench" role="button" tabindex="0" aria-label="Carve your targets into the bench"><rect class="dv-tap" x="186" y="146" width="150" height="60"/>' +
     '<rect x="198" y="180" width="4" height="22" fill="#4a3421"/><rect x="320" y="180" width="4" height="22" fill="#4a3421"/><rect class="dv-sign" x="192" y="172" width="140" height="9" rx="2" fill="#8b5a2b"/><rect class="dv-sign" x="192" y="150" width="140" height="13" rx="2" fill="#8b5a2b"/>' +
-    '<text x="262" y="159.5" text-anchor="middle" font-size="7.2" font-weight="700" letter-spacing="0.8" fill="#3b2412" font-family="Charter, Georgia, serif">AT ' + esc(String(goalAge)) + ' · AT LEAST ' + esc(min) + (good ? ' · COMFORT ' + esc(good) : '') + '</text></g>' + dvDillo(350, 232) + '</svg>';
+    carve('AT ' + String(goalAge) + ' · AT LEAST ' + min + (good ? ' · COMFORT ' + good : '')) + '</g>' + dvDillo(350, 232) + '</g></svg>';
 }
 function dvMailSvg() {
   const up = DV.cards.length > 0, who = DV.cards[0] && DV.cards[0].who;
@@ -5514,6 +5538,15 @@ function dvQuestionHtml(place) {
 function dvLookHtml() {
   const i = DV.inp, c = DV.cell;
   let html = '<h2>The overlook</h2><p id="dvLookStatus">' + (c ? 'From up here you can see where the plan stands at ' + i.goalAge + '. ' : '') + dvStatusText() + '</p>';
+  const w = dvWorth();
+  if (w && (w.parts.length || w.debts.length)) {
+    html += '<h3 id="dvWorthHead">On the sign — what you have today</h3><p class="help">Your entries added up, so you can check them against your statements. Not a forecast.</p><table class="dv-worth">' +
+      w.parts.map(p => '<tr><td>' + esc(p.label) + '</td><td>' + fmt$(p.amt) + '</td></tr>').join('') +
+      '<tr class="dv-worth-sum"><td>Savings today</td><td>' + fmt$(w.total) + '</td></tr>' +
+      (w.debts.length ? w.debts.map(d => '<tr><td>' + esc(d.label) + ' (owed)</td><td>−' + fmt$(d.amt) + '</td></tr>').join('') +
+        '<tr class="dv-worth-sum"><td>After loans</td><td>' + fmt$(w.net) + '</td></tr>' : '') + '</table>' +
+      (w.debts.length ? '<p class="help">The value of your home or land isn\'t entered anywhere, so "after loans" isn\'t your full net worth.</p>' : '');
+  }
   html += '<h3 id="dvBenchHead">Carved into the bench — what "enough" means to you</h3><p class="help">Both amounts in today\'s dollars. Leave the minimum blank and plans are judged on the money lasting instead.</p><div class="dv-mini">' +
     '<div><label for="dvq-goalAge">The age that matters most</label>' + dvCtl('goalAge', { suffix: 'years old', ask: 'The age that matters most' }) + '</div>' +
     '<div><label for="dvq-goalMin">Savings you must still have then</label>' + dvCtl('goalMin', { prefix: '$', ask: 'Savings you must still have then' }) + '</div>' +
@@ -5616,6 +5649,7 @@ function dvAct(act, btn) {
   else if (act === 'estSS') { try { $('estSS').click(); } catch (e) {} dvQueue(); dvRenderPanel(true); }
   else if (act === 'ages') { const s = $('dvRet'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus(); } else { const h = $('dvBenchHead'); if (h) h.scrollIntoView({ block: 'start' }); } }
   else if (act === 'bench') { const b = $('dvq-goalMin'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } }
+  else if (act === 'worth') { const h = $('dvWorthHead') || $('dvBenchHead'); if (h) h.scrollIntoView({ block: 'start' }); }
   else if (act === 'addInv') { addInvRow(); dvRenderPanel(false); focusNew('dvq-inv' + invRows + 'Bal'); }
   else if (act === 'addWf') { const k = btn.dataset.k || 'wf'; addWfRowTo(k); dvRenderPanel(false); focusNew('dvq-' + k + (k === 'spwf' ? spWfRows : wfRows) + 'Amt'); }
   else if (act === 'rmWf') { removeWfRow(btn.dataset.k || 'wf', parseInt(btn.dataset.n, 10)); dvRenderPanel(false); dvQueue(); }
