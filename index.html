@@ -175,6 +175,10 @@
     background: none; border: 1.5px solid var(--accent); color: var(--accent);
     font-size: 15px; font-weight: 600; padding: 7px 12px; border-radius: 8px; cursor: pointer;
   }
+  .demobar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin: 10px 0 14px;
+    padding: 10px 14px; border-radius: 10px; background: #fff4d6; color: #3b2e0e; border: 1px solid #e3c77a; font-size: 15.5px; line-height: 1.4; }
+  .demobar .ghostbtn { border-color: #8a6a1e; color: #3b2e0e; background: #fffaf0; }
+  #drive .demobar { margin: 0 12px 12px; }
   .debtgrid {
     display: grid; grid-template-columns: minmax(64px, auto) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
     gap: 10px 10px; align-items: center; padding-bottom: 4px;
@@ -600,6 +604,7 @@ const DRIVE_ON = (function () {
     <h1>Route2Retirement<small>The drive · a county road to your plan</small></h1>
     <a href="?classic" title="Switch back to the classic version of the planner">Classic version</a>
   </div>
+  <div class="demobar" id="demoBarDrive" hidden></div>
   <div class="dv-stage" id="dvStage"></div>
   <div class="dv-panel" id="dvPanel"></div>
   <nav class="dv-nav" id="dvNav" aria-label="Stops along the road"></nav>
@@ -607,6 +612,7 @@ const DRIVE_ON = (function () {
 </section>
 <button type="button" id="dvBack">← Back to the drive</button>
 <div class="wrap">
+  <div class="demobar" id="demoBarClassic" hidden></div>
   <header class="hero">
     <div class="brandline"><span class="stamp">For letter carriers &amp; USPS employees</span>
       <span class="viewbar">
@@ -666,6 +672,8 @@ const DRIVE_ON = (function () {
     </div>
     <button type="button" class="dpbtn" id="dpBtn" aria-expanded="false" aria-controls="dpCard">🧭 Decision points for this path — what to set up now, and what comes next</button>
     <div class="anchor" id="dpCard" hidden></div>
+    <div style="padding:2px 0 8px"><button type="button" class="ghostbtn" id="demoJordan">🧪 Show a made-up example</button>
+      <span class="help" style="display:block;margin-top:6px">Showing someone how this works? This fills everything in for <b>Jordan</b> — 50, a clerk or carrier for 15 years, 5% into TSP all along — and runs the plan. Your own entries are set aside and come back with one tap.</span></div>
     <div style="padding:2px 0 8px" hidden><!-- demo buttons parked 2026-08-19 (remove `hidden` to bring them back; all wiring intact) -->
       <span class="help" style="display:block;margin:0 0 8px">Just looking? Load a <b>made-up example</b> and watch the whole tool work — anything you've typed is kept safe and can be brought back:</span>
       <button type="button" class="ghostbtn" id="demoNotCareer">🧪 Example: PSE clerk, 4 years from career</button>
@@ -3630,6 +3638,7 @@ const SAVE_IDS = ['curAge','poStart','empType','salary','takeHome','high3','spen
                   'drawOrder','fehbMo','partB','qcdYr','convMode','convBracket','convAmt','convWhen','convFrom','convTo','sickHrs','alHrs','alHow','alNow','alStub','alUseDays','partBCredit','boughtYrs','ownInsMo',
                   'psbRcd','psbPlan','psbGross','psbRet','psbHealth','psbTsp','psbSick','psbAL','psbEligDate','psbService'];
 function saveForm() {
+  if (DEMO_ENDING) return;   // the real entries are being put back for the reload — no autosave may land on top of them
   const path = $('pathRetired').getAttribute('aria-pressed') === 'true' ? 'retired' : $('pathNotCareer').getAttribute('aria-pressed') === 'true' ? 'notcareer' : 'working';
   const o = { hasSpouse: $('hasSpouse').checked, taxOn: $('taxOn').checked, pen2TaxFree: $('pen2TaxFree').checked, fehbOn: $('fehbOn').checked, qcdInSpend: $('qcdInSpend').checked, rothMaxOn: $('rothMaxOn').checked, rothTopUp: $('rothTopUp').checked, spRothMaxOn: $('spRothMaxOn').checked, tspChgOn: $('tspChgOn').checked, purchRows, debtRows, invRows, wfRows, spWfRows, path, demo: DEMO_KIND || undefined };
   SAVE_IDS.forEach(id => o[id] = $(id).value);
@@ -4786,6 +4795,15 @@ const DEMOS = {
               convMode: 'bracket', convBracket: '0.12', convWhen: 'gap' },
     estimateSS: true
   },
+  jordan: {
+    path: 'working', taxOn: true, fehbOn: true, estimateSS: true,
+    // 50, a clerk or carrier since CUR_YEAR−15, 5% of pay into TSP the whole time (so 10% with the agency's 1% + 4% match).
+    // tspBal computed, not invented: 10% of basic pay interpolated $52,000 (CUR_YEAR−15) → $70,000 (CUR_YEAR), compounded at 8%/yr
+    // for 15 years ≈ $160,721. Social Security comes from the tool's own estimate-from-pay button, not an invented figure.
+    fields: { curAge: '50', poStart: String(CUR_YEAR - 15), salary: '70,000', tspBal: '160,721', tspPct: '5',
+              otherBal: '8,000', saveMo: '50', spendMo: '3,600', fehbMo: '200',
+              debtHomeBal: '95,000', debtHomeMo: '950' }
+  },
   pat: {
     path: 'working', taxOn: true,
     // tspBal computed, not invented: 10% of top-step carrier basic pay (interpolated $40,900 in 2001
@@ -4795,11 +4813,11 @@ const DEMOS = {
               drawOrder: 'other' }
   }
 };
-function demoLoad(kind) {
+function demoLoad(kind, parked) {   // parked: demoStart() already set the real entries aside
   const d = DEMOS[kind]; if (!d) return;
   // Anything real typed in? Park it as the recoverable backup first (never when a demo is already loaded).
   let stashed = false;
-  if (!DEMO_KIND) {
+  if (!DEMO_KIND && !parked) {
     try {
       const changed = SAVE_IDS.filter(id => $(id) && $(id).value !== FORM_DEFAULTS[id]).length;
       if (changed >= 3) { localStorage.setItem('routeToRetirement.backup', JSON.stringify(collectForm())); showRestoreOffer(); stashed = true; }
@@ -4823,8 +4841,69 @@ $('demoCarrier').addEventListener('click', () => demoLoad('pat'));
 // the banner stays only while demo data is what's loaded
 $('goBtn').addEventListener('click', () => { $('demoBanner').hidden = !DEMO_KIND; });
 
+/* ---- "Show a made-up example" (2026-12-21): a demo anyone can show on any screen without losing their own entries.
+   demoStart() sets the saved entries (and the drive's state) aside under *.mine keys, loads the example, and a bar at the top
+   of both modes says so; "Back to my own plan" puts them back and reloads. On a screen with nothing of your own, the bar's
+   button clears the example instead, so a borrowed phone isn't left holding Jordan's numbers. ---- */
+const DEMO_MINE = 'routeToRetirement.mine', DEMO_MINE_DRIVE = 'r2rDriveState.mine';
+var DEMO_ENDING = false;   // var: saveForm() above reads it, and is only ever called after this script has run
+function demoHasMine() { try { return !!localStorage.getItem(DEMO_MINE); } catch (e) { return false; } }
+function demoStart(kind) {
+  if (!DEMO_KIND) {
+    try {
+      // "mine" = at least 3 fields away from the untouched form (an autosaved empty form isn't a plan to come back to)
+      const real = o => { try { return SAVE_IDS.filter(id => o[id] !== undefined && o[id] !== '' && o[id] !== FORM_DEFAULTS[id]).length >= 3; } catch (e) { return true; } };
+      let mine = localStorage.getItem('routeToRetirement');
+      if (mine) { try { if (!real(JSON.parse(mine))) mine = null; } catch (e) {} }
+      if (!mine) { const now = collectForm(); if (real(now)) mine = JSON.stringify(now); }
+      if (mine) localStorage.setItem(DEMO_MINE, mine); else localStorage.removeItem(DEMO_MINE);
+      const ds = localStorage.getItem('r2rDriveState');
+      if (ds) localStorage.setItem(DEMO_MINE_DRIVE, ds); else localStorage.removeItem(DEMO_MINE_DRIVE);
+      localStorage.removeItem('r2rDriveState');
+    } catch (e) {}
+  }
+  if (typeof DV === 'object' && DV) { DV.sel = null; DV.dismissed = []; DV.at = 'po'; }
+  demoLoad(kind, true);
+  syncDemoBar();
+  if (typeof DRIVE_ON !== 'undefined' && DRIVE_ON) { try { dvRun(); dvShow('road'); window.scrollTo(0, 0); } catch (e) {} }
+}
+const FORM_PRISTINE = (() => { try { return collectForm(); } catch (e) { return null; } })();   // the untouched form, checkboxes and path included
+function demoEnd() {
+  DEMO_ENDING = true;
+  let mine = null, ds = null;
+  try {
+    mine = localStorage.getItem(DEMO_MINE); ds = localStorage.getItem(DEMO_MINE_DRIVE);
+    if (mine) localStorage.setItem('routeToRetirement', mine); else localStorage.removeItem('routeToRetirement');
+    if (ds) localStorage.setItem('r2rDriveState', ds); else localStorage.removeItem('r2rDriveState');
+    localStorage.removeItem(DEMO_MINE); localStorage.removeItem(DEMO_MINE_DRIVE);
+  } catch (e) {}
+  // put the entries back on screen right away (no reload needed): theirs, or the untouched form when nothing was parked
+  try {
+    let o = null; try { o = mine ? JSON.parse(mine) : null; } catch (e) {}
+    if (!o) o = Object.assign({}, FORM_PRISTINE || {}, { purchRows: 4, debtRows: 0, invRows: 0, wfRows: 0, spWfRows: 0 });
+    delete o.demo; applyForm(o);
+  } catch (e) {}
+  DEMO_KIND = null; DEMO_ENDING = false;
+  syncDemoBar(); $('demoBanner').hidden = true;
+  if (mine) { try { $('goBtn').click(); } catch (e) {} } else { $('results').style.display = 'none'; }
+  if (typeof DRIVE_ON !== 'undefined' && DRIVE_ON) { try { DV.sel = null; DV.dismissed = []; DV.at = 'po'; dvLoadState(); dvRun(); dvShow('road'); } catch (e) {} }
+  window.scrollTo(0, 0);
+}
+function syncDemoBar() {
+  const on = !!DEMO_KIND, mine = demoHasMine(), d = DEMOS[DEMO_KIND];
+  const who = d && d.about ? d.about : 'every number is fictional';
+  const html = '<span>🧪 <b>Showing a made-up example</b> — ' + who + '. Nothing here is your own information.</span>' +
+    '<button type="button" class="ghostbtn" data-demo-end="1">' + (mine ? 'Back to my own plan' : 'Done with the example') + '</button>';
+  ['demoBarClassic', 'demoBarDrive'].forEach(id => { const el = $(id); if (el) { el.hidden = !on; if (on) el.innerHTML = html; } });
+}
+DEMOS.jordan.about = 'Jordan, 50, a clerk or carrier for 15 years with 5% going into TSP all along';
+DEMOS.pat.about = 'Pat, 60, a letter carrier for 25 years'; DEMOS.casey.about = 'Casey, 26, a PSE four years from a career job';
+document.addEventListener('click', e => { if (e.target.closest('[data-demo-end]')) demoEnd(); });
+$('demoJordan').addEventListener('click', () => demoStart('jordan'));
+
 fillYearly();
 loadForm();
+syncDemoBar();
 syncGrowthNote();
 syncTakeHomeHint();
 syncSpendAnchor();
@@ -5585,7 +5664,8 @@ function dvAlbumHtml() {
 function dvRoadHtml() {
   const p = DV_PLACES[DV.at] || DV_PLACES.po, n = DV.cards.length;
   return '<h2>The road</h2><p>You\'re pulled in at the <b>' + p.name.toLowerCase() + '</b>. Tap a sign to drive to a stop, or swipe the road. The stamp album is on the post-office counter.</p><p class="help">' + dvStatusText() + '</p>' +
-    (n ? '<p>📬 <b>The flag\'s up</b> — ' + n + ' piece' + (n === 1 ? '' : 's') + ' of mail in your box.</p>' : '<p class="help">No mail waiting.</p>');
+    (n ? '<p>📬 <b>The flag\'s up</b> — ' + n + ' piece' + (n === 1 ? '' : 's') + ' of mail in your box.</p>' : '<p class="help">No mail waiting.</p>') +
+    (DEMO_KIND ? '' : '<p class="help" style="margin-top:14px">Showing someone how this works? <button type="button" class="dv-btn ghost" data-act="demo" style="margin-top:6px">🧪 Load a made-up example</button><br>It fills everything in for Jordan — 50, a clerk or carrier for 15 years, 5% into TSP all along. Your own entries are set aside and come back with one tap.</p>');
 }
 function dvNavHtml() {
   return [['road', 'Road']].concat(DV_ORDER.map(k => [k, DV_PLACES[k].nav]), [['album', 'Stamps']]).map(([k, l]) =>
@@ -5649,6 +5729,7 @@ function dvAct(act, btn) {
   else if (act === 'estSS') { try { $('estSS').click(); } catch (e) {} dvQueue(); dvRenderPanel(true); }
   else if (act === 'ages') { const s = $('dvRet'); if (s) { s.scrollIntoView({ block: 'center' }); s.focus(); } else { const h = $('dvBenchHead'); if (h) h.scrollIntoView({ block: 'start' }); } }
   else if (act === 'bench') { const b = $('dvq-goalMin'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } }
+  else if (act === 'demo') { demoStart('jordan'); }
   else if (act === 'worth') { const h = $('dvWorthHead') || $('dvBenchHead'); if (h) h.scrollIntoView({ block: 'start' }); }
   else if (act === 'addInv') { addInvRow(); dvRenderPanel(false); focusNew('dvq-inv' + invRows + 'Bal'); }
   else if (act === 'addWf') { const k = btn.dataset.k || 'wf'; addWfRowTo(k); dvRenderPanel(false); focusNew('dvq-' + k + (k === 'spwf' ? spWfRows : wfRows) + 'Amt'); }
